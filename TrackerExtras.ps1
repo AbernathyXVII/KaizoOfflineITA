@@ -75,18 +75,21 @@ function New-TrackerExtrasMegaView($State) {
     [System.Windows.Controls.DockPanel]::SetDock($toolbar, [System.Windows.Controls.Dock]::Top)
     [void]$root.Children.Add($toolbar)
     $list = New-TrackerExtrasList @(@('CITTÀ','City',180),@('POKÉMON','Pokemon',210),@('MEGAPIETRA','Stone',220))
+    # Una linea sotto l'ultima megapietra di ogni città, per separarla dalla città sotto.
+    $list.ItemContainerStyle = [System.Windows.Markup.XamlReader]::Parse('<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="ListViewItem"><Style.Triggers><DataTrigger Binding="{Binding GroupEnd}" Value="True"><Setter Property="BorderBrush" Value="#91A0B7"/><Setter Property="BorderThickness" Value="0,0,0,2"/><Setter Property="Margin" Value="1,1,1,0"/></DataTrigger></Style.Triggers></Style>')
     [void]$root.Children.Add($list)
     $refresh = {
         $query = $search.Text.Trim()
         $current = $town.SelectedItem
-        $rows = foreach ($city in $cities) {
+        $rows = @(foreach ($city in $cities) {
             if (-not $city.Id -or ($current.Id -and $city.Id -ne $current.Id)) { continue }
             foreach ($item in $city.Items) {
                 if ($query -and ([string]$item.name).IndexOf($query,[System.StringComparison]::OrdinalIgnoreCase) -lt 0 -and ([string]$item.pokemon).IndexOf($query,[System.StringComparison]::OrdinalIgnoreCase) -lt 0) { continue }
-                [pscustomobject]@{City=$city.Label;Pokemon=[string]$item.pokemon;Stone=[string]$item.name}
+                [pscustomobject]@{City=$city.Label;Pokemon=[string]$item.pokemon;Stone=[string]$item.name;GroupEnd=$false}
             }
-        }
-        $list.ItemsSource = @($rows)
+        })
+        for ($i = 0; $i -lt $rows.Count - 1; $i++) { $rows[$i].GroupEnd = $rows[$i].City -ne $rows[$i + 1].City }
+        $list.ItemsSource = $rows
     }.GetNewClosure()
     $town.Add_SelectionChanged({ & $refresh }.GetNewClosure())
     $search.Add_TextChanged({ & $refresh }.GetNewClosure())
