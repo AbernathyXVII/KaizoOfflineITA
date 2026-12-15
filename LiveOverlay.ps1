@@ -906,9 +906,9 @@ function Set-OpponentParty([string]$Value) {
 }
 
 function Update-Overlay {
-    $controls.BridgeHint.Visibility = 'Visible'
-    $controls.OpponentParty.Visibility = 'Collapsed'
     if (-not (Test-Path -LiteralPath $livePath)) {
+        $controls.BridgeHint.Visibility = 'Visible'
+        $controls.OpponentParty.Visibility = 'Collapsed'
         Sync-TrackerExtrasCoverage $null ''
         Set-StarterPreview ''
         $script:missingPlayerSinceUtc = $null
@@ -934,26 +934,34 @@ function Update-Overlay {
             $controls.LiveState.Text = 'BRIDGE PAUSED'
             $controls.LiveState.Foreground = '#FF9D69'
             $controls.BridgeHint.Text = 'Waiting for a fresh mGBA frame; displaying the last valid data.'
+            $controls.BridgeHint.Visibility = 'Visible'
+            $controls.OpponentParty.Visibility = 'Collapsed'
             $controls.LastUpdate.Text = 'Last valid frame is temporarily paused.'
             return
         }
         $lines = Get-Content -LiteralPath $livePath -Encoding UTF8 -ErrorAction Stop
         $data = @{}
         foreach ($line in $lines) { $pair = $line -split '=', 2; if ($pair.Count -eq 2) { $data[$pair[0]] = $pair[1] } }
-        # Fine della run (KO, poi lo schermo si scurisce): il pannello FINE RUN si apre da solo, una volta.
-        $runEndState.CanRetry = $data.retry -eq '1'
-        if ($data.runover -eq '1') {
-            if (-not $runEndState.RunOver) {
-                $runEndState.RunOver = $true
-                Show-TrackerExtrasView -State $script:trackerExtras -Key 'runEnd'
-            }
-        } else {
-            $runEndState.RunOver = $false
-        }
         # Il bridge riscrive il file molto spesso. Se Windows lo legge mentre
         # contiene solo le prime righe, conserva l'ultimo frame completo
         # invece di far lampeggiare il pannello su "nessun segnale".
         if (-not ($data.ContainsKey('version') -and $data.ContainsKey('status') -and $data.ContainsKey('player') -and $data.ContainsKey('enemy'))) { return }
+        # La riga dell'avversario torna solo nello stato live; gli altri stati mostrano la scritta del bridge.
+        $controls.BridgeHint.Visibility = 'Visible'
+        $controls.OpponentParty.Visibility = 'Collapsed'
+        # Fine della run (KO, poi lo schermo si scurisce): il pannello FINE RUN si apre da solo, una volta.
+        # Solo con runover presente: un file troncato dopo "enemy=" non deve far credere che la run sia ripresa.
+        if ($data.ContainsKey('runover')) {
+            $runEndState.CanRetry = $data.retry -eq '1'
+            if ($data.runover -eq '1') {
+                if (-not $runEndState.RunOver) {
+                    $runEndState.RunOver = $true
+                    Show-TrackerExtrasView -State $script:trackerExtras -Key 'runEnd'
+                }
+            } else {
+                $runEndState.RunOver = $false
+            }
+        }
         if ($data.status -in @('active_no_player','active','active_scanned') -and $data.ContainsKey('starterpreview')) { Set-StarterPreview $data.starterpreview $data.rivalstarter } else { Set-StarterPreview '' }
         $player = Parse-Mon $data.player
         $enemy = Parse-Mon $data.enemy
@@ -1087,7 +1095,8 @@ function Update-Overlay {
         if ($data.bridge -eq 'mGBA') {
             $controls.BridgeHint.Visibility = 'Collapsed'
             $controls.OpponentParty.Visibility = 'Visible'
-            Set-OpponentParty ([string]$data.enemyparty)
+            # File troncato prima di enemyparty: restano le Poké Ball di prima.
+            if ($data.ContainsKey('enemyparty')) { Set-OpponentParty ([string]$data.enemyparty) }
         } else {
             $controls.BridgeHint.Text = 'VBA-M bridge active. Data updated locally from RAM.'
         }
@@ -1096,6 +1105,8 @@ function Update-Overlay {
         $controls.LiveState.Text = 'WAITING'
         $controls.LiveState.Foreground = '#FFCF4A'
         $controls.BridgeHint.Text = "Overlay rendering error: $($_.Exception.Message)"
+        $controls.BridgeHint.Visibility = 'Visible'
+        $controls.OpponentParty.Visibility = 'Collapsed'
         $controls.LastUpdate.Text = "Rendering failed at $(Get-Date -Format 'HH:mm:ss'); keeping the last visible data."
     }
 }

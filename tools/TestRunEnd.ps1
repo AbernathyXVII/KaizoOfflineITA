@@ -39,6 +39,14 @@ try {
     if ($balls.Count -ne 3 -or $balls[0] -isnot [Windows.Controls.Image]) { throw "Expected 3 Poké Ball images, got $($balls.Count)" }
     if ($null -ne $balls[0].OpacityMask -or $null -eq $balls[1].OpacityMask -or $balls[1].Source -isnot [Windows.Media.Imaging.FormatConvertedBitmap]) { throw 'The fainted ball is not the gray one' }
     if ($controls.OpponentWild.Visibility -ne 'Collapsed') { throw 'Wild text shown in a trainer battle' }
+    # File letto mentre il bridge lo riscrive (solo le prime righe): resta tutto com'era, niente scritta del bridge per un attimo.
+    [IO.File]::WriteAllText($livePath, "version=1`nbridge=mGBA`nframe=2`n")
+    Update-Overlay
+    if ($controls.OpponentParty.Visibility -ne 'Visible' -or $controls.BridgeHint.Visibility -ne 'Collapsed') { throw 'A half-written live file showed the bridge text for a moment' }
+    # Troncato subito dopo enemy=: le tre Poké Ball restano.
+    [IO.File]::WriteAllText($livePath, "version=1`nbridge=mGBA`nframe=3`nstatus=active`ndiagnostic=`nstarterpreview=`nrivalstarter=`nplayer=CLOYSTER,91,8,48,48,16,20,11,21,13,14,0,0,36,`nenemy=ARCHEOPS,567,8,51,51,15,21,22,9,19,3,0,0,94,`n")
+    Update-Overlay
+    if (@($controls.OpponentBalls.Children).Count -ne 3) { throw 'The balls vanished on a file cut before enemyparty' }
     Write-Live 'trainer:1' 0
     if (@($controls.OpponentBalls.Children).Count -ne 1) { throw 'A single opponent needs one ball' }
     Write-Live 'wild' 0
@@ -68,6 +76,15 @@ try {
     $savedText = [IO.File]::ReadAllText($saved[0].FullName)
     if ($savedText -notlike '*Pokémon sconfitti: 1*' -or $savedText -notlike '*Sconfitto GASTRODON*' -or $savedText -like '*run vecchia*') { throw "Wrong saved file: $savedText" }
 
+    # Chiuso a mano, poi una lettura a metà e di nuovo runover=1: il pannello non deve riaprirsi da solo.
+    Show-TrackerExtrasView -State $script:trackerExtras -Key 'tracker'
+    [IO.File]::WriteAllText($livePath, "version=1`nbridge=mGBA`nframe=2`n")
+    Update-Overlay
+    Write-Live 'wild' 1
+    if ($script:trackerExtras.ActiveView -ne 'tracker') { throw 'FINE RUN reopened after a half-written live file' }
+    Show-TrackerExtrasView -State $script:trackerExtras -Key 'runEnd'
+    $menu = $script:trackerExtras.Content.Child.Children[1].Children[0]
+    $retry = $menu.Children[2]
     & $click $retry
     if (-not (Test-Path -LiteralPath (Join-Path $appData 'retry-request.txt')) -or $script:trackerExtras.ActiveView -ne 'tracker') { throw 'Retry did not send the request and close the panel' }
     # Riaperto a mano con la run ancora finita ma senza stato salvato: Riprova spento.
