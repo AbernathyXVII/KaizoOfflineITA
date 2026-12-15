@@ -3340,8 +3340,9 @@ do
         end
         return total
     end
-    -- Dopo il KO: l'avversario parla, poi la ROM scurisce lo schermo. La run finisce appena
-    -- inizia a scurirsi (o la lotta si chiude), un attimo prima del nero.
+    -- Dopo il KO: l'avversario parla, poi la ROM scurisce lo schermo e, sul nero, scrive i soldi
+    -- persi; offline lì va in crash (indirizzo non valido). Appena lo schermo inizia a scurirsi
+    -- (o la lotta si chiude) il gioco resta fermo su quel frame finché l'overlay non sceglie.
     function log.ko_watch()
         if not log.ko or log.over then return end
         local light = screen_light()
@@ -3349,8 +3350,10 @@ do
             log.baseline = math.max(log.baseline or 0, light)
             return
         end
-        if not game_reports_active_battle() or (log.baseline and log.baseline > 0 and light * 4 < log.baseline * 3) then
+        if not game_reports_active_battle() or (log.baseline and log.baseline > 0 and light * 10 < log.baseline * 9) then
             log.over = true
+            local ok, state = pcall(function() return emu:saveStateBuffer() end)
+            log.frozen = ok and state or nil
             append("over", "Fine della run")
         end
     end
@@ -3359,7 +3362,19 @@ do
         append("ko", (player and (player.name .. " Lv " .. player.level) or "Il tuo Pokémon") .. " è esausto"
             .. (enemy and (" contro " .. enemy.name .. " Lv " .. enemy.level) or "") .. where())
     end
+    -- Gioco fermo: a ogni frame torna allo stato della fine della run, senza audio
+    -- (altrimenti ripeterebbe lo stesso pezzetto di suono).
+    function log.hold()
+        if not log.frozen then return false end
+        if not pcall(function() emu:loadStateBuffer(log.frozen) end) then
+            log.frozen = nil
+            return false
+        end
+        pcall(function() emu:write8(0x04000084, 0) end)
+        return true
+    end
     function log.clear_run()
+        log.frozen = nil
         log.ko, log.over, log.baseline, log.prev, log.battle = nil, false, nil, nil, false
         log.last_producer, log.was_active, log.battle_state = nil, false, nil
     end
@@ -3382,6 +3397,7 @@ do
         if not log.battle_state then return false end
         local ok = pcall(function() emu:loadStateBuffer(log.battle_state) end)
         if not ok then return false end
+        log.frozen = nil
         log.ko, log.over, log.baseline, log.prev, log.battle = nil, false, nil, nil, false
         log.last_producer, log.was_active = nil, true
         append("retry", "Lotta ripresa dall'inizio")
@@ -3474,6 +3490,12 @@ local function on_frame()
     local ok, message = pcall(function()
         if reset_if_requested_from_overlay() then return end
         if battle_conditions.run_log.retry_if_requested() then return end
+        if battle_conditions.run_log.hold() then
+            -- Fermo a fine run: niente altro da leggere, solo lo snapshot per l'overlay.
+            ticks = ticks + 1
+            if ticks % 15 == 0 then write_snapshot() end
+            return
+        end
         ticks = ticks + 1
         if not rom_is_supported() then
             if battle_conditions.rom_supported ~= false then
