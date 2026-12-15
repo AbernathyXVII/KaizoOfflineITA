@@ -3,8 +3,8 @@
 # Dice cosa il bridge ritrova in ogni patch e cosa resta spento.
 param([Parameter(Mandatory)][string]$FireRed, [Parameter(Mandatory, ValueFromRemainingArguments)][string[]]$Mxp)
 . (Join-Path $PSScriptRoot '..\KaizoRomBuilder.ps1')
-# La patch del 5/12/2026 deve dare esattamente la ROM che giocavamo.
-$known = @{ '6e8196fd8bc5939f5b2cbbb38037a0baf2d68ae8d8199af70fa2a859ba880de6' = '7458c3e79bc4c1a123ab434d2f3e2919f1c5ab6807b589beaa8979e925d7c57e' }
+# La patch del 5/12/2026 deve dare esattamente la ROM che giocavamo, più il blocco della schermata Save failed (2 byte).
+$known = @{ '6e8196fd8bc5939f5b2cbbb38037a0baf2d68ae8d8199af70fa2a859ba880de6' = '6c9c564f033b292e85f8e10e461909679e87ed727bfaf6af5959aa641fc57dfa' }
 $out = Join-Path ([IO.Path]::GetTempPath()) "kaizo-test-$PID.gba"; $mapFile = "$out.lua"
 try {
     foreach ($patch in $Mxp) {

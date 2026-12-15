@@ -110,6 +110,24 @@ public static class KaizoMapEngine {
         }
         return list.ToArray();
     }
+
+    // Inizio della schermata "Save failed": LDR r3,=segnale; LDR r0,[r3]; CMP r0,#0; BEQ; MOVS r2,#0x80; LDR r0; LDR r1,
+    // con lo stesso segnale che una funzione a parte azzera (MOVS r2,#0; LDR r3,=segnale; STR r2,[r3]; BX LR).
+    // Restituisce dove sta il LDR r0,[r3].
+    public static int[] FindSaveFailedCheck(byte[] rom) {
+        int end = Math.Min(CodeEnd, rom.Length);
+        var cleared = new HashSet<long>();
+        for (int i = 0; i + 8 <= end; i += 2)
+            if (U16(rom, i) == 0x2200 && (U16(rom, i + 2) & 0xFF00) == 0x4B00 && U16(rom, i + 4) == 0x601A && U16(rom, i + 6) == 0x4770)
+                cleared.Add(LiteralAt(rom, i, 2));
+        var list = new List<int>();
+        for (int i = 0; i + 14 <= end; i += 2) {
+            if ((U16(rom, i) & 0xFF00) != 0x4B00 || U16(rom, i + 2) != 0x6818 || U16(rom, i + 4) != 0x2800 || (U16(rom, i + 6) & 0xFF00) != 0xD000
+                || U16(rom, i + 8) != 0x2280 || (U16(rom, i + 10) & 0xFF00) != 0x4800 || (U16(rom, i + 12) & 0xFF00) != 0x4900) continue;
+            if (cleared.Contains(LiteralAt(rom, i, 0))) list.Add(i + 2);
+        }
+        return list.ToArray();
+    }
 }
 '@
 

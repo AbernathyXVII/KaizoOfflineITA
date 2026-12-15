@@ -17,14 +17,16 @@ Il launcher non contiene la ROM né la patch: la ROM viene creata sul tuo PC a p
 1. Procurati la tua copia di **Pokémon Rossofuoco USA 1.0** (`BPRE`, SHA-256 `3d0c79f1…a8ac`) e la patch **`.mxp` di StartAB** più recente.
 2. Premi `Scarica mGBA` per aprire la pagina ufficiale dell'emulatore (serve per il tracker in diretta), poi `Sfoglia` per sceglierne l'eseguibile.
 3. Premi `Crea la ROM: Rossofuoco + patch .mxp di Poly` e scegli i due file.
-4. Il launcher controlla entrambi i file, applica la patch di Poly e le modifiche di KaizoOfflineITA (scouting a 8, 11 e 42, saggi rimossi) e salva la ROM in `%LOCALAPPDATA%\KaizoIronmonRunDesk\KaizoOfflineITA.gba`. I tuoi file originali non vengono modificati.
+4. Il launcher controlla entrambi i file, applica la patch di Poly e le modifiche di KaizoOfflineITA (scouting a 8, 11 e 42, saggi rimossi, schermata «Save failed» bloccata) e salva la ROM in `%LOCALAPPDATA%\KaizoIronmonRunDesk\KaizoOfflineITA.gba`. I tuoi file originali non vengono modificati.
 
 Poly aggiorna la patch ogni settimana e ricompila la ROM, quindi tutto si sposta. Il launcher ritrova da solo:
 
-- la tabella dei livelli dello scouting e i due saggi, per rifare le stesse modifiche;
+- la tabella dei livelli dello scouting, i due saggi e l'inizio della schermata «Save failed», per rifare le stesse modifiche;
 - gli indirizzi che servono al bridge, confrontando il codice con le impronte di `KaizoSignatures.json` (solo hash: nessun byte della ROM di Poly è nel progetto). Li scrive in `%LOCALAPPDATA%\KaizoIronmonRunDesk\KaizoOfflineITA-map.lua`, quando crea la ROM e ogni volta che premi `AVVIA LA ROM`; il bridge legge quel file e non funziona su una ROM diversa da quella per cui è stato scritto.
 
 Se qualcosa non si ritrova, il launcher lo dice invece di creare una ROM sbagliata. Il pronostico dello starter del rivale replica una routine di Poly: se Poly la cambia, resta spento finché non si aggiornano le firme in `KaizoSignatures.json`. Con la patch del 15/12/2026 la routine è compilata in modo diverso ma dà gli stessi risultati, e il pronostico funziona.
+
+La schermata «Save failed. Checking the backup memory…» è bloccata perché nella patch di Poly non segnala un vero errore. Un salvataggio fallito davvero non la apre più, perché la funzione che lo faceva è vuota. Parte solo quando un'altra parte del gioco scrive per sbaglio sul suo segnale: allora salva di nuovo e lascia la grafica della mappa rovinata. Sul sito di StartAB può ancora comparire.
 
 Per controllare una patch nuova: `.\tools\TestKaizoRomBuilder.ps1 <Rossofuoco.gba> <patch.mxp>` mostra cosa trova e cosa resta spento.
 

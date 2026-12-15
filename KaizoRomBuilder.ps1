@@ -28,6 +28,12 @@ function Set-KaizoChanges {
         if ($found.Count -ne 1) { throw 'Non trovo i due saggi nella patch: forse Poly li ha spostati.' }
         $Rom[$found[0] + 4] = 0x00; $Rom[$found[0] + 5] = 0xFC; $Rom[$found[0] + 6] = 0x00; $Rom[$found[0] + 7] = 0xFC
     }
+    # La schermata «Save failed» parte solo quando qualcosa scrive per sbaglio sul suo segnale: un vero salvataggio fallito
+    # non la apre, perché la patch ha svuotato la funzione che lo faceva. Uscendo lascia la grafica della mappa rovinata.
+    # Al posto della lettura del segnale (LDR r0,[r3]) mettiamo MOVS r0,#0: la schermata non parte mai.
+    $check = [KaizoMapEngine]::FindSaveFailedCheck($Rom)
+    if ($check.Count -ne 1) { throw 'Non trovo la schermata Save failed nella patch: forse Poly l''ha cambiata.' }
+    $Rom[$check[0]] = 0x00; $Rom[$check[0] + 1] = 0x20
 }
 
 # Formato MXP1 (lettore ufficiale di StartAB): intestazione di 32 byte, poi blocchi offset/lunghezza/dati;
