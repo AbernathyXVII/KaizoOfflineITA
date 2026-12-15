@@ -24,7 +24,7 @@ Poly aggiorna la patch ogni settimana e ricompila la ROM, quindi tutto si sposta
 - la tabella dei livelli dello scouting e i due saggi, per rifare le stesse modifiche;
 - gli indirizzi che servono al bridge, confrontando il codice con le impronte di `KaizoSignatures.json` (solo hash: nessun byte della ROM di Poly è nel progetto). Li scrive in `%LOCALAPPDATA%\KaizoIronmonRunDesk\KaizoOfflineITA-map.lua`, quando crea la ROM e ogni volta che premi `AVVIA LA ROM`; il bridge legge quel file e non funziona su una ROM diversa da quella per cui è stato scritto.
 
-Se qualcosa non si ritrova, il launcher lo dice invece di creare una ROM sbagliata. Il pronostico dello starter del rivale replica una routine di Poly: se Poly la cambia, resta spento finché non si aggiorna il bridge (è così con la patch del 15/12/2026).
+Se qualcosa non si ritrova, il launcher lo dice invece di creare una ROM sbagliata. Il pronostico dello starter del rivale replica una routine di Poly: se Poly la cambia, resta spento finché non si aggiornano le firme in `KaizoSignatures.json`. Con la patch del 15/12/2026 la routine è compilata in modo diverso ma dà gli stessi risultati, e il pronostico funziona.
 
 Per controllare una patch nuova: `.\tools\TestKaizoRomBuilder.ps1 <Rossofuoco.gba> <patch.mxp>` mostra cosa trova e cosa resta spento.
 

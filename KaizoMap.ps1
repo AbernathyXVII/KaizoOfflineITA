@@ -133,11 +133,12 @@ $KaizoSymbolDefs = [ordered]@{
     weather_anchor  = @{ kind = 'lit'; ref = 0x02000D54 }
     weather         = @{ kind = 'rel'; base = 'weather_anchor'; ref = 0x02000F64 }
     tracker_lead    = @{ kind = 'lit'; ref = 0x0203FD00 }
-    rival_1 = @{ kind = 'code'; ref = 0x081D7528 }; rival_2 = @{ kind = 'code'; ref = 0x081D7540 }
+    # also: impronte delle stesse routine compilate in altro modo (StartAB 2026-12-15), provate uguali eseguendole.
+    rival_1 = @{ kind = 'code'; ref = 0x081D7528; also = 'ec7f18b5df10c0c9' }; rival_2 = @{ kind = 'code'; ref = 0x081D7540; also = '9ab902f8c0c207e5' }
     rival_3 = @{ kind = 'code'; ref = 0x081D7544 }; rival_4 = @{ kind = 'code'; ref = 0x081D7558 }
     rival_5 = @{ kind = 'code'; ref = 0x081D75E4 }; rival_6 = @{ kind = 'code'; ref = 0x081B6678 }
-    rival_7 = @{ kind = 'code'; ref = 0x081B5D30 }; rival_8 = @{ kind = 'code'; ref = 0x081B5DA4 }
-    rival_9 = @{ kind = 'code'; ref = 0x081B4E14 }; rival_10 = @{ kind = 'code'; ref = 0x081B4F68 }
+    rival_7 = @{ kind = 'code'; ref = 0x081B5D30; also = 'b6553f146d1af927' }; rival_8 = @{ kind = 'code'; ref = 0x081B5DA4; also = '5ed22522c4e63444' }
+    rival_9 = @{ kind = 'code'; ref = 0x081B4E14; also = 'cda5446823718c69' }; rival_10 = @{ kind = 'code'; ref = 0x081B4F68 }
 }
 
 # Impronta "hash:posizione" -> dove compare (-1 se più volte); manca se non compare.
@@ -172,6 +173,7 @@ function New-KaizoSignatures {
         $d = $KaizoSymbolDefs[$name]; $e = [ordered]@{ kind = $d.kind; ref = ('0x{0:X8}' -f $d.ref) }
         if ($d.kind -eq 'rel') { $e.base = $d.base; $e.offset = $d.ref - $KaizoSymbolDefs[$d.base].ref }
         else { $e.sigs = @($raw[$name] | Where-Object { $where[$_] -ge 0 } | Select-Object -Unique | Select-Object -First 60) }
+        if ($d.also) { $e.sigs += @($d.also | ForEach-Object { "${_}:0" }) }
         $out.symbols[$name] = $e
     }
     return $out
