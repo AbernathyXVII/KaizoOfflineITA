@@ -2507,7 +2507,8 @@ end
     end)()
     battle_conditions.history=create({
         path=(os.getenv('LOCALAPPDATA') or '.')..'\\KaizoIronmonRunDesk\\run-history.jsonl',
-        rom='startab-20261205'
+        -- Nome della patch scritto dal launcher nella mappa: le run di patch diverse restano separate.
+        rom=ROM_MAP.rom_label or 'rom-sconosciuta'
     })
     battle_conditions.history_wait_boot=false
     battle_conditions.history_screen=console:createBuffer('Storico run')

@@ -148,6 +148,11 @@ function Find-KaizoSigs([byte[]]$Normalized, [string[]]$Sigs) {
     return $where
 }
 
+function Get-KaizoSha256 {
+    param([byte[]]$Bytes)
+    return -join ([Security.Cryptography.SHA256]::Create().ComputeHash($Bytes) | ForEach-Object { $_.ToString('x2') })
+}
+
 function ConvertTo-KaizoGbaOffset([long]$Address) { return [int]($Address -band 0x01FFFFFF) }
 
 # Solo per chi mantiene il progetto: crea KaizoSignatures.json da una ROM di Poly già verificata.
@@ -203,8 +208,9 @@ function Read-KaizoRomU32([byte[]]$Rom, [long]$Address) { return [BitConverter]:
 
 # Il file Lua letto dal bridge, per una ROM precisa: indirizzi e "checks" (parole della ROM che la riconoscono).
 # Lancia un errore se manca qualcosa di indispensabile; le parti facoltative mancanti spengono solo la loro funzione.
+# Label: il nome della ROM nello storico delle run (per esempio startab-20261215); senza, "rom-" e l'inizio dello SHA-256.
 function Write-KaizoBridgeMap {
-    param([byte[]]$Rom, [string]$Path, [string]$SignaturesPath = (Join-Path $PSScriptRoot 'KaizoSignatures.json'))
+    param([byte[]]$Rom, [string]$Path, [string]$Label, [string]$SignaturesPath = (Join-Path $PSScriptRoot 'KaizoSignatures.json'))
     $signatures = [IO.File]::ReadAllText($SignaturesPath) | ConvertFrom-Json
     $map = Resolve-KaizoSymbols -Rom $Rom -Signatures $signatures
     if ([Text.Encoding]::ASCII.GetString($Rom, 0xAC, 4) -ne 'BPRE') { throw 'La ROM non è basata su Pokémon Rossofuoco USA.' }
@@ -216,6 +222,10 @@ function Write-KaizoBridgeMap {
     $lines = New-Object System.Collections.Generic.List[string]
     $lines.Add('-- Creato da KaizoOfflineITA per una ROM precisa: non modificare a mano.')
     $lines.Add('return {')
+    $sha = Get-KaizoSha256 $Rom
+    if ($Label -notmatch '^[A-Za-z0-9_.-]+$') { $Label = 'rom-' + $sha.Substring(0, 8) }
+    $lines.Add("    rom_label = '$Label',")
+    $lines.Add("    rom_sha256 = '$sha',")
     foreach ($name in $required + 'battle_info', 'weather') {
         if ($name -in 'startup_cb', 'field_cb' -or $null -eq $map[$name]) { continue }
         $lines.Add("    $name = $(& $hex $map[$name]),")

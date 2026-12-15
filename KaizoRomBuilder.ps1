@@ -14,11 +14,6 @@ $KaizoScoutingLayouts = 0x2A, 0x3F, 0x2B, 0x105, 0x4D
 $KaizoSages = @(@(3, 9, 27), @(10, 23, 19))
 $KaizoSageScript = [byte[]](0x6A, 0x5A, 0x25, 0x50, 0x01, 0x21, 0x0D, 0x80, 0x00, 0x00, 0x06, 0x01)
 
-function Get-KaizoSha256 {
-    param([byte[]]$Bytes)
-    return -join ([Security.Cryptography.SHA256]::Create().ComputeHash($Bytes) | ForEach-Object { $_.ToString('x2') })
-}
-
 function Set-KaizoChanges {
     param([byte[]]$Rom)
     $tables = [KaizoMapEngine]::FindLayoutRecords($Rom, [int[]]$KaizoScoutingLayouts)
@@ -70,7 +65,9 @@ function New-KaizoRom {
     Set-KaizoChanges $rom
     $tempMap = "$MapPath.tmp"
     try {
-        $map = Write-KaizoBridgeMap -Rom $rom -Path $tempMap
+        # Nome nello storico: la data nel nome della patch di StartAB (patch-startab-2026-12-15.mxp).
+        $label = if ([IO.Path]::GetFileName($MxpPath) -match '(\d{4})-(\d{2})-(\d{2})') { "startab-$($Matches[1])$($Matches[2])$($Matches[3])" } else { '' }
+        $map = Write-KaizoBridgeMap -Rom $rom -Path $tempMap -Label $label
         [IO.File]::WriteAllBytes($OutputPath, $rom)
         Move-Item -LiteralPath $tempMap -Destination $MapPath -Force
         return $map
