@@ -10,6 +10,7 @@ $spriteCachePath = Join-Path $appRoot 'home-sprites'
 New-Item -ItemType Directory -Force -Path $appRoot | Out-Null
 New-Item -ItemType Directory -Force -Path $spriteCachePath | Out-Null
 Remove-Item -LiteralPath $resetRequestPath -Force -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath (Join-Path $appRoot 'retry-request.txt') -Force -ErrorAction SilentlyContinue
 # Un file dell'ultima run può restare qui dopo la chiusura di mGBA. L'overlay
 # lo ignora finché il bridge della sessione corrente non ne scrive uno nuovo.
 $overlayStartedUtc = [DateTime]::UtcNow
@@ -113,7 +114,7 @@ $moveCategoryColors = @{ 'Physical' = '#FF9D69'; 'Special' = '#81B9EF'; 'Status'
           <Button x:Name="NewRun" Content="New run" Width="72" Height="52" Padding="3" Background="#2A1D2F" Foreground="#F7F8FF" BorderBrush="#FF9D69"/>
         </StackPanel>
       </Grid>
-      <Border Grid.Row="1" Background="#121A2A" BorderBrush="#60708C" BorderThickness="1" Padding="9" Margin="0,0,0,10"><TextBlock x:Name="BridgeHint" Text="Avvia l'overlay, poi carica mGBA-KaizoBridge.lua dalla finestra Scripting di mGBA." Foreground="#B9C6DE" TextWrapping="Wrap" FontSize="11"/></Border>
+      <Border Grid.Row="1" Background="#121A2A" BorderBrush="#60708C" BorderThickness="1" Padding="9" Margin="0,0,0,10"><Grid><TextBlock x:Name="BridgeHint" Text="Avvia l'overlay, poi carica mGBA-KaizoBridge.lua dalla finestra Scripting di mGBA." Foreground="#B9C6DE" TextWrapping="Wrap" FontSize="11"/><StackPanel x:Name="OpponentParty" Orientation="Horizontal" Visibility="Collapsed"><TextBlock Text="Opponent's Pokémon" Foreground="#B9C6DE" FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0"/><StackPanel x:Name="OpponentBalls" Orientation="Horizontal" VerticalAlignment="Center"/><TextBlock x:Name="OpponentWild" Text="Wild Pokémon" Visibility="Collapsed" Foreground="#D8F46B" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/></StackPanel></Grid></Border>
       <Grid x:Name="MainContent" Grid.Row="2">
         <Grid.RowDefinitions>
           <RowDefinition Height="0.55*"/>
@@ -218,7 +219,7 @@ foreach ($node in @($xaml.SelectNodes('//*[@Text]'))) {
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [Windows.Markup.XamlReader]::Load($reader)
 $controls = @{}
-@('LiveState','BridgeHint','PlayerSprite','PlayerName','PlayerLevel','PlayerTypes','PlayerHpBar','PlayerHp','PlayerDetails','PlayerItem','PlayerAbility','PlayerAbilityDescription','PlayerShiny','StatAtk','StatDef','StatSpa','StatSpd','StatSpe','StatBst','StatAtkLabel','StatDefLabel','StatSpaLabel','StatSpdLabel','StatSpeLabel','Move1','Move2','Move3','Move4','MoveType1','MoveType2','MoveType3','MoveType4','MoveClass1','MoveClass2','MoveClass3','MoveClass4','MoveData1','MoveData2','MoveData3','MoveData4','MovePp1','MovePp2','MovePp3','MovePp4','MoveEffect1','MoveEffect2','MoveEffect3','MoveEffect4','EnemySprite','EnemyName','EnemyLevel','EnemyTypes','EnemyHpBar','EnemyHp','EnemyDetails','EnemyItem','EnemyAbility','EnemyAbilityDescription','EnemyShiny','EnemyStatAtk','EnemyStatDef','EnemyStatSpa','EnemyStatSpd','EnemyStatSpe','EnemyStatBst','EnemyStatAtkLabel','EnemyStatDefLabel','EnemyStatSpaLabel','EnemyStatSpdLabel','EnemyStatSpeLabel','EnemyMove1','EnemyMove2','EnemyMove3','EnemyMove4','EnemyMoveType1','EnemyMoveType2','EnemyMoveType3','EnemyMoveType4','EnemyMoveClass1','EnemyMoveClass2','EnemyMoveClass3','EnemyMoveClass4','EnemyMoveData1','EnemyMoveData2','EnemyMoveData3','EnemyMoveData4','EnemyMovePp1','EnemyMovePp2','EnemyMovePp3','EnemyMovePp4','LevelUpSchedule','LevelUpScheduleHint','LastUpdate','NewRun') | ForEach-Object { $controls[$_] = $window.FindName($_) }
+@('LiveState','BridgeHint','OpponentParty','OpponentBalls','OpponentWild','PlayerSprite','PlayerName','PlayerLevel','PlayerTypes','PlayerHpBar','PlayerHp','PlayerDetails','PlayerItem','PlayerAbility','PlayerAbilityDescription','PlayerShiny','StatAtk','StatDef','StatSpa','StatSpd','StatSpe','StatBst','StatAtkLabel','StatDefLabel','StatSpaLabel','StatSpdLabel','StatSpeLabel','Move1','Move2','Move3','Move4','MoveType1','MoveType2','MoveType3','MoveType4','MoveClass1','MoveClass2','MoveClass3','MoveClass4','MoveData1','MoveData2','MoveData3','MoveData4','MovePp1','MovePp2','MovePp3','MovePp4','MoveEffect1','MoveEffect2','MoveEffect3','MoveEffect4','EnemySprite','EnemyName','EnemyLevel','EnemyTypes','EnemyHpBar','EnemyHp','EnemyDetails','EnemyItem','EnemyAbility','EnemyAbilityDescription','EnemyShiny','EnemyStatAtk','EnemyStatDef','EnemyStatSpa','EnemyStatSpd','EnemyStatSpe','EnemyStatBst','EnemyStatAtkLabel','EnemyStatDefLabel','EnemyStatSpaLabel','EnemyStatSpdLabel','EnemyStatSpeLabel','EnemyMove1','EnemyMove2','EnemyMove3','EnemyMove4','EnemyMoveType1','EnemyMoveType2','EnemyMoveType3','EnemyMoveType4','EnemyMoveClass1','EnemyMoveClass2','EnemyMoveClass3','EnemyMoveClass4','EnemyMoveData1','EnemyMoveData2','EnemyMoveData3','EnemyMoveData4','EnemyMovePp1','EnemyMovePp2','EnemyMovePp3','EnemyMovePp4','LevelUpSchedule','LevelUpScheduleHint','LastUpdate','NewRun') | ForEach-Object { $controls[$_] = $window.FindName($_) }
 @('PlayerStatusBadge','PlayerStatusIcon','PlayerStatusName','EnemyStatusBadge','EnemyStatusIcon','EnemyStatusName','WeatherIcon','WeatherName') | ForEach-Object { $controls[$_] = $window.FindName($_) }
 @('MoveDescriptionName','MoveDescriptionText','MoveDescriptionScroll','MainContent','ExtrasNavigation') | ForEach-Object { $controls[$_] = $window.FindName($_) }
 $controls.StarterPreview = $window.FindName('StarterPreview')
@@ -832,7 +833,81 @@ function Set-StarterPreview([string]$Payload, [string]$RivalPayload = '') {
     }
 }
 
+$pokeBallImages = $null
+$pokeBallRetryUtc = [DateTime]::MinValue
+$opponentPartyShown = $null
+
+# Icona della Poké Ball (PokeAPI, in cache come gli sprite) e la sua copia grigia per i Pokémon esausti.
+function Get-PokeBallImages {
+    if ($null -ne $script:pokeBallImages -or [DateTime]::UtcNow -lt $script:pokeBallRetryUtc) { return $script:pokeBallImages }
+    $path = Join-Path $spriteCachePath 'item-poke-ball.png'
+    if (-not (Test-Path -LiteralPath $path)) {
+        $webClient = $null
+        try {
+            $webClient = New-Object System.Net.WebClient
+            $webClient.Headers['User-Agent'] = 'KaizoLiveTracker/1.0'
+            $webClient.DownloadFile('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png', "$path.download")
+            Move-Item -LiteralPath "$path.download" -Destination $path -Force
+        } catch {
+            Remove-Item -LiteralPath "$path.download" -Force -ErrorAction SilentlyContinue
+        } finally {
+            if ($null -ne $webClient) { $webClient.Dispose() }
+        }
+    }
+    try {
+        $live = [System.Windows.Media.Imaging.BitmapImage]::new()
+        $live.BeginInit()
+        $live.CacheOption = [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad
+        $live.UriSource = [Uri]::new($path)
+        $live.EndInit()
+        $live.Freeze()
+        $gray = [System.Windows.Media.Imaging.FormatConvertedBitmap]::new($live, [System.Windows.Media.PixelFormats]::Gray8, $null, 0)
+        $gray.Freeze()
+        # Gray8 perde la trasparenza: la sagoma torna con la maschera dell'immagine a colori.
+        $mask = [System.Windows.Media.ImageBrush]::new($live)
+        $mask.Freeze()
+        $script:pokeBallImages = @{ Live = $live; Fainted = $gray; Mask = $mask }
+    } catch {
+        # Senza rete: pallini disegnati, nuovo tentativo fra un minuto.
+        $script:pokeBallRetryUtc = [DateTime]::UtcNow.AddMinutes(1)
+    }
+    return $script:pokeBallImages
+}
+
+# enemyparty del bridge: "wild", "trainer:1,0,…" (1 = in forze, 0 = esausto) o vuoto fuori lotta.
+function Set-OpponentParty([string]$Value) {
+    $images = if ($Value -like 'trainer:*') { Get-PokeBallImages } else { $null }
+    $key = "$Value|$($null -ne $images)"
+    if ($script:opponentPartyShown -eq $key) { return }
+    $script:opponentPartyShown = $key
+    $controls.OpponentBalls.Children.Clear()
+    $controls.OpponentWild.Visibility = if ($Value -eq 'wild') { 'Visible' } else { 'Collapsed' }
+    if ($Value -notmatch '^trainer:([01](,[01])*)$') { return }
+    foreach ($slot in ($Matches[1] -split ',')) {
+        $alive = $slot -eq '1'
+        if ($null -ne $images) {
+            $ball = [System.Windows.Controls.Image]::new()
+            $ball.Source = if ($alive) { $images.Live } else { $images.Fainted }
+            if (-not $alive) { $ball.OpacityMask = $images.Mask }
+            $ball.Width = 26
+            $ball.Height = 26
+            $ball.Margin = [System.Windows.Thickness]::new(-4,-7,-2,-7)
+        } else {
+            $ball = [System.Windows.Shapes.Ellipse]::new()
+            $ball.Width = 12
+            $ball.Height = 12
+            $ball.Fill = if ($alive) { '#E8403A' } else { '#6B6F78' }
+            $ball.Stroke = '#F0F0F0'
+            $ball.Margin = [System.Windows.Thickness]::new(0,0,4,0)
+        }
+        $ball.ToolTip = if ($alive) { 'In forze' } else { 'Esausto' }
+        [void]$controls.OpponentBalls.Children.Add($ball)
+    }
+}
+
 function Update-Overlay {
+    $controls.BridgeHint.Visibility = 'Visible'
+    $controls.OpponentParty.Visibility = 'Collapsed'
     if (-not (Test-Path -LiteralPath $livePath)) {
         Sync-TrackerExtrasCoverage $null ''
         Set-StarterPreview ''
@@ -865,6 +940,16 @@ function Update-Overlay {
         $lines = Get-Content -LiteralPath $livePath -Encoding UTF8 -ErrorAction Stop
         $data = @{}
         foreach ($line in $lines) { $pair = $line -split '=', 2; if ($pair.Count -eq 2) { $data[$pair[0]] = $pair[1] } }
+        # Fine della run (KO, poi lo schermo si scurisce): il pannello FINE RUN si apre da solo, una volta.
+        $runEndState.CanRetry = $data.retry -eq '1'
+        if ($data.runover -eq '1') {
+            if (-not $runEndState.RunOver) {
+                $runEndState.RunOver = $true
+                Show-TrackerExtrasView -State $script:trackerExtras -Key 'runEnd'
+            }
+        } else {
+            $runEndState.RunOver = $false
+        }
         # Il bridge riscrive il file molto spesso. Se Windows lo legge mentre
         # contiene solo le prime righe, conserva l'ultimo frame completo
         # invece di far lampeggiare il pannello su "nessun segnale".
@@ -910,7 +995,7 @@ function Update-Overlay {
             Clear-LiveMon
             $controls.LiveState.Text = 'RUN OVER'
             $controls.LiveState.Foreground = '#FF9D69'
-            $controls.BridgeHint.Text = 'Your Pokémon fainted: waiting for the automatic run reset.'
+            $controls.BridgeHint.Text = 'Your Pokémon fainted: choose in FINE RUN what to do next.'
             $controls.LastUpdate.Text = "Faint detected · updated $(Get-Date -Format 'HH:mm:ss')"
             return
         }
@@ -999,7 +1084,13 @@ function Update-Overlay {
         }
         $controls.LiveState.Text = 'LIVE · RAM'
         $controls.LiveState.Foreground = '#7DEBDB'
-        $controls.BridgeHint.Text = if ($data.bridge -eq 'mGBA') { 'mGBA bridge active. Data updated locally from RAM.' } else { 'VBA-M bridge active. Data updated locally from RAM.' }
+        if ($data.bridge -eq 'mGBA') {
+            $controls.BridgeHint.Visibility = 'Collapsed'
+            $controls.OpponentParty.Visibility = 'Visible'
+            Set-OpponentParty ([string]$data.enemyparty)
+        } else {
+            $controls.BridgeHint.Text = 'VBA-M bridge active. Data updated locally from RAM.'
+        }
         $controls.LastUpdate.Text = "Latest emulator frame: $($data.frame) · updated $(Get-Date -Format 'HH:mm:ss')"
     } catch {
         $controls.LiveState.Text = 'WAITING'
@@ -1016,6 +1107,7 @@ function Update-Overlay {
 . (Join-Path $PSScriptRoot 'TrackerInventory.ps1')
 . (Join-Path $PSScriptRoot 'TrackerCollections.ps1')
 . (Join-Path $PSScriptRoot 'TrackerHistoryView.ps1')
+. (Join-Path $PSScriptRoot 'TrackerRunEnd.ps1')
 $script:latestCoverageMoves = @()
 $script:trackerExtras = New-TrackerExtrasPanel -OnMon { }
 $controls.ExtrasNavigation.Content = $script:trackerExtras.Navigation
@@ -1043,6 +1135,14 @@ $historyPath = Join-Path $appRoot 'run-history.jsonl'
 Register-TrackerExtrasProvider -State $script:trackerExtras -Key 'history' -Provider ({
     param($State)
     New-TrackerHistoryView -Path $historyPath -ShinyRateText '1 su 8192 per un controllo uniforme; tasso per incontro da verificare'
+}.GetNewClosure())
+$runEndState = @{ RunOver = $false; CanRetry = $false }
+$runLogPath = Join-Path $appRoot 'run-log.jsonl'
+$retryRequestPath = Join-Path $appRoot 'retry-request.txt'
+$savedAttemptsPath = Join-Path $appRoot 'tentativi-salvati'
+Register-TrackerExtrasProvider -State $script:trackerExtras -Key 'runEnd' -Provider ({
+    param($State)
+    New-TrackerRunEndView -State $State -HistoryPath $historyPath -LogPath $runLogPath -SaveDirectory $savedAttemptsPath -ResetRequestPath $resetRequestPath -RetryRequestPath $retryRequestPath -RunOver $runEndState.RunOver -CanRetry $runEndState.CanRetry
 }.GetNewClosure())
 
 function Sync-TrackerExtrasCoverage {

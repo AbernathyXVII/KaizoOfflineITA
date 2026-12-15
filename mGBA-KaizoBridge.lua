@@ -169,6 +169,31 @@ local function poly_queue()
         end
         at = raw:find(POLY_COMMAND_SEED .. "\0", at + 1, true)
     end
+    -- Script caricato a run iniziata: il record del seed è già stato sovrascritto. Riconosci la
+    -- coda dalla forma (8 record da 0x40 byte, ognuno "CMD_..." o vuoto) e dal seed che la precede,
+    -- uguale a quello del salvataggio.
+    local save = unsigned32(u32(ROM_MAP.saveblock1_ptr))
+    if save < EWRAM_BASE or save + 0x3B6C > EWRAM_BASE + EWRAM_SIZE then return nil end
+    local save_seed = unsigned32(u32(save + 0x3B68))
+    if save_seed == 0 then return nil end
+    at = raw:find("CMD_", 1, true)
+    while at do
+        if (at - 1) % 4 == 0 then
+            for slot = 0, 7 do
+                local base = IWRAM_BASE + at - 1 - slot * 0x40
+                if base - 0x103C >= IWRAM_BASE and base + 0x200 <= IWRAM_BASE + IWRAM_SIZE
+                    and unsigned32(u32(base - 0x103C)) == save_seed and u8(base - 0x102B) < 8 and u8(base - 0x102A) < 8 then
+                    local shaped = true
+                    for record = 0, 7 do
+                        local first = u8(base + record * 0x40)
+                        if first ~= 0 and emu:readRange(base + record * 0x40, 4) ~= "CMD_" then shaped = false; break end
+                    end
+                    if shaped then poly_queue_base = base; return base end
+                end
+            end
+        end
+        at = raw:find("CMD_", at + 1, true)
+    end
     return nil
 end
 local function poly_command_vars()
@@ -2904,7 +2929,9 @@ local function write_snapshot()
     end)
     -- Lotta finita (flag spento, cattura, oppure squadra avversaria tutta a 0 PS
     -- mentre il gioco mostra ancora i testi finali): l'overlay toglie subito l'avversario.
-    local battle_over = not game_reports_active_battle() or source == "poly_after_capture"
+    local in_battle = game_reports_active_battle()
+    if ok then pcall(battle_conditions.run_log.tick, player, enemy, in_battle) end
+    local battle_over = not in_battle or source == "poly_after_capture"
     if ok and enemy and enemy.hp == 0 and not battle_over then
         local all_fainted = true
         for slot = 0, PARTY_SIZE - 1 do
@@ -2952,6 +2979,24 @@ local function write_snapshot()
         output:write("player=" .. serialize(player) .. "\n")
         output:write("enemy=" .. serialize(enemy) .. "\n")
         output:write("battleover=" .. (battle_over and "1" or "0") .. "\n")
+        -- Squadra avversaria per l'overlay: "wild", oppure "trainer:" e 1/0 per ogni Pokémon (0 = esausto).
+        local party_line = ""
+        if enemy and not battle_over then
+            if battle_conditions.run_log.wild then
+                party_line = "wild"
+            else
+                local slots = {}
+                for slot = 0, PARTY_SIZE - 1 do
+                    local base = POLY_LOW_BUFFER + slot * MON_SIZE
+                    if unsigned32(u32(base)) ~= 0 and u16(base + 0x58) > 0 then slots[#slots + 1] = u16(base + 0x56) > 0 and "1" or "0" end
+                end
+                party_line = "trainer:" .. table.concat(slots, ",")
+            end
+        end
+        output:write("enemyparty=" .. party_line .. "\n")
+        output:write("runover=" .. (battle_conditions.run_log.over and "1" or "0") .. "\n")
+        -- 1 se c'è uno stato salvato all'inizio di questa lotta: "Riprova la lotta" è possibile.
+        output:write("retry=" .. (battle_conditions.run_log.battle_state and "1" or "0") .. "\n")
         -- La presenza del campo vuoto distingue il tipo live sconosciuto da
         -- snapshot di vecchi bridge, senza indovinare i tipi dalla specie.
         local enemy_types_ok, enemy_types = pcall(battle_conditions.enemy_types, enemy, POLY_LIVE_BATTLE_ENEMY)
@@ -3125,15 +3170,12 @@ local function reset_if_player_fainted()
         party = {personality=unsigned32(u32(party)), level=u8(party+0x54), max_hp=u16(party+0x58), hp=u16(party+0x56)}
     })
     if not matched then return false end
-    automatic_reset_requested = true
-    pcall(function() battle_conditions.history:prepare_reset('ko') end)
-    if not guarded_reset() then
-        pcall(function() battle_conditions.history:prepare_reset(nil) end)
-        return false
-    end
+    -- Niente reset automatico: l'avversario parla, poi il pannello FINE RUN dell'overlay
+    -- offre di ricominciare la run o la lotta.
+    pcall(battle_conditions.run_log.player_ko, last_player, last_enemy)
     SCRIPT_BUFFER:clear()
-    SCRIPT_BUFFER:print("KO del giocatore confermato: reset automatico.\n")
-    return true
+    SCRIPT_BUFFER:print("KO del giocatore: scegli nel pannello FINE RUN dell'overlay.\n")
+    return false
 end
 
 -- L'overlay non controlla direttamente mGBA: scrive una richiesta locale
@@ -3145,7 +3187,8 @@ local function reset_if_requested_from_overlay()
     request:close()
     os.remove(RESET_REQUEST_PATH)
     SCRIPT_BUFFER:clear()
-    pcall(function() battle_conditions.history:prepare_reset('new_run') end)
+    local reason = battle_conditions.run_log.ko and 'ko' or 'new_run'
+    pcall(function() battle_conditions.history:prepare_reset(reason) end)
     if not guarded_reset() then
         pcall(function() battle_conditions.history:prepare_reset(nil) end)
         return false
@@ -3178,10 +3221,259 @@ local function sample_high_party_transition()
     end
 end
 
+-- Diario della run per il pannello FINE RUN: una riga JSON per evento in run-log.jsonl,
+-- con il testo già pronto in italiano. Solo letture: niente scritture nella RAM del gioco.
+do
+    local LOG_PATH = (os.getenv("LOCALAPPDATA") or ".") .. "\\KaizoIronmonRunDesk\\run-log.jsonl"
+    local log = { last_producer = nil, wild = nil, prev = nil, battle = false, ko = nil, over = false,
+        baseline = nil, battle_state = nil, was_active = false }
+    battle_conditions.run_log = log
+
+    local CHARS = { [0x00] = " ", [0x1B] = "é", [0xAB] = "!", [0xAC] = "?", [0xAD] = ".", [0xAE] = "-",
+        [0xB3] = "'", [0xB4] = "'", [0xB8] = ",", [0xBA] = "/", [0xF0] = ":" }
+    local function rom_text(address, length)
+        local out = {}
+        for i = 0, length - 1 do
+            local c = u8(address + i)
+            if c == 0xFF then break end
+            if c >= 0xBB and c <= 0xD4 then out[#out + 1] = string.char(65 + c - 0xBB)
+            elseif c >= 0xD5 and c <= 0xEE then out[#out + 1] = string.char(97 + c - 0xD5)
+            elseif c >= 0xA1 and c <= 0xAA then out[#out + 1] = string.char(48 + c - 0xA1)
+            elseif CHARS[c] then out[#out + 1] = CHARS[c]
+            else return nil end
+        end
+        local text = table.concat(out):gsub("^%s+", ""):gsub("%s+$", "")
+        return text ~= "" and text or nil
+    end
+
+    local function rom_pointer(address)
+        local value = unsigned32(u32(address))
+        if value < 0x08000000 or value >= 0x0A000000 then return nil end
+        return value
+    end
+
+    -- Luogo corrente: gMapHeader.regionMapSectionId e la tabella dei nomi (8 byte per luogo, nome a +4).
+    local function place()
+        if not ROM_MAP.map_header or not ROM_MAP.mapsec_names then return nil end
+        local pointer = rom_pointer(ROM_MAP.mapsec_names + u8(ROM_MAP.map_header + 0x14) * 8 + 4)
+        return pointer and rom_text(pointer, 24)
+    end
+    local function where()
+        local name = place()
+        return name and (" a " .. name) or ""
+    end
+
+    -- Tabella oggetti: 0x30 byte per oggetto, puntatore al nome a +0x18.
+    local function item_name(id)
+        local pointer = ROM_MAP.item_table and id >= 1 and id <= 4000 and rom_pointer(ROM_MAP.item_table + id * 0x30 + 0x18)
+        return (pointer and rom_text(pointer, 24)) or ("oggetto #" .. id)
+    end
+
+    local function json_text(value)
+        return (tostring(value):gsub('[%c"\\]', function(c) return string.format("\\u%04x", c:byte()) end))
+    end
+    local function append(kind, text)
+        local status = battle_conditions.history and battle_conditions.history:status()
+        local run_id = status and status.runId
+        if not run_id then return end
+        local file = io.open(LOG_PATH, "ab")
+        if not file then return end
+        file:write(string.format('{"version":1,"runId":"%s","ts":"%s","frame":%d,"kind":"%s","text":"%s"}\n',
+            json_text(run_id), os.date("!%Y-%m-%dT%H:%M:%SZ"), emu:currentFrame(), kind, json_text(text)))
+        file:close()
+    end
+    log.append = append
+    log.where = where
+
+    -- Coda dei comandi di Poly (8 record da 0x40 byte): il nome a +0, gli argomenti da +0x1C.
+    local OUTCOMES = { [1] = "Lotta vinta", [4] = "Sei fuggito dalla lotta", [6] = "Il Pokémon selvatico è fuggito" }
+    local function command_at(record)
+        local raw = emu:readRange(record, 0x1C)
+        return type(raw) == "string" and raw:match("^[A-Z_]+") or nil
+    end
+    -- CMD_BATTLE_START: il primo argomento è 1 per un Pokémon selvatico, 0 per un allenatore.
+    local function is_wild(record) return unsigned32(u32(record + 0x1C)) == 1 end
+    function log.frame()
+        local vars = poly_command_vars()
+        if not vars then return end
+        local producer = u8(vars.producer) % 8
+        if log.last_producer == nil then
+            log.last_producer = producer
+            -- Script caricato a lotta iniziata: vale l'ultimo inizio lotta ancora nella coda.
+            for back = 1, 8 do
+                local record = vars.queue + ((producer - back) % 8) * 0x40
+                if command_at(record) == "CMD_BATTLE_START" then log.wild = is_wild(record); break end
+            end
+            return
+        end
+        while log.last_producer ~= producer do
+            local record = vars.queue + log.last_producer * 0x40
+            local command = command_at(record)
+            if command == "CMD_BATTLE_START" then
+                log.wild = is_wild(record)
+            elseif command == "CMD_ITEM_GET" then
+                local id, count = unsigned32(u32(record + 0x1C)), unsigned32(u32(record + 0x20))
+                append("item", "Oggetto trovato: " .. item_name(id) .. (count > 1 and (" x" .. count) or "") .. where())
+            elseif command == "CMD_BATTLE_END" then
+                local outcome = unsigned32(u32(record + 0x1C))
+                if outcome == 7 then append("capture", "Catturato " .. (log.last_enemy_text or "il Pokémon avversario") .. where())
+                elseif OUTCOMES[outcome] then append("battle_end", OUTCOMES[outcome]) end
+            end
+            log.last_producer = (log.last_producer + 1) % 8
+        end
+    end
+
+    -- Stato salvato all'inizio di ogni lotta, per "Riprova la lotta".
+    function log.battle_watch(active)
+        if active and not log.was_active then
+            local ok, state = pcall(function() return emu:saveStateBuffer() end)
+            log.battle_state = ok and state or nil
+        end
+        log.was_active = active
+    end
+
+    local function screen_light()
+        local total = 0
+        for i = 0, 255, 8 do
+            local c = emu:read16(0x05000000 + i * 2)
+            total = total + c % 32 + math.floor(c / 32) % 32 + math.floor(c / 1024) % 32
+        end
+        return total
+    end
+    -- Dopo il KO: l'avversario parla, poi la ROM scurisce lo schermo. La run finisce appena
+    -- inizia a scurirsi (o la lotta si chiude), un attimo prima del nero.
+    function log.ko_watch()
+        if not log.ko or log.over then return end
+        local light = screen_light()
+        if emu:currentFrame() - log.ko < 30 then
+            log.baseline = math.max(log.baseline or 0, light)
+            return
+        end
+        if not game_reports_active_battle() or (log.baseline and log.baseline > 0 and light * 4 < log.baseline * 3) then
+            log.over = true
+            append("over", "Fine della run")
+        end
+    end
+    function log.player_ko(player, enemy)
+        log.ko, log.over, log.baseline = emu:currentFrame(), false, nil
+        append("ko", (player and (player.name .. " Lv " .. player.level) or "Il tuo Pokémon") .. " è esausto"
+            .. (enemy and (" contro " .. enemy.name .. " Lv " .. enemy.level) or "") .. where())
+    end
+    function log.clear_run()
+        log.ko, log.over, log.baseline, log.prev, log.battle = nil, false, nil, nil, false
+        log.last_producer, log.was_active, log.battle_state = nil, false, nil
+    end
+    local RETRY_PATH = (os.getenv("LOCALAPPDATA") or ".") .. "\\KaizoIronmonRunDesk\\retry-request.txt"
+    function log.retry_if_requested()
+        local request = io.open(RETRY_PATH, "r")
+        if request == nil then return false end
+        request:close()
+        os.remove(RETRY_PATH)
+        SCRIPT_BUFFER:clear()
+        if log.retry() then
+            battle_conditions.ko_guard:clear()
+            SCRIPT_BUFFER:print("Lotta ripresa dall'inizio, richiesta dall'overlay.\n")
+            return true
+        end
+        SCRIPT_BUFFER:print("Nessuno stato salvato di questa lotta: non posso riprenderla.\n")
+        return false
+    end
+    function log.retry()
+        if not log.battle_state then return false end
+        local ok = pcall(function() emu:loadStateBuffer(log.battle_state) end)
+        if not ok then return false end
+        log.ko, log.over, log.baseline, log.prev, log.battle = nil, false, nil, nil, false
+        log.last_producer, log.was_active = nil, true
+        append("retry", "Lotta ripresa dall'inizio")
+        return true
+    end
+
+    local function moves_of(mon)
+        local result = {}
+        for entry in (mon.moves or ""):gmatch("[^;]+") do
+            local id, pp, max, name = entry:match("^(%d+):(%d*):(%d*):([^:]*):")
+            id = tonumber(id)
+            if id and id > 0 then result[id] = { name = name ~= "" and name or ("#" .. id), pp = tonumber(pp), max = tonumber(max) } end
+        end
+        return result
+    end
+    local function pp_text(mon)
+        local parts = {}
+        for entry in (mon.moves or ""):gmatch("[^;]+") do
+            local id, pp, max, name = entry:match("^(%d+):(%d*):(%d*):([^:]*):")
+            if tonumber(id) and tonumber(id) > 0 then parts[#parts + 1] = (name ~= "" and name or ("#" .. id)) .. " " .. pp .. "/" .. max end
+        end
+        return table.concat(parts, ", ")
+    end
+    local function mon_text(mon) return mon.name .. " Lv " .. mon.level end
+
+    -- Ogni snapshot (15 frame): confronta con il precedente e scrive solo i cambiamenti.
+    function log.tick(player, enemy, in_battle)
+        local prev = log.prev or { known = {} }
+        log.prev = prev
+        if enemy and in_battle then
+            local key = table.concat({ enemy.name, enemy.level, enemy.max_hp, tostring(enemy.personality or 0) }, "|")
+            if key ~= prev.enemy_key then
+                if not log.battle then
+                    local who = log.wild == true and "Pokémon selvatico " or log.wild == false and "Lotta con un allenatore: " or "Lotta contro "
+                    append("battle", who .. mon_text(enemy) .. where())
+                else
+                    append("enemy", "L'avversario manda in campo " .. mon_text(enemy))
+                end
+                prev.enemy_key, prev.enemy_moves, prev.enemy_fainted = key, moves_of(enemy), false
+            else
+                local now = moves_of(enemy)
+                for id, move in pairs(now) do
+                    local before = prev.enemy_moves[id]
+                    if before and move.pp and before.pp and move.pp < before.pp then
+                        append("enemy_move", enemy.name .. " usa " .. move.name .. (player and (" contro " .. player.name) or ""))
+                    end
+                end
+                prev.enemy_moves = now
+            end
+            log.battle = true
+            log.last_enemy_text = mon_text(enemy)
+            if enemy.hp == 0 and not prev.enemy_fainted then
+                prev.enemy_fainted = true
+                append("defeat", "Sconfitto " .. mon_text(enemy) .. where() .. (player and (". " .. player.name
+                    .. ": PS " .. player.hp .. "/" .. player.max_hp .. ", PP " .. pp_text(player)) or ""))
+            end
+        elseif not in_battle then
+            log.battle, prev.enemy_key = false, nil
+        end
+        if player then
+            local pid = player.personality or 0
+            prev.known[pid] = prev.known[pid] or {}
+            local known = prev.known[pid]
+            local now = moves_of(player)
+            if prev.pid and prev.pid ~= pid then
+                append("mon", "In campo il tuo " .. mon_text(player))
+            elseif prev.pid == pid then
+                if prev.name ~= player.name then append("evolve", prev.name .. " si evolve in " .. player.name) end
+                if player.level > prev.level then append("level", player.name .. " sale al livello " .. player.level) end
+                for id, move in pairs(now) do
+                    local before = prev.moves and prev.moves[id]
+                    if not known[id] and next(known) ~= nil then
+                        local old
+                        for old_id, old_move in pairs(prev.moves or {}) do if not now[old_id] then old = old_move.name end end
+                        append("learn", player.name .. " impara " .. move.name .. (old and (" al posto di " .. old) or ""))
+                    elseif in_battle and before and move.pp and before.pp and move.pp < before.pp then
+                        append("move", player.name .. " usa " .. move.name .. (enemy and (" contro " .. enemy.name) or "")
+                            .. " (PP " .. move.pp .. "/" .. (move.max or "?") .. ")")
+                    end
+                end
+            end
+            for id in pairs(now) do known[id] = true end
+            prev.pid, prev.name, prev.level, prev.moves = pid, player.name, player.level, now
+        end
+    end
+end
+
 local ticks = 0
 local function on_frame()
     local ok, message = pcall(function()
         if reset_if_requested_from_overlay() then return end
+        if battle_conditions.run_log.retry_if_requested() then return end
         ticks = ticks + 1
         if not rom_is_supported() then
             if battle_conditions.rom_supported ~= false then
@@ -3206,7 +3498,10 @@ local function on_frame()
             local history_ok,history_err=pcall(battle_conditions.history_tick)
             if not history_ok then pcall(battle_conditions.history_report,'Storico non aggiornato: '..tostring(history_err)) end
         end
+        pcall(battle_conditions.run_log.frame)
+        pcall(battle_conditions.run_log.battle_watch, game_reports_active_battle())
         if reset_if_player_fainted() then return end
+        pcall(battle_conditions.run_log.ko_watch)
         sample_high_party_transition()
         -- La telemetria è un buffer transitorio: controllarla solo durante
         -- lo snapshot ogni 15 frame può perdere il messaggio. Campiona ogni
@@ -3234,6 +3529,7 @@ callbacks:add("reset", function()
     reset_run_state()
     battle_conditions.reset_weather()
     battle_conditions.ko_guard:clear()
+    battle_conditions.run_log.clear_run()
     -- Segna il frame così il controllo del rollback non ri-arma lo stato.
     -- L'invio avviene pochi frame dopo: il boot può ancora azzerare IWRAM
     -- durante questa callback, ma prima del seed Poly la coda resta vergine.

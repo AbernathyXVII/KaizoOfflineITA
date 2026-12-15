@@ -133,6 +133,11 @@ $KaizoSymbolDefs = [ordered]@{
     weather_anchor  = @{ kind = 'lit'; ref = 0x02000D54 }
     weather         = @{ kind = 'rel'; base = 'weather_anchor'; ref = 0x02000F64 }
     tracker_lead    = @{ kind = 'lit'; ref = 0x0203FD00 }
+    # Per il diario della run: mappa corrente (gMapHeader, luogo a +0x14), nomi dei luoghi (8 byte per luogo, nome a +4)
+    # e tabella oggetti (0x30 byte per oggetto, nome a +0x18).
+    map_header      = @{ kind = 'lit'; ref = 0x02000FF0 }
+    mapsec_names    = @{ kind = 'lit'; ref = 0x08BE9554 }
+    item_table      = @{ kind = 'lit'; ref = 0x08600338 }
     # also: impronte delle stesse routine compilate in altro modo (StartAB 2026-12-15), provate uguali eseguendole.
     rival_1 = @{ kind = 'code'; ref = 0x081D7528; also = 'ec7f18b5df10c0c9' }; rival_2 = @{ kind = 'code'; ref = 0x081D7540; also = '9ab902f8c0c207e5' }
     rival_3 = @{ kind = 'code'; ref = 0x081D7544 }; rival_4 = @{ kind = 'code'; ref = 0x081D7558 }
@@ -228,7 +233,7 @@ function Write-KaizoBridgeMap {
     if ($Label -notmatch '^[A-Za-z0-9_.-]+$') { $Label = 'rom-' + $sha.Substring(0, 8) }
     $lines.Add("    rom_label = '$Label',")
     $lines.Add("    rom_sha256 = '$sha',")
-    foreach ($name in $required + 'battle_info', 'weather') {
+    foreach ($name in $required + 'battle_info', 'weather', 'map_header', 'mapsec_names', 'item_table') {
         if ($name -in 'startup_cb', 'field_cb' -or $null -eq $map[$name]) { continue }
         $lines.Add("    $name = $(& $hex $map[$name]),")
     }

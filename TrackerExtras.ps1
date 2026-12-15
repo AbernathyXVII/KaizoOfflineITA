@@ -263,7 +263,7 @@ function New-TrackerExtrasPanel {
     $state = [pscustomobject]@{Navigation=$nav;Content=$content;Buttons=@{};Providers=@{};Data=$data;OnMon=$OnMon;ActiveView='tracker';BaseBst=0;PointsBstControl=$null}
     foreach ($entry in @(
         @('tracker','MON'),@('guide','GUIDA'),@('pokedex','POKÉDEX'),@('eggs','UOVA'),@('evo','EVOLUZIONI'),
-        @('mega','MEGA'),@('points','PUNTI'),@('eggBag','BORSA UOVA'),@('clipboard','COVERAGE'),@('heals','CURE'),@('history','STORICO')
+        @('mega','MEGA'),@('points','PUNTI'),@('eggBag','BORSA UOVA'),@('clipboard','COVERAGE'),@('heals','CURE'),@('history','STORICO'),@('runEnd','FINE RUN')
     )) {
         $button = [System.Windows.Controls.Button]::new()
         $button.Tag = $entry[0]

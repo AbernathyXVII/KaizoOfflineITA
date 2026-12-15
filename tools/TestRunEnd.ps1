@@ -1,0 +1,82 @@
+﻿# Poké Ball dell'avversario al posto della scritta del bridge, pannello FINE RUN che si apre da solo, e i suoi quattro pulsanti.
+$ErrorActionPreference = 'Stop'
+$temp = Join-Path ([IO.Path]::GetTempPath()) ("kaizo-runend-" + [Guid]::NewGuid())
+New-Item -ItemType Directory -Path $temp | Out-Null
+$env:LOCALAPPDATA = $temp
+try {
+    $source = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '..\LiveOverlay.ps1')).Replace('$PSScriptRoot', "'$(Join-Path $PSScriptRoot '..')'")
+    $source = $source.Substring(0, $source.IndexOf('$timer = New-Object Windows.Threading.DispatcherTimer'))
+    $copy = Join-Path $temp 'overlay.ps1'
+    [IO.File]::WriteAllText($copy, $source, (New-Object Text.UTF8Encoding($true)))
+    . $copy
+    function Set-PokemonSprite { }   # niente download nella prova
+    # Una Poké Ball finta già in cache: niente rete.
+    $dot = [Windows.Shapes.Ellipse]::new(); $dot.Width = 30; $dot.Height = 30; $dot.Fill = 'Red'
+    $dot.Measure([Windows.Size]::new(30, 30)); $dot.Arrange([Windows.Rect]::new(0, 0, 30, 30))
+    $render = [Windows.Media.Imaging.RenderTargetBitmap]::new(30, 30, 96, 96, [Windows.Media.PixelFormats]::Pbgra32); $render.Render($dot)
+    $encoder = [Windows.Media.Imaging.PngBitmapEncoder]::new(); $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($render))
+    $file = [IO.File]::Create((Join-Path $spriteCachePath 'item-poke-ball.png')); $encoder.Save($file); $file.Dispose()
+
+    $appData = Join-Path $temp 'KaizoIronmonRunDesk'
+    $runId = '1797353250-373000-1-1581840332'
+    [IO.File]::WriteAllLines((Join-Path $appData 'run-history.jsonl'), @(
+        '{"version":1,"kind":"run","runId":"old-run","ts":"2026-12-14T10:00:00Z","seed":"1"}',
+        "{`"version`":1,`"kind`":`"run`",`"runId`":`"$runId`",`"ts`":`"2026-12-15T16:47:30Z`",`"seed`":`"2`"}"))
+    [IO.File]::WriteAllLines((Join-Path $appData 'run-log.jsonl'), @(
+        '{"version":1,"runId":"old-run","ts":"2026-12-14T10:01:00Z","frame":1,"kind":"item","text":"Oggetto della run vecchia"}',
+        "{`"version`":1,`"runId`":`"$runId`",`"ts`":`"2026-12-15T16:47:31Z`",`"frame`":2,`"kind`":`"defeat`",`"text`":`"Sconfitto GASTRODON Lv 11 a PATTERN BUSH`"}",
+        "{`"version`":1,`"runId`":`"$runId`",`"ts`":`"2026-12-15T16:47:32Z`",`"frame`":3,`"kind`":`"ko`",`"text`":`"SCEPTILE Lv 16 è esausto`"}"))
+
+    function Write-Live($party, $over, $retry = '1') {
+        $text = "version=1`nbridge=mGBA`nframe=1`nstatus=active`ndiagnostic=`nstarterpreview=`nrivalstarter=`nplayer=CLOYSTER,91,8,48,48,16,20,11,21,13,14,0,0,36,`nenemy=ARCHEOPS,567,8,51,51,15,21,22,9,19,3,0,0,94,`nbattleover=0`nenemyparty=$party`nrunover=$over`nretry=$retry`n"
+        [IO.File]::WriteAllText($livePath, $text)
+        Update-Overlay
+    }
+
+    Write-Live 'trainer:1,0,1' 0
+    if ($controls.OpponentParty.Visibility -ne 'Visible' -or $controls.BridgeHint.Visibility -ne 'Collapsed') { throw 'Opponent row not shown in place of the bridge text' }
+    $balls = @($controls.OpponentBalls.Children)
+    if ($balls.Count -ne 3 -or $balls[0] -isnot [Windows.Controls.Image]) { throw "Expected 3 Poké Ball images, got $($balls.Count)" }
+    if ($null -ne $balls[0].OpacityMask -or $null -eq $balls[1].OpacityMask -or $balls[1].Source -isnot [Windows.Media.Imaging.FormatConvertedBitmap]) { throw 'The fainted ball is not the gray one' }
+    if ($controls.OpponentWild.Visibility -ne 'Collapsed') { throw 'Wild text shown in a trainer battle' }
+    Write-Live 'trainer:1' 0
+    if (@($controls.OpponentBalls.Children).Count -ne 1) { throw 'A single opponent needs one ball' }
+    Write-Live 'wild' 0
+    if (@($controls.OpponentBalls.Children).Count -ne 0 -or $controls.OpponentWild.Visibility -ne 'Visible') { throw 'Wild battle should show Wild Pokémon instead of balls' }
+    if ($script:trackerExtras.ActiveView -ne 'tracker') { throw 'FINE RUN opened before the run was over' }
+
+    Write-Live 'wild' 1
+    if ($script:trackerExtras.ActiveView -ne 'runEnd') { throw 'FINE RUN did not open by itself at the end of the run' }
+    $root = $script:trackerExtras.Content.Child
+    $menu = $root.Children[1].Children[0]
+    $logPanel = $root.Children[1].Children[0 + 1]
+    if ($menu.Children[0].Text -ne 'Run totali: 2') { throw "Wrong run count: $($menu.Children[0].Text)" }
+    $restart, $retry, $save, $viewLog, $status = $menu.Children[1], $menu.Children[2], $menu.Children[3], $menu.Children[4], $menu.Children[5]
+    if (-not $retry.IsEnabled) { throw 'Retry disabled although the bridge has a saved battle' }
+    $click = { param($button) $button.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)) }
+
+    & $click $viewLog
+    if ($logPanel.Visibility -ne 'Visible' -or $menu.Visibility -ne 'Collapsed') { throw 'View log did not open' }
+    $logLines = @($logPanel.Children[1].Content.Children | ForEach-Object { $_.Text })
+    if ($logLines.Count -ne 2 -or $logLines[0] -notlike '*Sconfitto GASTRODON*' -or $logLines[1] -notlike '*SCEPTILE Lv 16 è esausto') { throw "Wrong log lines: $($logLines -join ' | ')" }
+    & $click $logPanel.Children[0].Children[0]
+    if ($menu.Visibility -ne 'Visible') { throw 'The back button did not return to the menu' }
+
+    & $click $save
+    $saved = @(Get-ChildItem -LiteralPath (Join-Path $appData 'tentativi-salvati') -Filter 'tentativo-2-*.txt')
+    if ($saved.Count -ne 1) { throw "Attempt not saved: $($status.Text)" }
+    $savedText = [IO.File]::ReadAllText($saved[0].FullName)
+    if ($savedText -notlike '*Pokémon sconfitti: 1*' -or $savedText -notlike '*Sconfitto GASTRODON*' -or $savedText -like '*run vecchia*') { throw "Wrong saved file: $savedText" }
+
+    & $click $retry
+    if (-not (Test-Path -LiteralPath (Join-Path $appData 'retry-request.txt')) -or $script:trackerExtras.ActiveView -ne 'tracker') { throw 'Retry did not send the request and close the panel' }
+    # Riaperto a mano con la run ancora finita ma senza stato salvato: Riprova spento.
+    Write-Live 'wild' 1 0
+    Show-TrackerExtrasView -State $script:trackerExtras -Key 'runEnd'
+    if ($script:trackerExtras.Content.Child.Children[1].Children[0].Children[2].IsEnabled) { throw 'Retry enabled without a saved battle' }
+    & $click $script:trackerExtras.Content.Child.Children[1].Children[0].Children[1]
+    if (-not (Test-Path -LiteralPath $resetRequestPath)) { throw 'Restart did not send the reset request' }
+    Write-Output 'Opponent Poké Balls, FINE RUN opening by itself, run count, View log, save, retry and restart OK'
+} finally {
+    Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
+}
