@@ -822,10 +822,12 @@ local function tracker_lead_ability(mon)
     return result
 end
 
-local function merge_tracker_lead_ability(mon)
+local function merge_tracker_lead_ability(mon, outside_battle)
     -- Il BattleMon è la fonte live più diretta; la telemetria può essere
     -- rimasta indietro dopo un cambio temporaneo dell'abilità in battaglia.
-    if mon == nil or (mon.ability and mon.ability > 0) then return mon end
+    -- Fuori lotta invece vince la telemetria: l'abilità ricordata dalla lotta
+    -- può essere quella copiata con Trace (o scambiata), non quella vera.
+    if mon == nil or (mon.ability and mon.ability > 0 and not outside_battle) then return mon end
     local ability = tracker_lead_ability(mon)
     if ability ~= nil then
         mon.ability = ability
@@ -2897,7 +2899,7 @@ local function write_snapshot()
         -- pacchetto tracker viene già aggiornato nell'overworld, mentre il
         -- BattleMon non esiste ancora. Se la firma non coincide non modifica
         -- nulla e restano attivi i normali cache/fallback di battaglia.
-        resolved_player = merge_tracker_lead_ability(resolved_player)
+        resolved_player = merge_tracker_lead_ability(resolved_player, not game_reports_active_battle())
         return resolved_player, resolved_enemy, resolved_source
     end)
 
@@ -3196,10 +3198,10 @@ local function on_frame()
         sample_high_party_transition()
         -- La telemetria è un buffer transitorio: controllarla solo durante
         -- lo snapshot ogni 15 frame può perdere il messaggio. Campiona ogni
-        -- frame fuori lotta finché l'abilità del giocatore non è nota.
-        if last_player and (last_player.ability == nil or last_player.ability < 1)
-            and not game_reports_active_battle() then
-            merge_tracker_lead_ability(last_player)
+        -- frame fuori lotta, anche ad abilità nota: dopo una lotta va
+        -- sostituita quella copiata (Trace) con quella vera.
+        if last_player and not game_reports_active_battle() then
+            merge_tracker_lead_ability(last_player, true)
         end
         if ticks % 15 == 0 then write_snapshot() end
     end)
