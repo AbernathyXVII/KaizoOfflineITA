@@ -108,7 +108,10 @@ $moveCategoryColors = @{ 'Physical' = '#FF9D69'; 'Special' = '#81B9EF'; 'Status'
       <Grid Grid.Row="0" Margin="0,0,0,10">
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
         <StackPanel Grid.Column="0" VerticalAlignment="Center"><TextBlock Text="KAIZO LIVE TRACKER" Foreground="#FFCF4A" FontSize="21" FontWeight="Bold"/><TextBlock Text="STREAM OVERLAY · RAM BRIDGE" Foreground="#89A8DD" FontSize="11"/><TextBlock x:Name="StarterPreview" Text="" Visibility="Collapsed" Foreground="#D8F46B" FontSize="14" TextWrapping="Wrap" FontWeight="Bold" Margin="0,4,0,0"/><TextBlock x:Name="LiveState" Visibility="Collapsed"/></StackPanel>
-        <Button x:Name="NewRun" Grid.Column="1" Content="New run" Width="72" Height="52" Padding="3" HorizontalAlignment="Right" VerticalAlignment="Top" Background="#2A1D2F" Foreground="#F7F8FF" BorderBrush="#FF9D69"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+          <CheckBox x:Name="DockToMgba" Content="Aggancia a mGBA" IsChecked="True" Foreground="#89A8DD" VerticalAlignment="Center" Margin="0,0,12,0" ToolTip="Il tracker segue la finestra di mGBA e si riduce a icona con lei"/>
+          <Button x:Name="NewRun" Content="New run" Width="72" Height="52" Padding="3" Background="#2A1D2F" Foreground="#F7F8FF" BorderBrush="#FF9D69"/>
+        </StackPanel>
       </Grid>
       <Border Grid.Row="1" Background="#121A2A" BorderBrush="#60708C" BorderThickness="1" Padding="9" Margin="0,0,0,10"><TextBlock x:Name="BridgeHint" Text="Avvia l'overlay, poi carica mGBA-KaizoBridge.lua dalla finestra Scripting di mGBA." Foreground="#B9C6DE" TextWrapping="Wrap" FontSize="11"/></Border>
       <Grid x:Name="MainContent" Grid.Row="2">
@@ -1072,5 +1075,7 @@ $timer.Interval = [TimeSpan]::FromMilliseconds(250)
 $timer.Add_Tick({ Update-Overlay })
 $timer.Start()
 $window.Add_Closed({ $timer.Stop() })
+. (Join-Path $PSScriptRoot 'MgbaDock.ps1')
+Start-MgbaDock -Window $window -Toggle $window.FindName('DockToMgba')
 Update-Overlay
 $window.ShowDialog() | Out-Null
