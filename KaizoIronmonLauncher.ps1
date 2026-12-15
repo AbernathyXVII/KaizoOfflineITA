@@ -116,6 +116,8 @@ function Get-FireRedParty {
 }
 
 $settings = Read-JsonFile $settingsPath ([pscustomobject]@{ EmulatorPath = ''; RomPath = ''; SavePath = '' })
+# Un settings.json scritto senza qualche voce: assegnarla dopo darebbe errore, quindi la aggiungiamo vuota.
+foreach ($name in 'EmulatorPath', 'RomPath', 'SavePath') { if (-not $settings.PSObject.Properties[$name]) { $settings | Add-Member -NotePropertyName $name -NotePropertyValue '' } }
 $savedRuns = @(Read-JsonFile $runsPath @())
 $badges = @('Boulder', 'Cascade', 'Thunder', 'Rainbow', 'Soul', 'Marsh', 'Volcano', 'Earth')
 $milestones = @('Starter chosen', 'Rival 1', 'Mt. Moon', 'Lt. Surge', 'Game Corner', 'Koga', 'Silph Co.', 'Sabrina', 'Blaine', 'Victory Road', 'Elite Four', 'Champion')
