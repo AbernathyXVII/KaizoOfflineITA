@@ -992,7 +992,8 @@ function Update-Overlay {
             # pannello per un singolo frame incompleto durante una battaglia.
             $nowUtc = [DateTime]::UtcNow
             if ($null -eq $script:missingEnemySinceUtc) { $script:missingEnemySinceUtc = $nowUtc }
-            if ((($nowUtc - $script:missingEnemySinceUtc).TotalMilliseconds -ge 1000) -or $null -eq $script:lastEnemyMoveSignature) {
+            # Se il bridge dice che la lotta è finita (fuga, cattura, ultimo avversario KO) via subito, senza attesa.
+            if ($data.battleover -eq '1' -or (($nowUtc - $script:missingEnemySinceUtc).TotalMilliseconds -ge 1000) -or $null -eq $script:lastEnemyMoveSignature) {
                 Clear-EnemyMon
             }
         }

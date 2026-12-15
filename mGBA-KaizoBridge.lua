@@ -2902,6 +2902,17 @@ local function write_snapshot()
         resolved_player = merge_tracker_lead_ability(resolved_player, not game_reports_active_battle())
         return resolved_player, resolved_enemy, resolved_source
     end)
+    -- Lotta finita (flag spento, cattura, oppure squadra avversaria tutta a 0 PS
+    -- mentre il gioco mostra ancora i testi finali): l'overlay toglie subito l'avversario.
+    local battle_over = not game_reports_active_battle() or source == "poly_after_capture"
+    if ok and enemy and enemy.hp == 0 and not battle_over then
+        local all_fainted = true
+        for slot = 0, PARTY_SIZE - 1 do
+            local base = POLY_LOW_BUFFER + slot * MON_SIZE
+            if unsigned32(u32(base)) ~= 0 and u16(base + 0x56) > 0 then all_fainted = false; break end
+        end
+        if all_fainted then enemy = nil; battle_over = true end
+    end
 
     local output = io.open(OUTPUT_PATH, "w")
     if output == nil then return end
@@ -2940,6 +2951,7 @@ local function write_snapshot()
         output:write("rivalstarter=" .. battle_conditions.starter_recorder.rival() .. "\n")
         output:write("player=" .. serialize(player) .. "\n")
         output:write("enemy=" .. serialize(enemy) .. "\n")
+        output:write("battleover=" .. (battle_over and "1" or "0") .. "\n")
         -- La presenza del campo vuoto distingue il tipo live sconosciuto da
         -- snapshot di vecchi bridge, senza indovinare i tipi dalla specie.
         local enemy_types_ok, enemy_types = pcall(battle_conditions.enemy_types, enemy, POLY_LIVE_BATTLE_ENEMY)
