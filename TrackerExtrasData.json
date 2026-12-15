@@ -1,0 +1,1285 @@
+{
+  "sourceMegaAndPoints": "https://core.startab.it/assets/pointsTable-CQkmdaHd.js",
+  "sourceEvolutions": "https://core.startab.it/assets/TrackerPanel-4EQMbZlz.js",
+  "observed": "2026-12-05",
+  "mega": [
+    {
+      "id": "pewter",
+      "name": "Pewter",
+      "items": [
+        {
+          "id": "ABOMASITE",
+          "name": "Abomasite",
+          "icon": "abomasite.png",
+          "speciesId": 460,
+          "pokemon": "Abomasnow"
+        },
+        {
+          "id": "BEEDRILLITE",
+          "name": "Beedrillite",
+          "icon": "beedrillite.png",
+          "speciesId": 15,
+          "pokemon": "Beedrill"
+        },
+        {
+          "id": "CAMERUPTITE",
+          "name": "Cameruptite",
+          "icon": "cameruptite.png",
+          "speciesId": 323,
+          "pokemon": "Camerupt"
+        },
+        {
+          "id": "CHIMECHITE",
+          "name": "Chimechite",
+          "icon": "chimechite.png",
+          "speciesId": 358,
+          "pokemon": "Chimecho"
+        },
+        {
+          "id": "MEDICHAMITE",
+          "name": "Medichamite",
+          "icon": "medichamite.png",
+          "speciesId": 308,
+          "pokemon": "Medicham"
+        },
+        {
+          "id": "SABLENITE",
+          "name": "Sablenite",
+          "icon": "sablenite.png",
+          "speciesId": 302,
+          "pokemon": "Sableye"
+        }
+      ]
+    },
+    {
+      "id": "cerulean",
+      "name": "Cerulean",
+      "items": [
+        {
+          "id": "ABSOLITE",
+          "name": "Absolite",
+          "icon": "absolite.png",
+          "speciesId": 359,
+          "pokemon": "Absol"
+        },
+        {
+          "id": "AGGRONITE",
+          "name": "Aggronite",
+          "icon": "aggronite.png",
+          "speciesId": 306,
+          "pokemon": "Aggron"
+        },
+        {
+          "id": "BANETTITE",
+          "name": "Banettite",
+          "icon": "banettite.png",
+          "speciesId": 354,
+          "pokemon": "Banette"
+        },
+        {
+          "id": "BARBARACITE",
+          "name": "Barbaracite",
+          "icon": "barbaracite.png",
+          "speciesId": 689,
+          "pokemon": "Barbaracle"
+        },
+        {
+          "id": "CHESNAUGHTITE",
+          "name": "Chesnaughtite",
+          "icon": "chesnaughtite.png",
+          "speciesId": 652,
+          "pokemon": "Chesnaught"
+        },
+        {
+          "id": "CRABOMINITE",
+          "name": "Crabominite",
+          "icon": "crabominite.png",
+          "speciesId": 740,
+          "pokemon": "Crabominable"
+        },
+        {
+          "id": "FALINKSITE",
+          "name": "Falinksite",
+          "icon": "falinksite.png",
+          "speciesId": 870,
+          "pokemon": "Falinks"
+        },
+        {
+          "id": "FROSLASSITE",
+          "name": "Froslassite",
+          "icon": "froslassite.png",
+          "speciesId": 478,
+          "pokemon": "Froslass"
+        },
+        {
+          "id": "GLALITITE",
+          "name": "Glalitite",
+          "icon": "glalitite.png",
+          "speciesId": 362,
+          "pokemon": "Glalie"
+        },
+        {
+          "id": "GOLURKITE",
+          "name": "Golurkite",
+          "icon": "golurkite.png",
+          "speciesId": 623,
+          "pokemon": "Golurk"
+        },
+        {
+          "id": "HERACRONITE",
+          "name": "Heracronite",
+          "icon": "heracronite.png",
+          "speciesId": 214,
+          "pokemon": "Heracross"
+        },
+        {
+          "id": "LOPUNNITE",
+          "name": "Lopunnite",
+          "icon": "lopunnite.png",
+          "speciesId": 428,
+          "pokemon": "Lopunny"
+        },
+        {
+          "id": "MALAMARITE",
+          "name": "Malamarite",
+          "icon": "malamarite.png",
+          "speciesId": 687,
+          "pokemon": "Malamar"
+        },
+        {
+          "id": "MANECTITE",
+          "name": "Manectite",
+          "icon": "manectite.png",
+          "speciesId": 310,
+          "pokemon": "Manectric"
+        },
+        {
+          "id": "MEOWSTICITE",
+          "name": "Meowsticite",
+          "icon": "meowsticite.png",
+          "speciesId": 678,
+          "pokemon": "Meowstic"
+        },
+        {
+          "id": "PIDGEOTITE",
+          "name": "Pidgeotite",
+          "icon": "pidgeotite.png",
+          "speciesId": 18,
+          "pokemon": "Pidgeot"
+        },
+        {
+          "id": "PINSIRITE",
+          "name": "Pinsirite",
+          "icon": "pinsirite.png",
+          "speciesId": 127,
+          "pokemon": "Pinsir"
+        },
+        {
+          "id": "SCOLIPITE",
+          "name": "Scolipite",
+          "icon": "scolipite.png",
+          "speciesId": 545,
+          "pokemon": "Scolipede"
+        },
+        {
+          "id": "SCIZORITE",
+          "name": "Scizorite",
+          "icon": "scizorite.png",
+          "speciesId": 212,
+          "pokemon": "Scizor"
+        },
+        {
+          "id": "SCOVILLAINITE",
+          "name": "Scovillainite",
+          "icon": "scovillainite.png",
+          "speciesId": 1340,
+          "pokemon": "Scovillain"
+        },
+        {
+          "id": "SHARPEDONITE",
+          "name": "Sharpedonite",
+          "icon": "sharpedonite.png",
+          "speciesId": 319,
+          "pokemon": "Sharpedo"
+        },
+        {
+          "id": "TATSUGIRINITE",
+          "name": "Tatsugirinite",
+          "icon": "tatsugirinite.png",
+          "speciesId": 1367,
+          "pokemon": "Tatsugiri"
+        },
+        {
+          "id": "TYRANITARITE",
+          "name": "Tyranitarite",
+          "icon": "tyranitarite.png",
+          "speciesId": 248,
+          "pokemon": "Tyranitar"
+        },
+        {
+          "id": "VICTREEBELITE",
+          "name": "Victreebelite",
+          "icon": "victreebelite.png",
+          "speciesId": 71,
+          "pokemon": "Victreebel"
+        }
+      ]
+    },
+    {
+      "id": "vermilion",
+      "name": "Vermilion",
+      "items": [
+        {
+          "id": "ABSOLITE_Z",
+          "name": "Absolite Z",
+          "icon": "absolite_z.png",
+          "speciesId": 359,
+          "pokemon": "Absol"
+        },
+        {
+          "id": "AERODACTYLITE",
+          "name": "Aerodactylite",
+          "icon": "aerodactylite.png",
+          "speciesId": 142,
+          "pokemon": "Aerodactyl"
+        },
+        {
+          "id": "ALAKAZITE",
+          "name": "Alakazite",
+          "icon": "alakazite.png",
+          "speciesId": 65,
+          "pokemon": "Alakazam"
+        },
+        {
+          "id": "AMPHAROSITE",
+          "name": "Ampharosite",
+          "icon": "ampharosite.png",
+          "speciesId": 181,
+          "pokemon": "Ampharos"
+        },
+        {
+          "id": "CHARIZARDITE_Y",
+          "name": "Charizardite Y",
+          "icon": "charizardite_y.png",
+          "speciesId": 6,
+          "pokemon": "Charizard"
+        },
+        {
+          "id": "DRAGALGITE",
+          "name": "Dragalgite",
+          "icon": "dragalgite.png",
+          "speciesId": 691,
+          "pokemon": "Dragalge"
+        },
+        {
+          "id": "DRAMPANITE",
+          "name": "Drampanite",
+          "icon": "drampanite.png",
+          "speciesId": 780,
+          "pokemon": "Drampa"
+        },
+        {
+          "id": "GENGARITE",
+          "name": "Gengarite",
+          "icon": "gengarite.png",
+          "speciesId": 94,
+          "pokemon": "Gengar"
+        },
+        {
+          "id": "GLIMMORANITE",
+          "name": "Glimmoranite",
+          "icon": "glimmoranite.png",
+          "speciesId": 1359,
+          "pokemon": "Glimmora"
+        },
+        {
+          "id": "GYARADOSITE",
+          "name": "Gyaradosite",
+          "icon": "gyaradosite.png",
+          "speciesId": 130,
+          "pokemon": "Gyarados"
+        },
+        {
+          "id": "HAWLUCHANITE",
+          "name": "Hawluchanite",
+          "icon": "hawluchanite.png",
+          "speciesId": 701,
+          "pokemon": "Hawlucha"
+        },
+        {
+          "id": "HOUNDOOMINITE",
+          "name": "Houndoominite",
+          "icon": "houndoominite.png",
+          "speciesId": 229,
+          "pokemon": "Houndoom"
+        },
+        {
+          "id": "KANGASKHANITE",
+          "name": "Kangaskhanite",
+          "icon": "kangaskhanite.png",
+          "speciesId": 115,
+          "pokemon": "Kangaskhan"
+        },
+        {
+          "id": "PYROARITE",
+          "name": "Pyroarite",
+          "icon": "pyroarite.png",
+          "speciesId": 668,
+          "pokemon": "Pyroar"
+        },
+        {
+          "id": "RAICHUNITE_X",
+          "name": "Raichunite X",
+          "icon": "raichunite_x.png",
+          "speciesId": 26,
+          "pokemon": "Raichu"
+        },
+        {
+          "id": "RAICHUNITE_Y",
+          "name": "Raichunite Y",
+          "icon": "raichunite_y.png",
+          "speciesId": 26,
+          "pokemon": "Raichu"
+        },
+        {
+          "id": "SCEPTILITE",
+          "name": "Sceptilite",
+          "icon": "sceptilite.png",
+          "speciesId": 254,
+          "pokemon": "Sceptile"
+        },
+        {
+          "id": "SCRAFTINITE",
+          "name": "Scraftinite",
+          "icon": "scraftinite.png",
+          "speciesId": 560,
+          "pokemon": "Scrafty"
+        },
+        {
+          "id": "SKARMORITE",
+          "name": "Skarmorite",
+          "icon": "skarmorite.png",
+          "speciesId": 227,
+          "pokemon": "Skarmory"
+        },
+        {
+          "id": "SLOWBRONITE",
+          "name": "Slowbronite",
+          "icon": "slowbronite.png",
+          "speciesId": 80,
+          "pokemon": "Slowbro"
+        },
+        {
+          "id": "STARAPTITE",
+          "name": "Staraptite",
+          "icon": "staraptite.png",
+          "speciesId": 398,
+          "pokemon": "Staraptor"
+        },
+        {
+          "id": "SWAMPERTITE",
+          "name": "Swampertite",
+          "icon": "swampertite.png",
+          "speciesId": 260,
+          "pokemon": "Swampert"
+        }
+      ]
+    },
+    {
+      "id": "lavender",
+      "name": "Lavender",
+      "items": [
+        {
+          "id": "BLAZIKENITE",
+          "name": "Blazikenite",
+          "icon": "blazikenite.png",
+          "speciesId": 257,
+          "pokemon": "Blaziken"
+        },
+        {
+          "id": "BLASTOISINITE",
+          "name": "Blastoisinite",
+          "icon": "blastoisinite.png",
+          "speciesId": 9,
+          "pokemon": "Blastoise"
+        },
+        {
+          "id": "CHANDELURITE",
+          "name": "Chandelurite",
+          "icon": "chandelurite.png",
+          "speciesId": 609,
+          "pokemon": "Chandelure"
+        },
+        {
+          "id": "CHARIZARDITE_X",
+          "name": "Charizardite X",
+          "icon": "charizardite_x.png",
+          "speciesId": 6,
+          "pokemon": "Charizard"
+        },
+        {
+          "id": "DELPHOXITE",
+          "name": "Delphoxite",
+          "icon": "delphoxite.png",
+          "speciesId": 655,
+          "pokemon": "Delphox"
+        },
+        {
+          "id": "DRAGONINITE",
+          "name": "Dragoninite",
+          "icon": "dragoninite.png",
+          "speciesId": 149,
+          "pokemon": "Dragonite"
+        },
+        {
+          "id": "EELEKTROSSITE",
+          "name": "Eelektrossite",
+          "icon": "eelektrossite.png",
+          "speciesId": 604,
+          "pokemon": "Eelektross"
+        },
+        {
+          "id": "EMBOARITE",
+          "name": "Emboarite",
+          "icon": "emboarite.png",
+          "speciesId": 500,
+          "pokemon": "Emboar"
+        },
+        {
+          "id": "EXCADRITE",
+          "name": "Excadrite",
+          "icon": "excadrite.png",
+          "speciesId": 530,
+          "pokemon": "Excadrill"
+        },
+        {
+          "id": "FERALIGITE",
+          "name": "Feraligite",
+          "icon": "feraligite.png",
+          "speciesId": 160,
+          "pokemon": "Feraligatr"
+        },
+        {
+          "id": "GALLADITE",
+          "name": "Galladite",
+          "icon": "galladite.png",
+          "speciesId": 475,
+          "pokemon": "Gallade"
+        },
+        {
+          "id": "GARCHOMPITE",
+          "name": "Garchompite",
+          "icon": "garchompite.png",
+          "speciesId": 445,
+          "pokemon": "Garchomp"
+        },
+        {
+          "id": "GOLISOPITE",
+          "name": "Golisopite",
+          "icon": "golisopite.png",
+          "speciesId": 768,
+          "pokemon": "Golisopod"
+        },
+        {
+          "id": "GRENINJITE",
+          "name": "Greninjite",
+          "icon": "greninjite.png",
+          "speciesId": 658,
+          "pokemon": "Greninja"
+        },
+        {
+          "id": "HEATRANITE",
+          "name": "Heatranite",
+          "icon": "heatranite.png",
+          "speciesId": 485,
+          "pokemon": "Heatran"
+        },
+        {
+          "id": "LUCARIONITE",
+          "name": "Lucarionite",
+          "icon": "lucarionite.png",
+          "speciesId": 448,
+          "pokemon": "Lucario"
+        },
+        {
+          "id": "LUCARIONITE_Z",
+          "name": "Lucarionite Z",
+          "icon": "lucarionite_z.png",
+          "speciesId": 448,
+          "pokemon": "Lucario"
+        },
+        {
+          "id": "SALAMENCITE",
+          "name": "Salamencite",
+          "icon": "salamencite.png",
+          "speciesId": 373,
+          "pokemon": "Salamence"
+        },
+        {
+          "id": "STARMINITE",
+          "name": "Starminite",
+          "icon": "starminite.png",
+          "speciesId": 121,
+          "pokemon": "Starmie"
+        },
+        {
+          "id": "STEELIXITE",
+          "name": "Steelixite",
+          "icon": "steelixite.png",
+          "speciesId": 208,
+          "pokemon": "Steelix"
+        },
+        {
+          "id": "VENUSAURITE",
+          "name": "Venusaurite",
+          "icon": "venusaurite.png",
+          "speciesId": 3,
+          "pokemon": "Venusaur"
+        }
+      ]
+    },
+    {
+      "id": "saffron",
+      "name": "Saffron",
+      "items": [
+        {
+          "id": "BAXCALIBRITE",
+          "name": "Baxcalibrite",
+          "icon": "baxcalibrite.png",
+          "speciesId": 1390,
+          "pokemon": "Baxcalibur"
+        },
+        {
+          "id": "DARKRANITE",
+          "name": "Darkranite",
+          "icon": "darkranite.png",
+          "speciesId": 491,
+          "pokemon": "Darkrai"
+        },
+        {
+          "id": "LATIASITE",
+          "name": "Latiasite",
+          "icon": "latiasite.png",
+          "speciesId": 380,
+          "pokemon": "Latias"
+        },
+        {
+          "id": "LATIOSITE",
+          "name": "Latiosite",
+          "icon": "latiosite.png",
+          "speciesId": 381,
+          "pokemon": "Latios"
+        },
+        {
+          "id": "METAGROSSITE",
+          "name": "Metagrossite",
+          "icon": "metagrossite.png",
+          "speciesId": 376,
+          "pokemon": "Metagross"
+        },
+        {
+          "id": "MEWTWONITE_X",
+          "name": "Mewtwonite X",
+          "icon": "mewtwonite_x.png",
+          "speciesId": 150,
+          "pokemon": "Mewtwo"
+        },
+        {
+          "id": "MEWTWONITE_Y",
+          "name": "Mewtwonite Y",
+          "icon": "mewtwonite_y.png",
+          "speciesId": 150,
+          "pokemon": "Mewtwo"
+        },
+        {
+          "id": "ZERAORITE",
+          "name": "Zeraorite",
+          "icon": "zeraorite.png",
+          "speciesId": 807,
+          "pokemon": "Zeraora"
+        }
+      ]
+    }
+  ],
+  "evolution": [
+    {
+      "id": "FIRE_STONE",
+      "name": "Fire Stone",
+      "icon": "fire_stone.png",
+      "species": [
+        {
+          "speciesId": 37,
+          "name": "Vulpix",
+          "key": "VULPIX",
+          "evolvesTo": "Ninetales"
+        },
+        {
+          "speciesId": 58,
+          "name": "Growlithe",
+          "key": "GROWLITHE",
+          "evolvesTo": "Arcanine"
+        },
+        {
+          "speciesId": 133,
+          "name": "Eevee",
+          "key": "EEVEE",
+          "evolvesTo": "Flareon"
+        },
+        {
+          "speciesId": 513,
+          "name": "Pansear",
+          "key": "PANSEAR",
+          "evolvesTo": "Simisear"
+        }
+      ]
+    },
+    {
+      "id": "WATER_STONE",
+      "name": "Water Stone",
+      "icon": "water_stone.png",
+      "species": [
+        {
+          "speciesId": 61,
+          "name": "Poliwhirl",
+          "key": "POLIWHIRL",
+          "evolvesTo": "Poliwrath"
+        },
+        {
+          "speciesId": 90,
+          "name": "Shellder",
+          "key": "SHELLDER",
+          "evolvesTo": "Cloyster"
+        },
+        {
+          "speciesId": 120,
+          "name": "Staryu",
+          "key": "STARYU",
+          "evolvesTo": "Starmie"
+        },
+        {
+          "speciesId": 133,
+          "name": "Eevee",
+          "key": "EEVEE",
+          "evolvesTo": "Vaporeon"
+        },
+        {
+          "speciesId": 271,
+          "name": "Lombre",
+          "key": "LOMBRE",
+          "evolvesTo": "Ludicolo"
+        },
+        {
+          "speciesId": 515,
+          "name": "Panpour",
+          "key": "PANPOUR",
+          "evolvesTo": "Simipour"
+        }
+      ]
+    },
+    {
+      "id": "THUNDER_STONE",
+      "name": "Thunder Stone",
+      "icon": "thunder_stone.png",
+      "species": [
+        {
+          "speciesId": 25,
+          "name": "Pikachu",
+          "key": "PIKACHU",
+          "evolvesTo": "Raichu"
+        },
+        {
+          "speciesId": 82,
+          "name": "Magneton",
+          "key": "MAGNETON",
+          "evolvesTo": "Magnezone"
+        },
+        {
+          "speciesId": 133,
+          "name": "Eevee",
+          "key": "EEVEE",
+          "evolvesTo": "Jolteon"
+        },
+        {
+          "speciesId": 299,
+          "name": "Nosepass",
+          "key": "NOSEPASS",
+          "evolvesTo": "Probopass"
+        },
+        {
+          "speciesId": 603,
+          "name": "Eelektrik",
+          "key": "EELEKTRIK",
+          "evolvesTo": "Eelektross"
+        }
+      ]
+    },
+    {
+      "id": "LEAF_STONE",
+      "name": "Leaf Stone",
+      "icon": "leaf_stone.png",
+      "species": [
+        {
+          "speciesId": 44,
+          "name": "Gloom",
+          "key": "GLOOM",
+          "evolvesTo": "Vileplume"
+        },
+        {
+          "speciesId": 70,
+          "name": "Weepinbell",
+          "key": "WEEPINBELL",
+          "evolvesTo": "Victreebel"
+        },
+        {
+          "speciesId": 102,
+          "name": "Exeggcute",
+          "key": "EXEGGCUTE",
+          "evolvesTo": "Exeggutor"
+        },
+        {
+          "speciesId": 133,
+          "name": "Eevee",
+          "key": "EEVEE",
+          "evolvesTo": "Leafeon"
+        },
+        {
+          "speciesId": 274,
+          "name": "Nuzleaf",
+          "key": "NUZLEAF",
+          "evolvesTo": "Shiftry"
+        },
+        {
+          "speciesId": 511,
+          "name": "Pansage",
+          "key": "PANSAGE",
+          "evolvesTo": "Simisage"
+        }
+      ]
+    },
+    {
+      "id": "SUN_STONE",
+      "name": "Sun Stone",
+      "icon": "sun_stone.png",
+      "species": [
+        {
+          "speciesId": 191,
+          "name": "Sunkern",
+          "key": "SUNKERN",
+          "evolvesTo": "Sunflora"
+        },
+        {
+          "speciesId": 546,
+          "name": "Cottonee",
+          "key": "COTTONEE",
+          "evolvesTo": "Whimsicott"
+        },
+        {
+          "speciesId": 548,
+          "name": "Petilil",
+          "key": "PETILIL",
+          "evolvesTo": "Lilligant"
+        }
+      ]
+    },
+    {
+      "id": "MOON_STONE",
+      "name": "Moon Stone",
+      "icon": "moon_stone.png",
+      "species": [
+        {
+          "speciesId": 30,
+          "name": "Nidorina",
+          "key": "NIDORINA",
+          "evolvesTo": "Nidoqueen"
+        },
+        {
+          "speciesId": 33,
+          "name": "Nidorino",
+          "key": "NIDORINO",
+          "evolvesTo": "Nidoking"
+        },
+        {
+          "speciesId": 35,
+          "name": "Clefairy",
+          "key": "CLEFAIRY",
+          "evolvesTo": "Clefable"
+        },
+        {
+          "speciesId": 39,
+          "name": "Jigglypuff",
+          "key": "JIGGLYPUFF",
+          "evolvesTo": "Wigglytuff"
+        },
+        {
+          "speciesId": 300,
+          "name": "Skitty",
+          "key": "SKITTY",
+          "evolvesTo": "Delcatty"
+        },
+        {
+          "speciesId": 517,
+          "name": "Munna",
+          "key": "MUNNA",
+          "evolvesTo": "Musharna"
+        }
+      ]
+    },
+    {
+      "id": "SHINY_STONE",
+      "name": "Shiny Stone",
+      "icon": "shiny_stone.png",
+      "species": [
+        {
+          "speciesId": 133,
+          "name": "Eevee",
+          "key": "EEVEE",
+          "evolvesTo": "Umbreon"
+        },
+        {
+          "speciesId": 176,
+          "name": "Togetic",
+          "key": "TOGETIC",
+          "evolvesTo": "Togekiss"
+        },
+        {
+          "speciesId": 315,
+          "name": "Roselia",
+          "key": "ROSELIA",
+          "evolvesTo": "Roserade"
+        },
+        {
+          "speciesId": 572,
+          "name": "Minccino",
+          "key": "MINCCINO",
+          "evolvesTo": "Cinccino"
+        }
+      ]
+    },
+    {
+      "id": "DUSK_STONE",
+      "name": "Dusk Stone",
+      "icon": "dusk_stone.png",
+      "species": [
+        {
+          "speciesId": 133,
+          "name": "Eevee",
+          "key": "EEVEE",
+          "evolvesTo": "Espeon"
+        },
+        {
+          "speciesId": 198,
+          "name": "Murkrow",
+          "key": "MURKROW",
+          "evolvesTo": "Honchkrow"
+        },
+        {
+          "speciesId": 200,
+          "name": "Misdreavus",
+          "key": "MISDREAVUS",
+          "evolvesTo": "Mismagius"
+        },
+        {
+          "speciesId": 608,
+          "name": "Lampent",
+          "key": "LAMPENT",
+          "evolvesTo": "Chandelure"
+        }
+      ]
+    },
+    {
+      "id": "DAWN_STONE",
+      "name": "Dawn Stone",
+      "icon": "dawn_stone.png",
+      "species": []
+    },
+    {
+      "id": "DRAGON_SCALE",
+      "name": "Dragon Scale",
+      "icon": "dragon_scale.png",
+      "species": [
+        {
+          "speciesId": 117,
+          "name": "Seadra",
+          "key": "SEADRA",
+          "evolvesTo": "Kingdra"
+        }
+      ]
+    },
+    {
+      "id": "UPGRADE",
+      "name": "Up-Grade",
+      "icon": "upgrade.png",
+      "species": [
+        {
+          "speciesId": 137,
+          "name": "Porygon",
+          "key": "PORYGON",
+          "evolvesTo": "Porygon2"
+        }
+      ]
+    },
+    {
+      "id": "PROTECTOR",
+      "name": "Protector",
+      "icon": "protector.png",
+      "species": [
+        {
+          "speciesId": 112,
+          "name": "Rhydon",
+          "key": "RHYDON",
+          "evolvesTo": "Rhyperior"
+        }
+      ]
+    },
+    {
+      "id": "ELECTIRIZER",
+      "name": "Electirizer",
+      "icon": "electirizer.png",
+      "species": [
+        {
+          "speciesId": 125,
+          "name": "Electabuzz",
+          "key": "ELECTABUZZ",
+          "evolvesTo": "Electivire"
+        }
+      ]
+    },
+    {
+      "id": "MAGMARIZER",
+      "name": "Magmarizer",
+      "icon": "magmarizer.png",
+      "species": [
+        {
+          "speciesId": 126,
+          "name": "Magmar",
+          "key": "MAGMAR",
+          "evolvesTo": "Magmortar"
+        }
+      ]
+    },
+    {
+      "id": "DUBIOUS_DISC",
+      "name": "Dubious Disc",
+      "icon": "dubious_disc.png",
+      "species": []
+    },
+    {
+      "id": "REAPER_CLOTH",
+      "name": "Reaper Cloth",
+      "icon": "reaper_cloth.png",
+      "species": [
+        {
+          "speciesId": 356,
+          "name": "Dusclops",
+          "key": "DUSCLOPS",
+          "evolvesTo": "Dusknoir"
+        }
+      ]
+    },
+    {
+      "id": "PRISM_SCALE",
+      "name": "Prism Scale",
+      "icon": "prism_scale.png",
+      "species": [
+        {
+          "speciesId": 349,
+          "name": "Feebas",
+          "key": "FEEBAS",
+          "evolvesTo": "Milotic"
+        }
+      ]
+    },
+    {
+      "id": "OVAL_STONE",
+      "name": "Oval Stone",
+      "icon": "oval_stone.png",
+      "species": []
+    },
+    {
+      "id": "DEEP_SEA_SCALE",
+      "name": "Deep Sea Scale",
+      "icon": "deep_sea_scale.png",
+      "species": []
+    },
+    {
+      "id": "DEEP_SEA_TOOTH",
+      "name": "Deep Sea Tooth",
+      "icon": "deep_sea_tooth.png",
+      "species": [
+        {
+          "speciesId": 366,
+          "name": "Clamperl",
+          "key": "CLAMPERL",
+          "evolvesTo": "Huntail"
+        }
+      ]
+    },
+    {
+      "id": "METAL_COAT",
+      "name": "Metal Coat",
+      "icon": "metal_coat.png",
+      "species": [
+        {
+          "speciesId": 95,
+          "name": "Onix",
+          "key": "ONIX",
+          "evolvesTo": "Steelix"
+        }
+      ]
+    },
+    {
+      "id": "KINGS_ROCK",
+      "name": "King's Rock",
+      "icon": "kings_rock.png",
+      "species": []
+    },
+    {
+      "id": "RAZOR_CLAW",
+      "name": "Razor Claw",
+      "icon": "razor_claw.png",
+      "species": [
+        {
+          "speciesId": 215,
+          "name": "Sneasel",
+          "key": "SNEASEL",
+          "evolvesTo": "Weavile"
+        }
+      ]
+    },
+    {
+      "id": "RAZOR_FANG",
+      "name": "Razor Fang",
+      "icon": "razor_fang.png",
+      "species": [
+        {
+          "speciesId": 207,
+          "name": "Gligar",
+          "key": "GLIGAR",
+          "evolvesTo": "Gliscor"
+        }
+      ]
+    },
+    {
+      "id": "LINKING_CORD",
+      "name": "Linking Cord",
+      "icon": "linking_cord.png",
+      "species": [
+        {
+          "speciesId": 64,
+          "name": "Kadabra",
+          "key": "KADABRA",
+          "evolvesTo": "Alakazam"
+        },
+        {
+          "speciesId": 67,
+          "name": "Machoke",
+          "key": "MACHOKE",
+          "evolvesTo": "Machamp"
+        },
+        {
+          "speciesId": 75,
+          "name": "Graveler",
+          "key": "GRAVELER",
+          "evolvesTo": "Golem"
+        },
+        {
+          "speciesId": 93,
+          "name": "Haunter",
+          "key": "HAUNTER",
+          "evolvesTo": "Gengar"
+        },
+        {
+          "speciesId": 525,
+          "name": "Boldore",
+          "key": "BOLDORE",
+          "evolvesTo": "Gigalith"
+        },
+        {
+          "speciesId": 533,
+          "name": "Gurdurr",
+          "key": "GURDURR",
+          "evolvesTo": "Conkeldurr"
+        }
+      ]
+    }
+  ],
+  "bands": [
+    {
+      "minBst": 180,
+      "maxBst": 420,
+      "label": "180 – 420",
+      "mult": 2
+    },
+    {
+      "minBst": 421,
+      "maxBst": 479,
+      "label": "421 – 479",
+      "mult": 1.5
+    },
+    {
+      "minBst": 480,
+      "maxBst": 579,
+      "label": "480 – 579",
+      "mult": 1
+    },
+    {
+      "minBst": 580,
+      "maxBst": 600,
+      "label": "580 – 600",
+      "mult": 0.75
+    },
+    {
+      "minBst": 601,
+      "maxBst": null,
+      "label": "601+",
+      "mult": 0.5
+    }
+  ],
+  "events": [
+    {
+      "id": "rival_ingresso_bosco",
+      "name": "Rivale",
+      "base": 10
+    },
+    {
+      "id": "laghetto",
+      "name": "Laghetto",
+      "base": 5
+    },
+    {
+      "id": "bosco_smeraldo",
+      "name": "Bosco  Smeraldo",
+      "base": 10,
+      "fc": 15
+    },
+    {
+      "id": "brock",
+      "name": "Brock",
+      "base": 70
+    },
+    {
+      "id": "monte_luna",
+      "name": "Monte  Luna",
+      "base": 10,
+      "fc": 20
+    },
+    {
+      "id": "ponte_pepita_rival",
+      "name": "RivalePonte  Pepita",
+      "base": 10
+    },
+    {
+      "id": "misty",
+      "name": "Misty",
+      "base": 30
+    },
+    {
+      "id": "mn_anna",
+      "name": "MN Anna",
+      "base": 5,
+      "fc": 25
+    },
+    {
+      "id": "surge",
+      "name": "Surge",
+      "base": 45
+    },
+    {
+      "id": "tunnel_roccioso",
+      "name": "Tunnel  Roccioso",
+      "base": 10,
+      "fc": 30
+    },
+    {
+      "id": "torre_lavandonia",
+      "name": "Torre  Lavandonia",
+      "base": 10,
+      "fc": 15
+    },
+    {
+      "id": "rocket_hideout",
+      "name": "Rocket  Hideout",
+      "base": 10,
+      "fc": 5
+    },
+    {
+      "id": "erika",
+      "name": "Erika",
+      "base": 35
+    },
+    {
+      "id": "zona_safari",
+      "name": "Zona Safari",
+      "base": 10,
+      "fc": 60
+    },
+    {
+      "id": "koga",
+      "name": "Koga",
+      "base": 70
+    },
+    {
+      "id": "villa_pokemon",
+      "name": "Villa  Pokemon",
+      "base": 10,
+      "fc": 10
+    },
+    {
+      "id": "blaine",
+      "name": "Blaine",
+      "base": 40
+    },
+    {
+      "id": "silph_spa",
+      "name": "Silph SPA",
+      "base": 25,
+      "fc": 75
+    },
+    {
+      "id": "sabrina",
+      "name": "Sabrina",
+      "base": 70
+    },
+    {
+      "id": "giovanni",
+      "name": "Giovanni",
+      "base": 60
+    },
+    {
+      "id": "rival_pre_via_vittoria",
+      "name": "Rivale pre-Via Vittoria",
+      "base": 20
+    },
+    {
+      "id": "via_vittoria",
+      "name": "Via Vittoria",
+      "base": 5,
+      "fc": 95
+    },
+    {
+      "id": "lorelei",
+      "name": "Lorelei",
+      "base": 100
+    },
+    {
+      "id": "bruno",
+      "name": "Bruno",
+      "base": 120
+    },
+    {
+      "id": "agatha",
+      "name": "Agatha",
+      "base": 140
+    },
+    {
+      "id": "lance",
+      "name": "Lance",
+      "base": 160
+    },
+    {
+      "id": "campione",
+      "name": "Campione",
+      "base": 250
+    }
+  ]
+}

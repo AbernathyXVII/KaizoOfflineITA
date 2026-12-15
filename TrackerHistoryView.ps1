@@ -1,0 +1,174 @@
+﻿# Storico locale del tracker. Sola lettura dell'archivio JSON Lines:
+# ogni riga ha {version:1,kind:run|starter|shiny|finish,runId,ts};
+# starter usa name, shiny usa name/speciesId/personality/source;
+# manual_shiny usa eventId, name, source=manual, origin e level opzionale,
+# finish usa reason, run puo' includere seed/starter.
+# API: New-TrackerHistoryView -Path <file> [-ShinyRateText <testo verificato>]
+# La lettura non modifica l'archivio; l'inserimento manuale aggiunge solo
+# una riga esplicita, senza modificare righe esistenti, collezioni o gioco.
+function Read-TrackerHistoryViewData {
+    param([Parameter(Mandatory)][string]$Path)
+    $result=@{Runs=@(); Shinies=@(); Invalid=0; Error=''}
+    if (-not [IO.File]::Exists($Path)) { return $result }
+    $runs=@{}; $shinySeen=@{}; $shinies=[Collections.Generic.List[object]]::new()
+    $stream=$null; $reader=$null
+    try {
+        $stream=[IO.File]::Open($Path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::ReadWrite)
+        $reader=[IO.StreamReader]::new($stream,[Text.Encoding]::UTF8,$true)
+        while (($line=$reader.ReadLine()) -ne $null) {
+            if ([string]::IsNullOrWhiteSpace($line)) { continue }
+            try {
+                $event=$line | ConvertFrom-Json -ErrorAction Stop
+                if ($null -eq $event -or [int]$event.version -ne 1) { throw 'Formato riga non supportato' }
+                $kind=[string]$event.kind
+                if (-not $kind) { $kind=[string]$event.type }
+                $runId=[string]$event.runId
+                if ($kind -notin @('run','starter','shiny','manual_shiny','finish') -or [string]::IsNullOrWhiteSpace($runId) -or $runId.Length -gt 160) { throw 'Evento non valido' }
+                if ($kind -in @('shiny','manual_shiny') -and [string]::IsNullOrWhiteSpace([string]$event.name)) { throw 'Nome shiny assente' }
+                $rawTime=[string]$event.ts
+                if (-not $rawTime) { $rawTime=[string]$event.timestamp }
+                $date=[DateTimeOffset]::MinValue
+                $displayTime=if ([DateTimeOffset]::TryParse($rawTime,[ref]$date)) { $date.ToLocalTime().ToString('dd/MM/yyyy HH:mm:ss') } else { '—' }
+                if (-not $runs.ContainsKey($runId)) {
+                    $runs[$runId]=[pscustomobject]@{RunId=$runId;Started='—';StartedRaw='';Starter='—';Outcome='In corso';ShinyCount=0}
+                }
+                $run=$runs[$runId]
+                switch ($kind) {
+                    'run' {
+                        if ($run.StartedRaw -eq '') { $run.Started=$displayTime; $run.StartedRaw=$rawTime }
+                        if (-not [string]::IsNullOrWhiteSpace([string]$event.starter)) { $run.Starter=[string]$event.starter }
+                    }
+                    'starter' {
+                        if (-not [string]::IsNullOrWhiteSpace([string]$event.name)) { $run.Starter=[string]$event.name }
+                    }
+                    'finish' {
+                        $run.Outcome=switch ([string]$event.reason) {
+                            'ko' {'KO'}
+                            'reset' {'Reset'}
+                            'new_run' {'Nuova run'}
+                            default {'Terminata'}
+                        }
+                    }
+                    { $_ -in @('shiny','manual_shiny') } {
+                        $name=[string]$event.name
+                        if ([string]::IsNullOrWhiteSpace($name)) { throw 'Nome shiny assente' }
+                        $manual=$kind -eq 'manual_shiny'
+                        $source=if ($manual) { [string]$event.origin } else { [string]$event.source }
+                        if ($source -notin @('player','enemy')) { $source='unknown' }
+                        $personality=[string]$event.personality
+                        $species=[string]$event.speciesId
+                        # Manual entries have explicit IDs. For automatic
+                        # entries, only a verified fingerprint deduplicates.
+                        $eventId=[string]$event.eventId
+                        if ($manual -and $eventId -notmatch '^[0-9a-fA-F-]{36}$') { throw 'ID manuale non valido' }
+                        $key=if ($manual) { "manual|$eventId" } elseif ($personality) { "$runId|$species|$personality" } else { "$runId|$source|$name|$rawTime|$line" }
+                        if (-not $shinySeen.ContainsKey($key)) {
+                            $shinySeen[$key]=$true
+                            $origin=switch($source) {'enemy' {'Avversario'} 'player' {'Tuo Pokémon'} default {'Origine non indicata'}}
+                            if ($manual) { $origin += ' · manuale' }
+                            $species=[string]$event.speciesId
+                            $level=[string]$event.level
+                            if ($level -notmatch '^\d{1,3}$') { $level='—' }
+                            $shinies.Add([pscustomobject]@{When=$displayTime;WhenRaw=$rawTime;Pokemon=$name;Level=$level;Origin=$origin;RunId=$runId;SpeciesId=$species})
+                            $run.ShinyCount=[int]$run.ShinyCount+1
+                        }
+                    }
+                }
+            } catch { $result.Invalid++ }
+        }
+        $result.Runs=@($runs.Values | Sort-Object -Property StartedRaw -Descending)
+        $result.Shinies=@($shinies.ToArray() | Sort-Object -Property WhenRaw -Descending)
+    } catch { $result.Error='Impossibile leggere lo storico locale.' }
+    finally { if ($reader) {$reader.Dispose()} elseif ($stream) {$stream.Dispose()} }
+    return $result
+}
+
+function Add-TrackerManualShiny {
+    param([Parameter(Mandatory)][string]$Path,[Parameter(Mandatory)][string]$RunId,
+          [Parameter(Mandatory)][string]$Name,[string]$Origin='unknown',[string]$Level='')
+    $Name=$Name.Trim()
+    if ($Name.Length -lt 1 -or $Name.Length -gt 80) { throw 'Inserisci un nome Pokémon valido (massimo 80 caratteri).' }
+    if ($Origin -notin @('enemy','player','unknown')) { throw 'Origine non valida.' }
+    $num=0
+    if ($Level -and (-not [int]::TryParse($Level,[ref]$num) -or $num -lt 1 -or $num -gt 100)) { throw 'Il livello deve essere compreso tra 1 e 100.' }
+    $existing=Read-TrackerHistoryViewData -Path $Path
+    if ($existing.Error) { throw $existing.Error }
+    if (@($existing.Runs | Where-Object { $_.RunId -ceq $RunId }).Count -ne 1) { throw 'Seleziona una run registrata.' }
+    $entry=[ordered]@{version=1;kind='manual_shiny';eventId=[guid]::NewGuid().ToString();runId=$RunId;ts=[DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ');name=$Name;source='manual';origin=$Origin}
+    if ($Level) { $entry.level=$num }
+    $json=$entry | ConvertTo-Json -Compress
+    $directory=Split-Path -Parent $Path
+    if (-not [IO.Directory]::Exists($directory)) { [void][IO.Directory]::CreateDirectory($directory) }
+    $stream=$null
+    try {
+        # Deny other writers while appending; readers can continue safely.
+        $stream=[IO.File]::Open($Path,[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::Read)
+        $length=$stream.Length
+        $prefix=''
+        if ($length -gt 0) {
+            [void]$stream.Seek(-1,[IO.SeekOrigin]::End)
+            if ($stream.ReadByte() -ne 10) { $prefix="`n" }
+        }
+        [void]$stream.Seek(0,[IO.SeekOrigin]::End)
+        $bytes=[Text.UTF8Encoding]::new($false).GetBytes($prefix+$json+"`n")
+        $stream.Write($bytes,0,$bytes.Length)
+        $stream.Flush($true)
+    } finally { if ($stream) { $stream.Dispose() } }
+}
+
+function New-TrackerHistoryView {
+    param([Parameter(Mandatory)][string]$Path,[string]$ShinyRateText='Non verificato')
+    $root=New-TrackerExtrasRoot 'STORICO RUN E SHINY' 'Dati locali registrati da quando la funzione è attiva. La rilevazione automatica degli shiny non è ancora verificata: per ora aggiungili manualmente.'
+    $top=[Windows.Controls.StackPanel]::new()
+    $top.Margin=[Windows.Thickness]::new(0,0,0,8)
+    $rate=New-TrackerExtrasText ("Shiny rate: " + $(if ([string]::IsNullOrWhiteSpace($ShinyRateText)) {'Non verificato'} else {$ShinyRateText})) 14 '#D8F46B'
+    [void]$top.Children.Add($rate)
+    $bar=[Windows.Controls.StackPanel]::new();$bar.Orientation=[Windows.Controls.Orientation]::Horizontal
+    $refreshButton=[Windows.Controls.Button]::new();$refreshButton.Content='Aggiorna';$refreshButton.Padding=[Windows.Thickness]::new(10,4,10,4);$refreshButton.Margin=[Windows.Thickness]::new(0,2,12,2)
+    [void]$bar.Children.Add($refreshButton)
+    $summary=New-TrackerExtrasText '' 12 '#B9C6DE';$summary.VerticalAlignment=[Windows.VerticalAlignment]::Center
+    [void]$bar.Children.Add($summary);[void]$top.Children.Add($bar)
+    $status=New-TrackerExtrasText '' 11 '#FFCF4A';[void]$top.Children.Add($status)
+    $manualLabel=New-TrackerExtrasText 'Aggiungi shiny manualmente' 12 '#D8F46B';$manualLabel.Margin=[Windows.Thickness]::new(0,4,0,3);[void]$top.Children.Add($manualLabel)
+    $form=[Windows.Controls.WrapPanel]::new()
+    $runChoice=[Windows.Controls.ComboBox]::new();$runChoice.Width=185;$runChoice.DisplayMemberPath='Label';$runChoice.ToolTip='Seleziona la run';$runChoice.Margin=[Windows.Thickness]::new(0,0,6,4);[void]$form.Children.Add($runChoice)
+    $monName=[Windows.Controls.TextBox]::new();$monName.Width=155;$monName.ToolTip='Nome Pokémon';$monName.Margin=[Windows.Thickness]::new(0,0,6,4);[void]$form.Children.Add($monName)
+    $originChoice=[Windows.Controls.ComboBox]::new();$originChoice.Width=130;$originChoice.DisplayMemberPath='Label';$originChoice.ToolTip='Dove è stato visto';$originChoice.Margin=[Windows.Thickness]::new(0,0,6,4)
+    $originChoice.ItemsSource=@([pscustomobject]@{Label='Avversario';Value='enemy'},[pscustomobject]@{Label='Tuo Pokémon';Value='player'},[pscustomobject]@{Label='Non indicato';Value='unknown'});$originChoice.SelectedIndex=0;[void]$form.Children.Add($originChoice)
+    $levelBox=[Windows.Controls.TextBox]::new();$levelBox.Width=65;$levelBox.ToolTip='Livello facoltativo';$levelBox.Margin=[Windows.Thickness]::new(0,0,6,4);[void]$form.Children.Add($levelBox)
+    $addButton=[Windows.Controls.Button]::new();$addButton.Content='Aggiungi';$addButton.Padding=[Windows.Thickness]::new(10,4,10,4);$addButton.Margin=[Windows.Thickness]::new(0,0,0,4);[void]$form.Children.Add($addButton)
+    [void]$top.Children.Add($form)
+    $help=New-TrackerExtrasText 'Seleziona run, nome, origine e livello facoltativo. La voce sarà indicata come manuale.' 10 '#91A0B7';[void]$top.Children.Add($help)
+    [Windows.Controls.DockPanel]::SetDock($top,[Windows.Controls.Dock]::Top);[void]$root.Children.Add($top)
+    $tabs=[Windows.Controls.TabControl]::new();$tabs.Background=New-TrackerExtrasBrush '#101723'
+    $runs=New-TrackerExtrasList @(@('INIZIO','Started',180),@('STARTER','Starter',200),@('ESITO','Outcome',150),@('SHINY','ShinyCount',80))
+    $shiny=New-TrackerExtrasList @(@('DATA','When',180),@('POKÉMON','Pokemon',200),@('LV.','Level',65),@('CONTESTO','Origin',140),@('RUN','RunId',180))
+    $runTab=[Windows.Controls.TabItem]::new();$runTab.Header='Run';$runTab.Content=$runs;[void]$tabs.Items.Add($runTab)
+    $shinyTab=[Windows.Controls.TabItem]::new();$shinyTab.Header='Shiny';$shinyTab.Content=$shiny;[void]$tabs.Items.Add($shinyTab)
+    [void]$root.Children.Add($tabs)
+    $refresh={
+        $snapshot=Read-TrackerHistoryViewData -Path $Path
+        $runs.ItemsSource=@($snapshot.Runs)
+        $shiny.ItemsSource=@($snapshot.Shinies)
+        $previousId=if ($runChoice.SelectedItem) { [string]$runChoice.SelectedItem.Id } else { '' }
+        $choices=@($snapshot.Runs | ForEach-Object { [pscustomobject]@{Id=$_.RunId;Label="$($_.Started) · $($_.Starter)"} })
+        $runChoice.ItemsSource=$choices
+        if ($previousId) { $runChoice.SelectedItem=@($choices | Where-Object { $_.Id -ceq $previousId } | Select-Object -First 1)[0] }
+        if ($runChoice.SelectedIndex -lt 0 -and $choices.Count -gt 0) { $runChoice.SelectedIndex=0 }
+        $addButton.IsEnabled=$choices.Count -gt 0 -and -not $snapshot.Error
+        $summary.Text="$(@($snapshot.Runs).Count) run  ·  $(@($snapshot.Shinies).Count) shiny salvati (elenco non completo)"
+        $status.Text=if ($snapshot.Error) {$snapshot.Error} elseif ($snapshot.Invalid -gt 0) {"$($snapshot.Invalid) righe non leggibili ignorate; archivio non modificato."} elseif (@($snapshot.Runs).Count -eq 0) {'Non ci sono ancora run registrate.'} else {''}
+    }.GetNewClosure()
+    $refreshButton.Add_Click({ & $refresh }.GetNewClosure())
+    $addButton.Add_Click({
+        try {
+            if (-not $runChoice.SelectedItem) { throw 'Seleziona una run registrata.' }
+            Add-TrackerManualShiny -Path $Path -RunId ([string]$runChoice.SelectedItem.Id) -Name $monName.Text -Origin ([string]$originChoice.SelectedItem.Value) -Level $levelBox.Text
+            $monName.Text='';$levelBox.Text='';& $refresh
+            $status.Text='Shiny aggiunto manualmente allo storico.'
+        } catch { $status.Text=$_.Exception.Message }
+    }.GetNewClosure())
+    $root.Tag=[pscustomobject]@{Runs=$runs;Shinies=$shiny;Summary=$summary;Status=$status;Rate=$rate;Refresh=$refresh;RefreshButton=$refreshButton;RunChoice=$runChoice;MonName=$monName;OriginChoice=$originChoice;LevelBox=$levelBox;AddButton=$addButton}
+    & $refresh
+    return $root
+}

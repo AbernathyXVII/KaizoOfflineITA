@@ -1,0 +1,14 @@
+# ROM, patch di altri, salvataggi e stati: mai nella repo
+*.gba
+*.gbc
+*.gb
+*.mxp
+*.bak
+*.sav
+*.ss[0-9]
+*.sgm
+*.bin
+*.elf
+*.zip
+*.7z
+__pycache__/
