@@ -1,4 +1,4 @@
-Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
+﻿Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 $ErrorActionPreference = 'Stop'
 $root = Join-Path $PSScriptRoot '..'
 $tokens = $null; $errors = $null
@@ -73,5 +73,10 @@ foreach ($width in @(980,1100,1400)) {
     if ($controls.MoveDescriptionScroll.ActualHeight -le 0 -or $controls.LevelUpSchedule.ActualWidth -le 0) { throw "Missing layout at width $width" }
     if ($controls.MoveDescriptionScroll.ScrollableHeight -le 0) { throw "Long description cannot scroll at width $width" }
 }
+# Nome moderno della ROM (VISE GRIP) e mossa assente dai dati: la riga resta leggibile e non svuota le altre.
+Set-MoveRow 1 '11:29:30:VISE GRIP:0' -DefenderTypes 'Water|Ground'
+if ($controls.MoveType1.Text -ne 'NORMAL' -or $controls.MoveData1.Text -ne '55 / 100%') { throw "VISE GRIP not recognized: $($controls.MoveType1.Text)" }
+Set-MoveRow 2 '849:1:1:ALL-OUT PUMMELING:1' -DefenderTypes 'Water|Ground'
+if ($controls.Move2.Text -ne 'ALL-OUT PUMMELING' -or $controls.MoveType2.Text -ne '—') { throw 'Unknown move broke its row' }
 $window.Close()
-Write-Output 'Move descriptions: player/enemy clicks, refresh, replacement, clearing, missing data and responsive scrolling OK'
+Write-Output 'Move descriptions: modern and unknown move names, player/enemy clicks, refresh, replacement, clearing, missing data and responsive scrolling OK'

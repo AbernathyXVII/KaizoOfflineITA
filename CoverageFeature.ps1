@@ -13,7 +13,7 @@ function ConvertTo-CoverageMoves {
         $id = 0
         if (-not [int]::TryParse($parts[0], [ref]$id) -or $id -le 0) { continue }
         $name = [string]$parts[3]
-        $key = ($name -replace '[^A-Za-z0-9]', '').ToUpperInvariant()
+        $key = ($name -replace '[^A-Za-z0-9]', '').ToUpperInvariant() -replace '^VISEGRIP$', 'VICEGRIP'
         $category = [string]$CategoryNames[[string]$CategoryByKey[$key]]
         # A known status move does not cause damage. Unknown categories are
         # retained as unknown so the panel cannot claim complete coverage.

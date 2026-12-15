@@ -729,7 +729,8 @@ function Set-MoveRow {
     $maximumPp = if ($isR35Format) { $parts[2] } else { '' }
     $ppControl.Text = if ([string]::IsNullOrWhiteSpace($currentPp)) { '—' } elseif ([string]::IsNullOrWhiteSpace($maximumPp)) { $currentPp } else { "$currentPp / $maximumPp" }
 
-    $typeKey = (($nameControl.Text -replace '[^A-Za-z0-9]', '').ToUpperInvariant())
+    # La ROM usa il nome moderno VISE GRIP, i dati di PokeAPI la vecchia chiave VICEGRIP.
+    $typeKey = (($nameControl.Text -replace '[^A-Za-z0-9]', '').ToUpperInvariant()) -replace '^VISEGRIP$', 'VICEGRIP'
     $combatParts = [string]$moveCombatByKey[$typeKey] -split '\|', 2
     $power = if ($combatParts.Count -gt 0) { $combatParts[0] } else { '' }
     $accuracy = if ($combatParts.Count -gt 1) { $combatParts[1] } else { '' }
@@ -737,7 +738,8 @@ function Set-MoveRow {
     $accuracyText = if ([string]::IsNullOrWhiteSpace($accuracy) -or $accuracy -eq '0') { '—' } else { "$accuracy%" }
     $dataControl.Text = "$powerText / $accuracyText"
 
-    $typeName = $moveTypeByKey[$typeKey]
+    # [string]: una mossa assente dai dati (mosse Z, G-Max) non deve svuotare le altre righe.
+    $typeName = [string]$moveTypeByKey[$typeKey]
     if ($Prefix -eq 'Move' -and $typeKey -eq 'REVELATIONDANCE' -and -not [string]::IsNullOrWhiteSpace($UserTypes)) {
         $primaryType = @($UserTypes -split '\|')[0]
         if ($typeMatchups.ContainsKey($primaryType)) { $typeName = $primaryType }
@@ -748,7 +750,7 @@ function Set-MoveRow {
     $nameControl.Foreground = $typeBrush
     $typeControl.Text = if ([string]::IsNullOrWhiteSpace($typeName)) { '—' } else { $typeName.ToUpperInvariant() }
     $typeControl.Foreground = $typeBrush
-    $category = $moveCategoryNames[$moveCategoryByKey[$typeKey]]
+    $category = [string]$moveCategoryNames[[string]$moveCategoryByKey[$typeKey]]
     if ($null -ne $effectControl) { $effectControl.Text = Get-MoveEffectiveness -MoveType $typeName -DefenderTypes $DefenderTypes -MoveKey $typeKey -Category $category -UserItem $UserItem -UserTypes $UserTypes }
     $classControl.Text = if ([string]::IsNullOrWhiteSpace($category)) { '—' } else { $category.ToUpperInvariant() }
     $classColor = $moveCategoryColors[$category]
