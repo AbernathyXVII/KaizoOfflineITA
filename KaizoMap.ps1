@@ -128,6 +128,22 @@ public static class KaizoMapEngine {
         }
         return list.ToArray();
     }
+
+    // Casella con cui il sito manda i comandi alla ROM (per esempio "CMD_HATCH_EGG;<tipo>$"): il codice che la legge
+    // cita il suo indirizzo e subito dopo il magic 0xCD1234AB. Restituisce l'indirizzo, o -1 se manca o non è unico.
+    public static long FindHostMailbox(byte[] rom) {
+        string text = System.Text.Encoding.ASCII.GetString(rom);
+        if (text.IndexOf("CMD_HATCH_EGG\0", StringComparison.Ordinal) < 0 || text.IndexOf("CMD_OPEN_MENU_EGG\0", StringComparison.Ordinal) < 0) return -1;
+        long found = -1;
+        for (int i = 4; i + 4 <= rom.Length; i += 4) {
+            if (BitConverter.ToUInt32(rom, i) != 0xCD1234AB) continue;
+            long box = BitConverter.ToUInt32(rom, i - 4);
+            if (box < 0x02000000 || box > 0x0203FFC0) continue;
+            if (found >= 0 && found != box) return -1;
+            found = box;
+        }
+        return found;
+    }
 }
 '@
 
@@ -251,7 +267,10 @@ function Write-KaizoBridgeMap {
     if ($Label -notmatch '^[A-Za-z0-9_.-]+$') { $Label = 'rom-' + $sha.Substring(0, 8) }
     $lines.Add("    rom_label = '$Label',")
     $lines.Add("    rom_sha256 = '$sha',")
-    foreach ($name in $required + 'battle_info', 'weather', 'map_header', 'mapsec_names', 'item_table') {
+    # Per schiudere le uova il bridge risponde come il sito, nella sua casella dei comandi.
+    $box = [KaizoMapEngine]::FindHostMailbox($Rom)
+    $map['egg_mailbox'] = if ($box -ge 0) { $box } else { $null }
+    foreach ($name in $required + 'battle_info', 'weather', 'map_header', 'mapsec_names', 'item_table', 'egg_mailbox') {
         if ($name -in 'startup_cb', 'field_cb' -or $null -eq $map[$name]) { continue }
         $lines.Add("    $name = $(& $hex $map[$name]),")
     }

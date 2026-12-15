@@ -44,7 +44,16 @@ Lo storico conta le run fatte. Tutto resta sul PC.
 
 **Patch nuove.** Ogni settimana scarichi la `.mxp` nuova e ricrei la ROM dal launcher. Il launcher rifà da solo le modifiche qui sopra e ritrova gli indirizzi che servono al tracker. Se non li trova, lo dice invece di creare una ROM sbagliata.
 
-**Pokédex, uova e borsa uova nel tracker.** Sono registri che compili tu e restano sul PC: non si sincronizzano con StartAB.
+**Uova.** Sul sito le uova si vincono a fine tentativo e le gestisce il sito. Offline le gestisce il bridge, tutto sul PC:
+
+- dopo ogni lotta vinta, anche contro un Pokémon selvatico, c'è il 10% di trovare un uovo;
+- escono solo le 18 uova normali, una per tipo, scelte a caso;
+- la borsa tiene 16 uova e le conserva anche dopo un reset;
+- si schiudono dall'addetto a destra nel Centro Pokémon di Smeraldopoli, una per run come sul sito: il primo Pokémon della squadra viene sostituito da quello nato, al livello 8.
+
+La percentuale non è quella del sito, che non la mostra: l'hai scelta tu.
+
+**Pokédex e catalogo uova nel tracker.** Sono registri che compili tu e restano sul PC: non si sincronizzano con StartAB.
 
 **Punti.** La scheda `PUNTI` calcola i punti dal BST della specie, ma non finiscono in nessuna classifica.
 
@@ -52,6 +61,6 @@ Lo storico conta le run fatte. Tutto resta sul PC.
 
 **Account e classifica.** Non ci sono l'accesso con Twitch, l'invio dei tentativi, i punti in classifica e il tracker per abbonati del sito. Niente viene mandato a StartAB.
 
-**Uova e fusioni.** Sul sito le uova si vincono a fine tentativo, finiscono nella borsa del sito e si schiudono o si fondono al Centro Pokémon di Viridian City. Tutto questo lo gestisce il sito, rispondendo ai comandi che la ROM gli manda. Offline nessuno risponde. Per averle anche in locale c'è una ricerca in corso ([egg-local-research.md](egg-local-research.md)), non ancora nel gioco.
+**Uova speciali, uova extra e fusioni.** Sul sito ci sono anche le uova speciali, le uova extra e le fusioni, all'addetto di sinistra del Centro Pokémon. Offline mancano: non sono state provate. Le ricerche sulle uova sono in [egg-local-research.md](egg-local-research.md).
 
-**Le altre risposte del sito.** Tutto quello che la ROM chiede al sito resta senza risposta. Oltre a uova e fusioni c'è, per esempio, la richiesta di salvataggio forzato. I salvataggi normali del gioco invece funzionano.
+**Le altre risposte del sito.** Tutto quello che la ROM chiede al sito resta senza risposta. Oltre alle fusioni c'è, per esempio, la richiesta di salvataggio forzato. I salvataggi normali del gioco invece funzionano.

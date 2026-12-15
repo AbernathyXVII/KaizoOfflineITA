@@ -7,12 +7,12 @@ $path = Join-Path $PSScriptRoot ('collections-test-' + [guid]::NewGuid().ToStrin
 try {
     $extra = New-TrackerExtrasPanel -OnMon {}
     Register-TrackerCollections -State $extra -DataDirectory $root -StorePath $path
-    foreach ($key in @('pokedex','eggs','eggBag')) {
+    foreach ($key in @('pokedex','eggs')) {
         if (-not $extra.Buttons[$key].IsEnabled) { throw "Not enabled: $key" }
         Show-TrackerExtrasView -State $extra -Key $key
         if ($extra.Content.Child -isnot [Windows.FrameworkElement]) { throw "Invalid view: $key" }
     }
-    # Exercise the actual egg form and bag controls, including provider closures.
+    # Exercise the actual egg form, including provider closures.
     Show-TrackerExtrasView -State $extra -Key 'eggs'
     $grid = $extra.Content.Child.Children[1]
     $form = $grid.Children[1]
@@ -22,13 +22,6 @@ try {
     $form.Children[6].Children[1].RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
     $checkUi = Read-TrackerCollectionStore $path
     if ($checkUi.ReadOnly -or @($checkUi.Eggs).Count -ne 1 -or $checkUi.Eggs[0].Name -ne 'Uovo interfaccia') { throw 'Egg form did not save' }
-    Show-TrackerExtrasView -State $extra -Key 'eggBag'
-    $top = $extra.Content.Child.Children[0]
-    $top.Children[2].SelectedIndex = 0
-    $top.Children[3].Children[0].Text = '2'
-    $top.Children[3].Children[1].RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
-    $checkUi = Read-TrackerCollectionStore $path
-    if ($checkUi.Eggs[0].Quantity -ne 2) { throw 'Egg bag did not save' }
     [IO.File]::Delete($path)
     $extra = New-TrackerExtrasPanel -OnMon {}
     Register-TrackerCollections -State $extra -DataDirectory $root -StorePath $path
@@ -75,12 +68,9 @@ try {
     $again = Read-TrackerCollectionStore $path
     if ($again.ReadOnly -or -not $again.Pokedex.ContainsKey('896')) { throw 'Pokédex not persisted' }
     Set-TrackerPokedexMark $store $path 896 $false
-    $id = Set-TrackerCollectionEgg $store $path '' 'Uovo speciale' 'Speciale' 'Possibile Pokémon'
-    Add-TrackerCollectionEggQuantity $store $path $id 2
-    Add-TrackerCollectionEggQuantity $store $path $id -1
+    $null = Set-TrackerCollectionEgg $store $path '' 'Uovo speciale' 'Speciale' 'Possibile Pokémon'
     $again = Read-TrackerCollectionStore $path
-    if ($again.ReadOnly -or $again.Pokedex.Count -ne 0 -or @($again.Eggs).Count -ne 1 -or $again.Eggs[0].Quantity -ne 1 -or $again.Eggs[0].Notes -ne 'Possibile Pokémon') { throw 'Egg persistence failed' }
-    try { Add-TrackerCollectionEggQuantity $store $path $id -2; throw 'Negative quantity accepted' } catch { if ($_.Exception.Message -eq 'Negative quantity accepted') { throw } }
+    if ($again.ReadOnly -or $again.Pokedex.Count -ne 0 -or @($again.Eggs).Count -ne 1 -or $again.Eggs[0].Notes -ne 'Possibile Pokémon') { throw 'Egg persistence failed' }
     [IO.File]::WriteAllText($path, '{invalid', [Text.UTF8Encoding]::new($false))
     $invalid = Read-TrackerCollectionStore $path
     if (-not $invalid.ReadOnly) { throw 'Malformed file accepted' }

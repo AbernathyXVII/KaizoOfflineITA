@@ -9,7 +9,7 @@ local CONFIG_PATH = (os.getenv("LOCALAPPDATA") or ".") .. "\\KaizoIronmonRunDesk
 local BATTLE_CONFIG_PATH = (os.getenv("LOCALAPPDATA") or ".") .. "\\KaizoIronmonRunDesk\\battle-address.txt"
 local OPTIONS_CACHE_PATH = (os.getenv("LOCALAPPDATA") or ".") .. "\\KaizoIronmonRunDesk\\poly-tutorial-preference.txt"
 local MAP_PATH = (os.getenv("LOCALAPPDATA") or ".") .. "\\KaizoIronmonRunDesk\\KaizoOfflineITA-map.lua"
-local BRIDGE_REVISION = "R92"
+local BRIDGE_REVISION = "R93"
 local SCRIPT_BUFFER = console:createBuffer("Kaizo Bridge")
 SCRIPT_BUFFER:print("Bridge " .. BRIDGE_REVISION .. " caricato.\n")
 -- Poly ricompila la ROM ogni settimana e gli indirizzi cambiano: il launcher li ritrova
@@ -3012,6 +3012,10 @@ local function write_snapshot()
         output:write("runover=" .. (battle_conditions.run_log.over and "1" or "0") .. "\n")
         -- 1 se c'è uno stato salvato all'inizio di questa lotta: "Riprova la lotta" è possibile.
         output:write("retry=" .. (battle_conditions.run_log.battle_state and "1" or "0") .. "\n")
+        -- Borsa uova: eggmenu è l'id della richiesta dell'addetto ancora valida (vuoto se non sei lì), eggnote l'ultimo avviso.
+        local eggs = battle_conditions.eggs
+        output:write("eggmenu=" .. (eggs and eggs.open and eggs.open.id or "") .. "\n")
+        output:write("eggnote=" .. (eggs and eggs.note or ""):gsub("[\r\n]", " ") .. "\n")
         -- La presenza del campo vuoto distingue il tipo live sconosciuto da
         -- snapshot di vecchi bridge, senza indovinare i tipi dalla specie.
         local enemy_types_ok, enemy_types = pcall(battle_conditions.enemy_types, enemy, POLY_LIVE_BATTLE_ENEMY)
@@ -3309,6 +3313,11 @@ do
     -- CMD_BATTLE_START: il primo argomento è 1 per un Pokémon selvatico, 0 per un allenatore.
     local function is_wild(record) return unsigned32(u32(record + 0x1C)) == 1 end
     function log.frame()
+        -- Uova solo per comandi arrivati a frame consecutivi: dopo il caricamento di uno stato la coda contiene
+        -- comandi vecchi, che non devono dare un uovo né aprire la borsa.
+        local now = emu:currentFrame()
+        local live = log.seen_frame ~= nil and now == log.seen_frame + 1
+        log.seen_frame = now
         local vars = poly_command_vars()
         if not vars then return end
         local producer = u8(vars.producer) % 8
@@ -3333,6 +3342,9 @@ do
                 local outcome = unsigned32(u32(record + 0x1C))
                 if outcome == 7 then append("capture", "Catturato " .. (log.last_enemy_text or "il Pokémon avversario") .. where())
                 elseif OUTCOMES[outcome] then append("battle_end", OUTCOMES[outcome]) end
+                if outcome == 1 and live and battle_conditions.eggs then battle_conditions.eggs.on_win() end
+            elseif command == "CMD_OPEN_MENU_EGG" and live and battle_conditions.eggs then
+                battle_conditions.eggs.on_open()
             end
             log.last_producer = (log.last_producer + 1) % 8
         end
@@ -3500,6 +3512,167 @@ do
     end
 end
 
+-- Uova come sul sito, ma in locale. Dopo ogni lotta vinta c'è il 10% di trovare un uovo normale (uno dei 18 tipi di
+-- Pokémon), che resta nella borsa anche fra una run e l'altra: egg-bag.txt, scritto solo da qui.
+-- L'addetto a destra nel Centro Pokémon di Smeraldopoli manda CMD_OPEN_MENU_EGG (solo se in questa run non hai
+-- ancora schiuso un uovo): l'overlay apre la borsa e, scelto l'uovo, rispondiamo come il sito con
+-- "CMD_HATCH_EGG;<tipo>$" nella sua casella. Il gioco sostituisce il primo Pokémon della squadra con quello
+-- dell'uovo, al livello 8. Le uova speciali e le fusioni non ci sono: non sono state provate.
+;(function()
+    local DIR = (os.getenv("LOCALAPPDATA") or ".") .. "\\KaizoIronmonRunDesk\\"
+    local BAG_PATH, REQUEST_PATH = DIR .. "egg-bag.txt", DIR .. "egg-request.txt"
+    local DROP_PERCENT, BAG_SLOTS, MAGIC = 10, 16, 0xCD1234AB
+    -- Il tipo dell'uovo è il tipo dei suoi Pokémon, nell'ordine della ROM (il 10 è il tipo ???, senza uovo).
+    local NAMES = { [1] = "Normale", [2] = "Lotta", [3] = "Volante", [4] = "Veleno", [5] = "Terra", [6] = "Roccia",
+        [7] = "Coleottero", [8] = "Spettro", [9] = "Acciaio", [11] = "Fuoco", [12] = "Acqua", [13] = "Erba",
+        [14] = "Elettro", [15] = "Psico", [16] = "Ghiaccio", [17] = "Drago", [18] = "Buio", [19] = "Folletto" }
+    local TYPES = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19 }
+    local eggs = { bag = {}, open = nil, pending = nil, note = "" }
+    battle_conditions.eggs = eggs
+    math.randomseed(os.time())
+
+    local function egg_name(kind) return "Uovo " .. (NAMES[kind] or ("#" .. tostring(kind))) end
+    local function count()
+        local total = 0
+        for _, n in pairs(eggs.bag) do total = total + n end
+        return total
+    end
+    -- Un .tmp rimasto senza il file vero: il salvataggio si è interrotto fra la cancellazione e il rinomina.
+    local function load_bag()
+        local file = io.open(BAG_PATH, "r") or io.open(BAG_PATH .. ".tmp", "r")
+        if not file then return end
+        for line in file:lines() do
+            local kind, n = line:match("^(%d+)=(%d+)$")
+            kind, n = tonumber(kind), tonumber(n)
+            if kind and NAMES[kind] and n > 0 then eggs.bag[kind] = n end
+        end
+        file:close()
+    end
+    local function save_bag()
+        local lines = { "version=1" }
+        for _, kind in ipairs(TYPES) do
+            if (eggs.bag[kind] or 0) > 0 then lines[#lines + 1] = kind .. "=" .. eggs.bag[kind] end
+        end
+        local file = io.open(BAG_PATH .. ".tmp", "w")
+        if not file then return end
+        file:write(table.concat(lines, "\n") .. "\n")
+        file:close()
+        os.remove(BAG_PATH)
+        os.rename(BAG_PATH .. ".tmp", BAG_PATH)
+    end
+    load_bag()
+
+    -- La mappa in cui sei (i primi campi di gMapHeader): se cambia, sei uscito dal Centro Pokémon.
+    local function place()
+        return ROM_MAP.map_header and emu:readRange(ROM_MAP.map_header, 0x10)
+    end
+    local function still_there()
+        local open = eggs.open
+        return open ~= nil and not game_reports_active_battle() and place() == open.place
+            and unsigned32(u32(POLY_HIGH_BUFFER)) == open.lead
+    end
+
+    function eggs.on_win()
+        if math.random(100) > DROP_PERCENT then return end
+        local kind = TYPES[math.random(#TYPES)]
+        if count() >= BAG_SLOTS then
+            eggs.note = "Hai trovato un " .. egg_name(kind) .. ", ma la borsa è piena (" .. BAG_SLOTS .. " uova): l'hai lasciato lì."
+        else
+            eggs.bag[kind] = (eggs.bag[kind] or 0) + 1
+            save_bag()
+            eggs.note = "Hai trovato un " .. egg_name(kind) .. "!"
+        end
+        battle_conditions.run_log.append("egg", eggs.note)
+    end
+
+    function eggs.on_open()
+        if not ROM_MAP.egg_mailbox then
+            eggs.note = "Non trovo la casella della schiusa in questa ROM: avviala dal launcher aggiornato."
+            return
+        end
+        eggs.open = { id = emu:currentFrame(), place = place(), lead = unsigned32(u32(POLY_HIGH_BUFFER)) }
+    end
+
+    -- Testo e magic prima, contatore per ultimo: il gioco legge il comando solo quando il contatore cambia.
+    local function send_hatch(kind)
+        local box = ROM_MAP.egg_mailbox
+        local ack = u8(box + 5)
+        if u8(box + 4) ~= ack then return nil end
+        local text = "CMD_HATCH_EGG;" .. kind .. "$\0"
+        for i = 1, #text do w8(box + 7 + i, text:byte(i)) end
+        w32(box, MAGIC)
+        w8(box + 4, (ack + 1) % 256)
+        return (ack + 1) % 256
+    end
+
+    local function hatch(kind, open_id)
+        if eggs.pending then return end
+        if not (eggs.open and eggs.open.id == open_id and still_there()) then
+            eggs.note = "Per schiudere un uovo parla con l'addetto a destra nel Centro Pokémon di Smeraldopoli."
+        elseif (eggs.bag[kind] or 0) < 1 then
+            eggs.note = "Nella borsa non c'è un " .. egg_name(kind) .. "."
+        else
+            local ok, counter = pcall(send_hatch, kind)
+            if ok and counter then
+                eggs.pending = { kind = kind, counter = counter, lead = eggs.open.lead, waited = 0 }
+                eggs.open = nil
+                eggs.note = "Schiusa dell'" .. egg_name(kind) .. " in corso..."
+            else
+                eggs.note = "Schiusa non riuscita: " .. (ok and "il gioco ha ancora un comando da leggere." or tostring(counter))
+            end
+        end
+    end
+
+    -- Richieste dell'overlay (egg-request.txt, monouso): "hatch=<tipo>" con "open=<id del menu>", oppure "delete=<tipo>".
+    function eggs.service()
+        local file = io.open(REQUEST_PATH, "r")
+        if not file then return end
+        local text = file:read("*a") or ""
+        file:close()
+        os.remove(REQUEST_PATH)
+        local delete = tonumber(text:match("delete=(%d+)"))
+        local kind, open_id = tonumber(text:match("hatch=(%d+)")), tonumber(text:match("open=(%d+)"))
+        if delete and (eggs.bag[delete] or 0) > 0 then
+            eggs.bag[delete] = eggs.bag[delete] - 1
+            save_bag()
+            eggs.note = egg_name(delete) .. " eliminato dalla borsa."
+        elseif kind and NAMES[kind] then
+            hatch(kind, open_id)
+        end
+    end
+
+    -- A ogni frame: il menu resta aperto solo finché sei lì; la schiusa si conferma quando il gioco ha letto
+    -- il comando (contatore di risposta uguale al nostro) e il primo Pokémon della squadra è cambiato.
+    function eggs.frame()
+        if eggs.open and not still_there() then eggs.open = nil end
+        local pending = eggs.pending
+        if not pending then return end
+        local box = ROM_MAP.egg_mailbox
+        pending.waited = pending.waited + 1
+        if u8(box + 5) ~= pending.counter then
+            if pending.waited > 600 then
+                -- Non letto in 10 secondi: lo ritiriamo, così non parte più tardi in un momento qualsiasi.
+                pcall(w8, box + 4, u8(box + 5))
+                eggs.pending = nil
+                eggs.note = "Il gioco non ha risposto: l'" .. egg_name(pending.kind) .. " è ancora nella borsa."
+            end
+            return
+        end
+        pending.acked = pending.acked or pending.waited
+        if pending.waited - pending.acked < 30 then return end
+        eggs.pending = nil
+        local lead = read_mon(POLY_HIGH_BUFFER)
+        if lead and lead.personality ~= pending.lead then
+            eggs.bag[pending.kind] = math.max(0, (eggs.bag[pending.kind] or 0) - 1)
+            save_bag()
+            eggs.note = "Dall'" .. egg_name(pending.kind) .. " è nato " .. lead.name .. " (Lv " .. lead.level .. ")!"
+            battle_conditions.run_log.append("hatch", eggs.note)
+        else
+            eggs.note = "Il gioco non ha schiuso l'" .. egg_name(pending.kind) .. ": è ancora nella borsa."
+        end
+    end
+end)()
+
 local ticks = 0
 local function on_frame()
     local ok, message = pcall(function()
@@ -3536,6 +3709,8 @@ local function on_frame()
             if not history_ok then pcall(battle_conditions.history_report,'Storico non aggiornato: '..tostring(history_err)) end
         end
         pcall(battle_conditions.run_log.frame)
+        pcall(battle_conditions.eggs.frame)
+        if ticks % 15 == 0 then pcall(battle_conditions.eggs.service) end
         pcall(battle_conditions.run_log.battle_watch, game_reports_active_battle())
         if reset_if_player_fainted() then return end
         pcall(battle_conditions.run_log.ko_watch)

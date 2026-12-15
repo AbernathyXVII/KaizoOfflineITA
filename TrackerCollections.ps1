@@ -80,21 +80,6 @@ function Set-TrackerCollectionEgg {
     return $Id
 }
 
-function Add-TrackerCollectionEggQuantity {
-    param([hashtable]$Store, [string]$Path, [string]$Id, [int]$Delta)
-    if ($Store.ReadOnly) { throw $Store.Error }
-    if ($Delta -eq 0 -or [math]::Abs($Delta) -gt 9999) { throw 'Quantità non valida' }
-    $prior = @($Store.Eggs)
-    $found = @($prior | Where-Object { $_.Id -eq $Id })
-    if ($found.Count -ne 1) { throw 'Seleziona un uovo dal catalogo.' }
-    $quantity = [int]$found[0].Quantity + $Delta
-    if ($quantity -lt 0 -or $quantity -gt 9999) { throw 'Quantità fuori intervallo.' }
-    $replacement = [pscustomobject]@{ Id = $Id; Name = [string]$found[0].Name; Category = [string]$found[0].Category; Notes = [string]$found[0].Notes; Quantity = $quantity }
-    $Store.Eggs = @($prior | ForEach-Object { if ($_.Id -eq $Id) { $replacement } else { $_ } })
-    try { Save-TrackerCollectionStore -Store $Store -Path $Path }
-    catch { $Store.Eggs = $prior; throw }
-}
-
 function New-TrackerCollectionText {
     param([string]$Text, [int]$Size = 13, [string]$Color = '#D4E5FF')
     $label = [Windows.Controls.TextBlock]::new()
@@ -221,36 +206,6 @@ function New-TrackerEggCatalogView {
     return $root
 }
 
-function New-TrackerEggBagView {
-    param([hashtable]$Store, [string]$Path)
-    $root = [Windows.Controls.DockPanel]::new(); $top = [Windows.Controls.StackPanel]::new(); [Windows.Controls.DockPanel]::SetDock($top, 'Top')
-    [void]$top.Children.Add((New-TrackerCollectionText 'BORSA UOVA · REGISTRAZIONE MANUALE' 16 '#FFCF4A'))
-    [void]$top.Children.Add((New-TrackerCollectionText 'Le quantità sono locali. Prima aggiungi gli eventuali tipi nella sezione Uova.' 12))
-    if ($Store.Error) { [void]$top.Children.Add((New-TrackerCollectionText $Store.Error 12 '#FF9D69')) }
-    $choice = [Windows.Controls.ComboBox]::new(); $choice.DisplayMemberPath = 'Name'; $choice.ItemsSource = @($Store.Eggs | Sort-Object Name); [void]$top.Children.Add($choice)
-    $actions = [Windows.Controls.StackPanel]::new(); $actions.Orientation = 'Horizontal'
-    $amount = [Windows.Controls.TextBox]::new(); $amount.Text = '1'; $amount.Width = 55; $amount.Margin = [Windows.Thickness]::new(0, 4, 6, 4)
-    $add = New-TrackerCollectionButton 'Aggiungi'; $remove = New-TrackerCollectionButton 'Rimuovi'; $add.IsEnabled = -not $Store.ReadOnly; $remove.IsEnabled = -not $Store.ReadOnly
-    [void]$actions.Children.Add($amount); [void]$actions.Children.Add($add); [void]$actions.Children.Add($remove); [void]$top.Children.Add($actions)
-    $status = New-TrackerCollectionText '' 12 '#FF9D69'; [void]$top.Children.Add($status); [void]$root.Children.Add($top)
-    $list = [Windows.Controls.ListBox]::new(); $list.DisplayMemberPath = 'Display'; [void]$root.Children.Add($list)
-    $refresh = {
-        $list.ItemsSource = @($Store.Eggs | Where-Object { [int]$_.Quantity -gt 0 } | Sort-Object Category,Name | ForEach-Object { [pscustomobject]@{ Display = "$($_.Name)  ·  $($_.Category)  ×$($_.Quantity)" } })
-    }.GetNewClosure()
-    $change = {
-        param([int]$direction)
-        try {
-            $count = 0
-            if ($null -eq $choice.SelectedItem -or -not [int]::TryParse($amount.Text, [ref]$count) -or $count -lt 1 -or $count -gt 9999) { throw 'Seleziona un uovo e una quantità valida.' }
-            Add-TrackerCollectionEggQuantity -Store $Store -Path $Path -Id ([string]$choice.SelectedItem.Id) -Delta ($direction * $count)
-            & $refresh; $status.Text = 'Quantità salvata localmente.'
-        } catch { $status.Text = $_.Exception.Message }
-    }.GetNewClosure()
-    $add.Add_Click({ & $change 1 }.GetNewClosure()); $remove.Add_Click({ & $change -1 }.GetNewClosure())
-    & $refresh
-    return $root
-}
-
 function Register-TrackerCollections {
     param([object]$State, [string]$DataDirectory = $PSScriptRoot, [string]$StorePath = '')
     if ([string]::IsNullOrWhiteSpace($StorePath)) { $StorePath = Join-Path $env:LOCALAPPDATA 'KaizoIronmonRunDesk\tracker-collections.json' }
@@ -260,5 +215,4 @@ function Register-TrackerCollections {
     $store = Read-TrackerCollectionStore -Path $StorePath
     Register-TrackerExtrasProvider -State $State -Key 'pokedex' -Provider { param($State) New-TrackerPokedexView -Store $store -Path $StorePath -Species $species }.GetNewClosure()
     Register-TrackerExtrasProvider -State $State -Key 'eggs' -Provider { param($State) New-TrackerEggCatalogView -Store $store -Path $StorePath }.GetNewClosure()
-    Register-TrackerExtrasProvider -State $State -Key 'eggBag' -Provider { param($State) New-TrackerEggBagView -Store $store -Path $StorePath }.GetNewClosure()
 }

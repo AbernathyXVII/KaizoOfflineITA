@@ -11,6 +11,7 @@ New-Item -ItemType Directory -Force -Path $appRoot | Out-Null
 New-Item -ItemType Directory -Force -Path $spriteCachePath | Out-Null
 Remove-Item -LiteralPath $resetRequestPath -Force -ErrorAction SilentlyContinue
 Remove-Item -LiteralPath (Join-Path $appRoot 'retry-request.txt') -Force -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath (Join-Path $appRoot 'egg-request.txt') -Force -ErrorAction SilentlyContinue
 # Un file dell'ultima run può restare qui dopo la chiusura di mGBA. L'overlay
 # lo ignora finché il bridge della sessione corrente non ne scrive uno nuovo.
 $overlayStartedUtc = [DateTime]::UtcNow
@@ -962,6 +963,16 @@ function Update-Overlay {
                 $runEndState.RunOver = $false
             }
         }
+        # Borsa uova: si apre da sola quando parli con l'addetto e, se è a schermo, si ridisegna quando cambia qualcosa.
+        if ($data.ContainsKey('eggmenu')) {
+            $bagStamp = if ([IO.File]::Exists($eggBagPath)) { [IO.File]::GetLastWriteTimeUtc($eggBagPath).Ticks } else { 0 }
+            $eggKey = "$($data.eggmenu)|$($data.eggnote)|$bagStamp"
+            if ($eggKey -ne $eggState.Key) {
+                $opened = $data.eggmenu -and $data.eggmenu -ne $eggState.Menu
+                $eggState.Key = $eggKey; $eggState.Menu = [string]$data.eggmenu; $eggState.Note = [string]$data.eggnote
+                if ($opened -or $script:trackerExtras.ActiveView -eq 'eggBag') { Show-TrackerExtrasView -State $script:trackerExtras -Key 'eggBag' }
+            }
+        }
         if ($data.status -in @('active_no_player','active','active_scanned') -and $data.ContainsKey('starterpreview')) { Set-StarterPreview $data.starterpreview $data.rivalstarter } else { Set-StarterPreview '' }
         $player = Parse-Mon $data.player
         $enemy = Parse-Mon $data.enemy
@@ -1117,6 +1128,7 @@ function Update-Overlay {
 . (Join-Path $PSScriptRoot 'CoverageFeature.ps1')
 . (Join-Path $PSScriptRoot 'TrackerInventory.ps1')
 . (Join-Path $PSScriptRoot 'TrackerCollections.ps1')
+. (Join-Path $PSScriptRoot 'TrackerEggBag.ps1')
 . (Join-Path $PSScriptRoot 'TrackerHistoryView.ps1')
 . (Join-Path $PSScriptRoot 'TrackerRunEnd.ps1')
 $script:latestCoverageMoves = @()
@@ -1142,6 +1154,13 @@ Register-TrackerExtrasProvider -State $script:trackerExtras -Key 'heals' -Provid
     New-TrackerManualInventoryPanel -DataPath $manualInventoryPath
 }.GetNewClosure())
 Register-TrackerCollections -State $script:trackerExtras -DataDirectory $PSScriptRoot -StorePath (Join-Path $appRoot 'tracker-collections.json')
+$eggBagPath = Join-Path $appRoot 'egg-bag.txt'
+$eggRequestPath = Join-Path $appRoot 'egg-request.txt'
+$eggState = @{ Key = ''; Menu = ''; Note = '' }
+Register-TrackerExtrasProvider -State $script:trackerExtras -Key 'eggBag' -Provider ({
+    param($State)
+    New-TrackerEggBagView -BagPath $eggBagPath -RequestPath $eggRequestPath -Menu $eggState.Menu -Note $eggState.Note
+}.GetNewClosure())
 $historyPath = Join-Path $appRoot 'run-history.jsonl'
 Register-TrackerExtrasProvider -State $script:trackerExtras -Key 'history' -Provider ({
     param($State)
