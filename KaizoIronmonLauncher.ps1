@@ -491,11 +491,12 @@ $controls.StartGame.Add_Click({
     if (-not (Test-Path -LiteralPath $rom)) { [System.Windows.MessageBox]::Show("Select a valid .gba ROM.", 'Run Desk') | Out-Null; return }
     # Anche una ROM scelta a mano: senza la sua mappa il bridge resta spento, ma il gioco parte lo stesso.
     $mapNote = ''
-    # La mappa scritta quando la ROM è stata creata resta (ha il nome della patch per lo storico): si rifà solo per un'altra ROM.
+    # La mappa si rifà sempre (le firme possono essere cambiate); della mappa della stessa ROM si tiene il nome della patch per lo storico.
     try {
         $romBytes = [IO.File]::ReadAllBytes($rom)
         $current = if (Test-Path -LiteralPath $bridgeMapPath) { [IO.File]::ReadAllText($bridgeMapPath) } else { '' }
-        if (-not $current.Contains("rom_sha256 = '$(Get-KaizoSha256 $romBytes)'")) { $null = Write-KaizoBridgeMap -Rom $romBytes -Path $bridgeMapPath }
+        $label = if ($current.Contains("rom_sha256 = '$(Get-KaizoSha256 $romBytes)'") -and $current -match "rom_label = '([A-Za-z0-9_.-]+)'") { $Matches[1] } else { '' }
+        $null = Write-KaizoBridgeMap -Rom $romBytes -Path $bridgeMapPath -Label $label
     }
     catch { Remove-Item -LiteralPath $bridgeMapPath -ErrorAction SilentlyContinue; $mapNote = " Tracker live non disponibile: $($_.Exception.Message)" }
     try { Start-Process -FilePath $emulator -ArgumentList ('"' + $rom + '"'); $controls.LaunchStatus.Text = 'Emulator started with the selected ROM.' + $mapNote }
