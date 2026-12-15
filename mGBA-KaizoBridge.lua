@@ -539,6 +539,21 @@ local function species_ability(species, ability_slot)
     return u16(record + 0x24 + (slot * 2))
 end
 
+-- Natura cambiata in gioco (l'NPC delle nature, come le mente di pokeemerald-expansion): la ROM
+-- la calcola come (personality % 25) XOR i 5 bit alti del byte +0x12, dove i 3 bassi sono la
+-- lingua (GetBoxMonData, 0x0818AC6E nella patch del 15/12). I record di lotta non hanno quel
+-- byte: usano la natura vista nella squadra per lo stesso personality.
+local natures = { seen = {} }
+function natures.party(personality, language_byte)
+    local nature = bxor(personality % 25, math.floor(language_byte / 8))
+    if nature > 24 then nature = personality % 25 end
+    natures.seen[personality] = nature
+    return nature
+end
+function natures.battle(personality)
+    return natures.seen[personality] or personality % 25
+end
+
 local function party_ability(address, personality, key, species)
     -- Non pubblicare il fallback statico: sarebbe un'abilità sbagliata per
     -- la randomizzazione di Poly. Viene sostituita dal campo live appena il
@@ -578,7 +593,7 @@ local function read_mon(address)
         name = decoded_name(address + 8), species = species, personality = personality, level = u8(address + 0x54),
         hp = u16(address + 0x56), max_hp = u16(address + 0x58),
         atk = u16(address + 0x5A), def = u16(address + 0x5C), spe = u16(address + 0x5E),
-        spa = u16(address + 0x60), spd = u16(address + 0x62), nature = personality % 25,
+        spa = u16(address + 0x60), spd = u16(address + 0x62), nature = natures.party(personality, u8(address + 0x12)),
         shiny = shiny_value < 8 and 1 or 0, item = decrypted_u16(address, growth + 2, key), ability = party_ability(address, personality, key, species),
         status1 = unsigned32(u32(address + 0x50)),
         moves = table.concat(moves, ";")
@@ -612,7 +627,7 @@ local function read_poly_capture_copy(address)
     return {
         name = name, species = decrypted_u16(address, growth, key) % 2048, personality = personality, level = level,
         hp = hp, max_hp = max_hp, atk = atk, def = def, spe = spe, spa = spa, spd = spd,
-        nature = personality % 25, shiny = 0, item = decrypted_u16(address, growth + 2, key), ability = party_ability(address, personality, key, decrypted_u16(address, growth, key) % 2048),
+        nature = natures.party(personality, u8(address + 0x12)), shiny = 0, item = decrypted_u16(address, growth + 2, key), ability = party_ability(address, personality, key, decrypted_u16(address, growth, key) % 2048),
         status1 = unsigned32(u32(address + 0x50)),
         moves = table.concat(moves, ";")
     }
@@ -697,7 +712,7 @@ local function read_battle_mon(address, allow_zero_species)
     return {
         name = decode_battle_name(u8, address + 0x30), species = species, personality = personality, level = level,
         hp = hp, max_hp = max_hp, atk = atk, def = def, spe = spe, spa = spa, spd = spd,
-        nature = personality % 25, shiny = 0, item = u16(address + 0x2E), ability = u16(address + 0x20), moves = table.concat(moves, ";")
+        nature = natures.battle(personality), shiny = 0, item = u16(address + 0x2E), ability = u16(address + 0x20), moves = table.concat(moves, ";")
     }
 end
 
@@ -1118,7 +1133,7 @@ local function read_battle_mon_from_buffer(buffer, offset)
     return {
         name = decode_battle_name(function(index) return buffer_u8(buffer, index) end, offset + 0x30), species = species, personality = personality, level = level,
         hp = hp, max_hp = max_hp, atk = atk, def = def, spe = spe, spa = spa, spd = spd,
-        nature = personality % 25, shiny = 0, item = w(0x2E), ability = w(0x20), moves = table.concat(moves, ";")
+        nature = natures.battle(personality), shiny = 0, item = w(0x2E), ability = w(0x20), moves = table.concat(moves, ";")
     }
 end
 
@@ -1163,7 +1178,7 @@ local function read_poly_battle_info(address, live_pp)
     return {
         name = name, species = 0, personality = personality, level = level, hp = hp, max_hp = max_hp,
         atk = atk, def = def, spe = spe, spa = spa, spd = spd,
-        nature = personality % 25, shiny = 0, item = u16(address + 0x2E), ability = ability, moves = table.concat(moves, ";")
+        nature = natures.battle(personality), shiny = 0, item = u16(address + 0x2E), ability = ability, moves = table.concat(moves, ";")
     }
 end
 
@@ -1230,7 +1245,7 @@ local function read_mon_from_buffer(buffer, offset)
         name = buffer_name(buffer, offset), species = species, personality = personality, level = level,
         hp = hp, max_hp = max_hp, atk = buffer_u16(buffer, offset + 0x5A), def = buffer_u16(buffer, offset + 0x5C),
         spe = buffer_u16(buffer, offset + 0x5E), spa = buffer_u16(buffer, offset + 0x60), spd = buffer_u16(buffer, offset + 0x62),
-        nature = personality % 25, shiny = shiny_value < 8 and 1 or 0, item = decrypted_u16(growth + 2), ability = -1,
+        nature = natures.party(personality, buffer_u8(buffer, offset + 0x12)), shiny = shiny_value < 8 and 1 or 0, item = decrypted_u16(growth + 2), ability = -1,
         status1 = buffer_u32(buffer, offset + 0x50),
         moves = table.concat(moves, ";")
     }
