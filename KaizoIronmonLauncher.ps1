@@ -7,6 +7,8 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 $appRoot = Join-Path $env:LOCALAPPDATA 'KaizoIronmonRunDesk'
 $settingsPath = Join-Path $appRoot 'settings.json'
 $runsPath = Join-Path $appRoot 'runs.json'
+# Indirizzi della ROM per il bridge (lo legge da qui): rifatti per ogni ROM creata o avviata.
+$bridgeMapPath = Join-Path $appRoot 'KaizoOfflineITA-map.lua'
 New-Item -ItemType Directory -Force -Path $appRoot | Out-Null
 
 function Read-JsonFile {
@@ -467,7 +469,7 @@ $controls.BuildRom.Add_Click({
     $output = Join-Path $appRoot 'KaizoOfflineITA.gba'
     try {
         $window.Cursor = [System.Windows.Input.Cursors]::Wait
-        New-KaizoRom -FireRedPath $fireRed -MxpPath $dialog.FileName -OutputPath $output
+        $null = New-KaizoRom -FireRedPath $fireRed -MxpPath $dialog.FileName -OutputPath $output -MapPath $bridgeMapPath
         $controls.RomPath.Text = $output; $settings.RomPath = $output; Save-JsonFile $settingsPath $settings
         $candidateSave = [IO.Path]::ChangeExtension($output, '.sav')
         if (Test-Path -LiteralPath $candidateSave) { Set-SavePath $candidateSave }
@@ -487,7 +489,11 @@ $controls.StartGame.Add_Click({
     $emulator = $controls.EmulatorPath.Text; $rom = $controls.RomPath.Text
     if (-not (Test-Path -LiteralPath $emulator)) { [System.Windows.MessageBox]::Show("Select a valid emulator (.exe).", 'Run Desk') | Out-Null; return }
     if (-not (Test-Path -LiteralPath $rom)) { [System.Windows.MessageBox]::Show("Select a valid .gba ROM.", 'Run Desk') | Out-Null; return }
-    try { Start-Process -FilePath $emulator -ArgumentList ('"' + $rom + '"'); $controls.LaunchStatus.Text = 'Emulator started with the selected ROM.' }
+    # Anche una ROM scelta a mano: senza la sua mappa il bridge resta spento, ma il gioco parte lo stesso.
+    $mapNote = ''
+    try { $null = Write-KaizoBridgeMap -Rom ([IO.File]::ReadAllBytes($rom)) -Path $bridgeMapPath }
+    catch { Remove-Item -LiteralPath $bridgeMapPath -ErrorAction SilentlyContinue; $mapNote = " Tracker live non disponibile: $($_.Exception.Message)" }
+    try { Start-Process -FilePath $emulator -ArgumentList ('"' + $rom + '"'); $controls.LaunchStatus.Text = 'Emulator started with the selected ROM.' + $mapNote }
     catch { [System.Windows.MessageBox]::Show("Unable to start the emulator: $($_.Exception.Message)", 'Run Desk') | Out-Null }
 })
 $controls.NewRun.Add_Click({

@@ -1,0 +1,237 @@
+﻿# Mappa degli indirizzi della ROM di Poly per il bridge.
+# Poly ricompila la ROM ogni settimana e routine, tabelle e variabili si spostano.
+# Qui le si ritrova confrontando il codice "normalizzato" (puntatori e chiamate BL azzerati,
+# perché sono proprio loro a cambiare) con impronte prese da una ROM di riferimento.
+# Le impronte sono hash: nel repository non finisce nessun byte della ROM di Poly.
+
+Add-Type -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+
+public static class KaizoMapEngine {
+    public const int CodeEnd = 0x500000;
+    public const int Win = 32;      // byte di ogni impronta
+
+    static uint U32(byte[] r, int o) { return (uint)(r[o] | (r[o + 1] << 8) | (r[o + 2] << 16) | (r[o + 3] << 24)); }
+    static int U16(byte[] r, int o) { return r[o] | (r[o + 1] << 8); }
+    static bool LooksLikePointer(uint w) { uint t = w >> 24; return t == 2 || t == 3 || t == 8 || t == 9; }
+
+    // Copia del codice senza ciò che cambia a ogni compilazione: puntatori, chiamate BL,
+    // distanze dei LDR dal letterale e dei salti.
+    public static byte[] Normalize(byte[] rom) {
+        int end = Math.Min(CodeEnd, rom.Length);
+        byte[] n = new byte[end];
+        Array.Copy(rom, n, end);
+        for (int i = 0; i + 3 < end; i += 2) {
+            bool zero = (i % 4 == 0) && LooksLikePointer(U32(rom, i));
+            if (!zero) zero = (U16(rom, i) & 0xF800) == 0xF000 && (U16(rom, i + 2) & 0xF800) == 0xF800;
+            if (zero) { n[i] = 0; n[i + 1] = 0; n[i + 2] = 0; n[i + 3] = 0; i += 2; continue; }
+            int h = U16(rom, i);
+            if ((h & 0xF800) == 0x4800 || ((h & 0xF000) == 0xD000 && (h & 0x0F00) < 0x0E00)) n[i] = 0;
+            else if ((h & 0xF800) == 0xE000) { n[i] = 0; n[i + 1] = 0xE0; }
+        }
+        return n;
+    }
+
+    public static ulong Hash(byte[] n, int off) {
+        ulong h = 14695981039346656037UL;
+        for (int i = off; i < off + Win; i++) { h ^= n[i]; h *= 1099511628211UL; }
+        return h;
+    }
+
+    // Dove compare ogni impronta cercata: posizione, oppure -1 se compare più di una volta.
+    public static Dictionary<ulong, int> Find(byte[] n, ulong[] wanted) {
+        var want = new HashSet<ulong>(wanted);
+        var found = new Dictionary<ulong, int>();
+        for (int i = 0; i + Win <= n.Length; i += 2) {
+            ulong h = Hash(n, i);
+            if (!want.Contains(h)) continue;
+            int seen;
+            found[h] = found.TryGetValue(h, out seen) ? -1 : i;
+        }
+        return found;
+    }
+
+    // Impronte dei punti in cui il codice carica il letterale: per ogni LDR che lo legge, 32 byte
+    // prima, attorno e dopo l'istruzione ("hash:posizione del LDR"), così basta che resti uguale un lato.
+    public static string[] LiteralWindows(byte[] rom, byte[] n, uint value) {
+        var list = new List<string>();
+        for (int p = 0; p + 3 < n.Length; p += 4) {
+            if (U32(rom, p) != value) continue;
+            for (int i = p - 2; i >= Math.Max(0, p - 1022); i -= 2) {
+                int h = U16(rom, i);
+                if ((h & 0xF800) != 0x4800 || ((i + 4) & ~3) + (h & 0xFF) * 4 != p) continue;
+                foreach (int at in new int[] { 0, 14, 28 })
+                    if (i - at >= 0 && i - at + Win <= n.Length) list.Add(Hash(n, i - at).ToString("x16") + ":" + at);
+            }
+        }
+        return list.ToArray();
+    }
+
+    // Il valore letto dal LDR che si trova "at" byte dopo "pos", oppure -1.
+    public static long LiteralAt(byte[] rom, int pos, int at) {
+        int i = pos + at, h = U16(rom, i);
+        if ((h & 0xF800) != 0x4800) return -1;
+        int p = ((i + 4) & ~3) + (h & 0xFF) * 4;
+        return p + 3 < rom.Length ? (long)U32(rom, p) : -1;
+    }
+
+    public static int CountLiteral(byte[] rom, uint value) {
+        int c = 0, end = Math.Min(CodeEnd, rom.Length);
+        for (int i = 0; i + 3 < end; i += 4) if (U32(rom, i) == value) c++;
+        return c;
+    }
+
+    // Record di 8 byte consecutivi i cui primi due byte sono i layout dati: la tabella dei livelli dello scouting.
+    public static int[] FindLayoutRecords(byte[] rom, int[] layouts) {
+        var list = new List<int>();
+        for (int o = 0; o + 8 * layouts.Length <= rom.Length; o += 4) {
+            bool ok = true;
+            for (int k = 0; k < layouts.Length && ok; k++) ok = U16(rom, o + 8 * k) == layouts[k];
+            if (ok) list.Add(o);
+        }
+        return list.ToArray();
+    }
+
+    // Oggetto di una mappa (24 byte): id locale, 0xC0, coordinate, otto zeri e uno script che inizia con "prefix".
+    public static int[] FindObjectEvents(byte[] rom, int localId, int x, int y, byte[] prefix) {
+        var list = new List<int>();
+        for (int o = 0; o + 24 <= rom.Length; o += 4) {
+            if (rom[o] != localId || rom[o + 1] != 0xC0 || (short)U16(rom, o + 4) != x || (short)U16(rom, o + 6) != y) continue;
+            bool zeros = true;
+            for (int i = 8; i < 16 && zeros; i++) zeros = rom[o + i] == 0;
+            uint sp = U32(rom, o + 16);
+            if (!zeros || (sp >> 24) != 8) continue;
+            int s = (int)(sp & 0x1FFFFFF);
+            if (s + prefix.Length > rom.Length) continue;
+            bool same = true;
+            for (int i = 0; i < prefix.Length && same; i++) same = rom[s + i] == prefix[i];
+            if (same) list.Add(o);
+        }
+        return list.ToArray();
+    }
+}
+'@
+
+# Simboli usati dal bridge. "lit": un valore che il codice cita (indirizzo di variabile o di routine);
+# "code": una routine riconosciuta dal suo codice; "rel": un simbolo più uno scostamento.
+# Gli indirizzi sono quelli della ROM di riferimento (StartAB 5/12/2026).
+$KaizoSymbolDefs = [ordered]@{
+    move_table      = @{ kind = 'lit'; ref = 0x0862B8CC }
+    species_anchor  = @{ kind = 'lit'; ref = 0x0864E82C }
+    species_table   = @{ kind = 'rel'; base = 'species_anchor'; ref = 0x0864E8A4 }
+    startup_cb      = @{ kind = 'lit'; ref = 0x08165A19 }
+    field_cb        = @{ kind = 'code'; ref = 0x081683FC; thumb = $true }
+    gmain           = @{ kind = 'lit'; ref = 0x03006AEC }
+    saveblock1_ptr  = @{ kind = 'lit'; ref = 0x030055EC }
+    party_high      = @{ kind = 'lit'; ref = 0x0202924C }
+    party_low       = @{ kind = 'lit'; ref = 0x02028FF4 }
+    battle_flags    = @{ kind = 'lit'; ref = 0x020003C0 }
+    live_battle     = @{ kind = 'lit'; ref = 0x0200044A }
+    battle_info_anchor = @{ kind = 'lit'; ref = 0x0200C03C }
+    battle_info     = @{ kind = 'rel'; base = 'battle_info_anchor'; ref = 0x0200D2F2 }
+    weather_anchor  = @{ kind = 'lit'; ref = 0x02000D54 }
+    weather         = @{ kind = 'rel'; base = 'weather_anchor'; ref = 0x02000F64 }
+    tracker_lead    = @{ kind = 'lit'; ref = 0x0203FD00 }
+    rival_1 = @{ kind = 'code'; ref = 0x081D7528 }; rival_2 = @{ kind = 'code'; ref = 0x081D7540 }
+    rival_3 = @{ kind = 'code'; ref = 0x081D7544 }; rival_4 = @{ kind = 'code'; ref = 0x081D7558 }
+    rival_5 = @{ kind = 'code'; ref = 0x081D75E4 }; rival_6 = @{ kind = 'code'; ref = 0x081B6678 }
+    rival_7 = @{ kind = 'code'; ref = 0x081B5D30 }; rival_8 = @{ kind = 'code'; ref = 0x081B5DA4 }
+    rival_9 = @{ kind = 'code'; ref = 0x081B4E14 }; rival_10 = @{ kind = 'code'; ref = 0x081B4F68 }
+}
+
+# Impronta "hash:posizione" -> dove compare (-1 se più volte); manca se non compare.
+function Find-KaizoSigs([byte[]]$Normalized, [string[]]$Sigs) {
+    $hashes = [uint64[]]@($Sigs | ForEach-Object { [Convert]::ToUInt64(($_ -split ':')[0], 16) } | Sort-Object -Unique)
+    $found = [KaizoMapEngine]::Find($Normalized, $hashes); $where = @{}
+    foreach ($s in $Sigs) { $h = [Convert]::ToUInt64(($s -split ':')[0], 16); if ($found.ContainsKey($h)) { $where[$s] = $found[$h] } }
+    return $where
+}
+
+function ConvertTo-KaizoGbaOffset([long]$Address) { return [int]($Address -band 0x01FFFFFF) }
+
+# Solo per chi mantiene il progetto: crea KaizoSignatures.json da una ROM di Poly già verificata.
+function New-KaizoSignatures {
+    param([byte[]]$ReferenceRom, [string]$Label)
+    $n = [KaizoMapEngine]::Normalize($ReferenceRom)
+    $raw = @{}
+    foreach ($name in $KaizoSymbolDefs.Keys) {
+        $d = $KaizoSymbolDefs[$name]
+        if ($d.kind -eq 'lit') { $raw[$name] = [KaizoMapEngine]::LiteralWindows($ReferenceRom, $n, [uint32]$d.ref) }
+        elseif ($d.kind -eq 'code') { $raw[$name] = @([KaizoMapEngine]::Hash($n, (ConvertTo-KaizoGbaOffset $d.ref)).ToString('x16') + ':0') }
+    }
+    # Restano solo le impronte che nella ROM di riferimento compaiono una volta sola.
+    $where = Find-KaizoSigs $n @($raw.Values | ForEach-Object { $_ })
+    $out = [ordered]@{ reference = $Label; symbols = [ordered]@{} }
+    foreach ($name in $KaizoSymbolDefs.Keys) {
+        $d = $KaizoSymbolDefs[$name]; $e = [ordered]@{ kind = $d.kind; ref = ('0x{0:X8}' -f $d.ref) }
+        if ($d.kind -eq 'rel') { $e.base = $d.base; $e.offset = $d.ref - $KaizoSymbolDefs[$d.base].ref }
+        else { $e.sigs = @($raw[$name] | Where-Object { $where[$_] -ge 0 } | Select-Object -Unique | Select-Object -First 60) }
+        $out.symbols[$name] = $e
+    }
+    return $out
+}
+
+# Ritrova ogni simbolo nella ROM data. Restituisce nome -> indirizzo, oppure $null se non trovato con certezza.
+function Resolve-KaizoSymbols {
+    param([byte[]]$Rom, $Signatures)
+    $n = [KaizoMapEngine]::Normalize($Rom)
+    $where = Find-KaizoSigs $n @($Signatures.symbols.PSObject.Properties | ForEach-Object { $_.Value.sigs } | Where-Object { $_ })
+    $map = [ordered]@{}
+    foreach ($p in $Signatures.symbols.PSObject.Properties) {
+        $name = $p.Name; $e = $p.Value; $ref = [Convert]::ToUInt32($e.ref.Substring(2), 16); $value = $null
+        $hits = @($e.sigs | Where-Object { $_ -and $where[$_] -ge 0 })
+        switch ($e.kind) {
+            'lit' {
+                # Maggioranza netta (almeno due terzi) fra i valori dello stesso tipo di memoria.
+                $votes = @($hits | ForEach-Object { [KaizoMapEngine]::LiteralAt($Rom, $where[$_], [int]($_ -split ':')[1]) } |
+                    Where-Object { ($_ -shr 24) -eq ($ref -shr 24) })
+                $best = $votes | Group-Object | Sort-Object Count -Descending | Select-Object -First 1
+                if ($best -and $best.Count * 3 -ge $votes.Count * 2) { $value = [long]$best.Name }
+                # Codice riscritto attorno a tutti gli usi: resta valido l'indirizzo vecchio se il codice lo cita ancora.
+                elseif ([KaizoMapEngine]::CountLiteral($Rom, $ref) -gt 0) { $value = [long]$ref }
+            }
+            'code' { if ($hits.Count -eq 1) { $value = 0x08000000L + $where[$hits[0]] } }
+            'rel' { if ($null -ne $map[$e.base]) { $value = $map[$e.base] + [long]$e.offset } }
+        }
+        $map[$name] = $value
+    }
+    return $map
+}
+
+function Read-KaizoRomU32([byte[]]$Rom, [long]$Address) { return [BitConverter]::ToUInt32($Rom, (ConvertTo-KaizoGbaOffset $Address)) }
+
+# Il file Lua letto dal bridge, per una ROM precisa: indirizzi e "checks" (parole della ROM che la riconoscono).
+# Lancia un errore se manca qualcosa di indispensabile; le parti facoltative mancanti spengono solo la loro funzione.
+function Write-KaizoBridgeMap {
+    param([byte[]]$Rom, [string]$Path, [string]$SignaturesPath = (Join-Path $PSScriptRoot 'KaizoSignatures.json'))
+    $signatures = [IO.File]::ReadAllText($SignaturesPath) | ConvertFrom-Json
+    $map = Resolve-KaizoSymbols -Rom $Rom -Signatures $signatures
+    if ([Text.Encoding]::ASCII.GetString($Rom, 0xAC, 4) -ne 'BPRE') { throw 'La ROM non è basata su Pokémon Rossofuoco USA.' }
+    $required = 'move_table', 'species_table', 'startup_cb', 'field_cb', 'gmain', 'saveblock1_ptr', 'party_high', 'party_low', 'battle_flags', 'live_battle', 'tracker_lead'
+    $missing = @($required | Where-Object { $null -eq $map[$_] })
+    if ($missing.Count) { throw "Il tracker non riconosce questa ROM: non trovo $($missing -join ', ')." }
+    $hex = { param($v) '0x{0:X8}' -f [long]$v }
+    $word = { param($a) & $hex (Read-KaizoRomU32 $Rom $a) }
+    $lines = New-Object System.Collections.Generic.List[string]
+    $lines.Add('-- Creato da KaizoOfflineITA per una ROM precisa: non modificare a mano.')
+    $lines.Add('return {')
+    foreach ($name in $required + 'battle_info', 'weather') {
+        if ($name -in 'startup_cb', 'field_cb' -or $null -eq $map[$name]) { continue }
+        $lines.Add("    $name = $(& $hex $map[$name]),")
+    }
+    # Valori dei callback di gMain: indirizzi Thumb, con il bit 0 acceso.
+    $lines.Add("    cb_startup = $(& $hex ($map.startup_cb -bor 1)),")
+    $lines.Add("    cb_field = $(& $hex ($map.field_cb -bor 1)),")
+    $startup = $map.startup_cb -band -2; $field = $map.field_cb -band -2
+    $checks = 0x080000AC, $map.move_table, $map.species_table, ($map.species_table + 4), $startup, $field
+    $lines.Add('    checks = {' + (($checks | ForEach-Object { '{' + (& $hex $_) + ',' + (& $word $_) + '}' }) -join ',') + '},')
+    # Il pronostico del rivale replica routine di Poly: solo se le ritroviamo tutte uguali.
+    $rival = 1..10 | ForEach-Object { $map["rival_$_"] }
+    if (@($rival | Where-Object { $null -eq $_ }).Count -eq 0) {
+        $lines.Add('    rival = {' + (($rival | ForEach-Object { '{' + (& $hex $_) + ',' + (& $word $_) + '}' }) -join ',') + '},')
+    }
+    $lines.Add('}')
+    [IO.File]::WriteAllLines($Path, $lines, (New-Object System.Text.UTF8Encoding($false)))
+    return $map
+}

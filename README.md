@@ -14,12 +14,19 @@ Un launcher Windows con tracker classico locale per run Pokémon Kaizo, Ironmon 
 
 Il launcher non contiene la ROM né la patch: la ROM viene creata sul tuo PC a partire dai tuoi file.
 
-1. Procurati la tua copia di **Pokémon Rossofuoco USA 1.0** (`BPRE`, SHA-256 `3d0c79f1…a8ac`) e la patch **`.mxp` di StartAB** del 5 dicembre 2026.
+1. Procurati la tua copia di **Pokémon Rossofuoco USA 1.0** (`BPRE`, SHA-256 `3d0c79f1…a8ac`) e la patch **`.mxp` di StartAB** più recente.
 2. Premi `Scarica mGBA` per aprire la pagina ufficiale dell'emulatore (serve per il tracker in diretta), poi `Sfoglia` per sceglierne l'eseguibile.
 3. Premi `Crea la ROM: Rossofuoco + patch .mxp di Poly` e scegli i due file.
 4. Il launcher controlla entrambi i file, applica la patch di Poly e le modifiche di KaizoOfflineITA (scouting a 8, 11 e 42, saggi rimossi) e salva la ROM in `%LOCALAPPDATA%\KaizoIronmonRunDesk\KaizoOfflineITA.gba`. I tuoi file originali non vengono modificati.
 
-Se Poly aggiorna la patch, il launcher rifiuta la nuova versione invece di creare una ROM sbagliata: va aggiornato `KaizoRomBuilder.ps1`.
+Poly aggiorna la patch ogni settimana e ricompila la ROM, quindi tutto si sposta. Il launcher ritrova da solo:
+
+- la tabella dei livelli dello scouting e i due saggi, per rifare le stesse modifiche;
+- gli indirizzi che servono al bridge, confrontando il codice con le impronte di `KaizoSignatures.json` (solo hash: nessun byte della ROM di Poly è nel progetto). Li scrive in `%LOCALAPPDATA%\KaizoIronmonRunDesk\KaizoOfflineITA-map.lua`, quando crea la ROM e ogni volta che premi `AVVIA LA ROM`; il bridge legge quel file e non funziona su una ROM diversa da quella per cui è stato scritto.
+
+Se qualcosa non si ritrova, il launcher lo dice invece di creare una ROM sbagliata. Il pronostico dello starter del rivale replica una routine di Poly: se Poly la cambia, resta spento finché non si aggiorna il bridge (è così con la patch del 15/12/2026).
+
+Per controllare una patch nuova: `.\tools\TestKaizoRomBuilder.ps1 <Rossofuoco.gba> <patch.mxp>` mostra cosa trova e cosa resta spento.
 
 ## Lettura automatica del team
 

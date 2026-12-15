@@ -1,13 +1,26 @@
-﻿# Prova New-KaizoRom con i file veri: .\tools\TestKaizoRomBuilder.ps1 <Rossofuoco.gba> <patch.mxp>
-param([Parameter(Mandatory)][string]$FireRed, [Parameter(Mandatory)][string]$Mxp)
+﻿# Prova New-KaizoRom con i file veri, anche su una patch nuova di Poly:
+#   .\tools\TestKaizoRomBuilder.ps1 <Rossofuoco.gba> <patch.mxp> [<altra patch.mxp> ...]
+# Dice cosa il bridge ritrova in ogni patch e cosa resta spento.
+param([Parameter(Mandatory)][string]$FireRed, [Parameter(Mandatory, ValueFromRemainingArguments)][string[]]$Mxp)
 . (Join-Path $PSScriptRoot '..\KaizoRomBuilder.ps1')
-$out = Join-Path ([IO.Path]::GetTempPath()) "kaizo-test-$PID.gba"
+# La patch del 5/12/2026 deve dare esattamente la ROM che giocavamo.
+$known = @{ '6e8196fd8bc5939f5b2cbbb38037a0baf2d68ae8d8199af70fa2a859ba880de6' = '7458c3e79bc4c1a123ab434d2f3e2919f1c5ab6807b589beaa8979e925d7c57e' }
+$out = Join-Path ([IO.Path]::GetTempPath()) "kaizo-test-$PID.gba"; $mapFile = "$out.lua"
 try {
-    $time = Measure-Command { New-KaizoRom -FireRedPath $FireRed -MxpPath $Mxp -OutputPath $out }
-    if ((Get-FileHash $out -Algorithm SHA256).Hash.ToLower() -ne $KaizoFinalSha256) { throw 'SHA-256 diverso' }
-    "OK: ROM corretta in $([int]$time.TotalSeconds) s"
+    foreach ($patch in $Mxp) {
+        $time = Measure-Command { $map = New-KaizoRom -FireRedPath $FireRed -MxpPath $patch -OutputPath $out -MapPath $mapFile }
+        "== $([IO.Path]::GetFileName($patch)): ROM e mappa in $([math]::Round($time.TotalSeconds, 1)) s"
+        $expected = $known[(Get-FileHash $patch -Algorithm SHA256).Hash.ToLower()]
+        if ($expected) {
+            if ((Get-FileHash $out -Algorithm SHA256).Hash.ToLower() -ne $expected) { throw 'SHA-256 diverso dalla ROM del 5/12' }
+            'OK: identica alla ROM del 5/12'
+        }
+        $off = @($map.Keys | Where-Object { $null -eq $map[$_] })
+        if ($off) { "Non trovati (funzioni spente): $($off -join ', ')" } else { 'Tutti gli indirizzi trovati.' }
+        Get-Content $mapFile | Select-Object -Skip 1
+    }
     # Una patch .mxp sbagliata (Rossofuoco al posto della patch) deve fermarsi senza scrivere nulla.
-    Remove-Item $out
-    try { New-KaizoRom -FireRedPath $FireRed -MxpPath $FireRed -OutputPath $out; throw 'accettata una patch falsa' }
-    catch { if (Test-Path $out) { throw 'file scritto con una patch falsa' }; "OK: patch falsa rifiutata ($($_.Exception.Message))" }
-} finally { Remove-Item $out -ErrorAction SilentlyContinue }
+    Remove-Item $out, $mapFile -ErrorAction SilentlyContinue
+    try { $null = New-KaizoRom -FireRedPath $FireRed -MxpPath $FireRed -OutputPath $out -MapPath $mapFile; throw 'accettata una patch falsa' }
+    catch { if ((Test-Path $out) -or (Test-Path $mapFile)) { throw 'file scritto con una patch falsa' }; "OK: patch falsa rifiutata ($($_.Exception.Message))" }
+} finally { Remove-Item $out, $mapFile -ErrorAction SilentlyContinue }

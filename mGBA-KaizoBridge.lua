@@ -8,39 +8,53 @@ local RESET_REQUEST_PATH = (os.getenv("LOCALAPPDATA") or ".") .. "\\KaizoIronmon
 local CONFIG_PATH = (os.getenv("LOCALAPPDATA") or ".") .. "\\KaizoIronmonRunDesk\\bridge-address.txt"
 local BATTLE_CONFIG_PATH = (os.getenv("LOCALAPPDATA") or ".") .. "\\KaizoIronmonRunDesk\\battle-address.txt"
 local OPTIONS_CACHE_PATH = (os.getenv("LOCALAPPDATA") or ".") .. "\\KaizoIronmonRunDesk\\poly-tutorial-preference.txt"
-local BRIDGE_REVISION = "R91"
+local MAP_PATH = (os.getenv("LOCALAPPDATA") or ".") .. "\\KaizoIronmonRunDesk\\KaizoOfflineITA-map.lua"
+local BRIDGE_REVISION = "R92"
 local SCRIPT_BUFFER = console:createBuffer("Kaizo Bridge")
 SCRIPT_BUFFER:print("Bridge " .. BRIDGE_REVISION .. " caricato.\n")
+-- Poly ricompila la ROM ogni settimana e gli indirizzi cambiano: il launcher li ritrova
+-- quando crea o avvia la ROM e li scrive in MAP_PATH. Le "checks" legano la mappa a quella ROM.
+local ROM_MAP = (function()
+    local chunk = loadfile(MAP_PATH)
+    local ok, map = pcall(chunk or error)
+    if ok and type(map) == "table" and type(map.checks) == "table" and map.move_table then return map end
+    SCRIPT_BUFFER:print("Mappa della ROM non trovata: crea o avvia la ROM dal launcher, poi ricarica lo script.\n")
+    -- Senza mappa la guardia non riconosce nessuna ROM; gli indirizzi servono solo a non avere nil.
+    return { checks = { {0x080000AC, -1} }, move_table = 0x0862B8CC, species_table = 0x0864E8A4,
+        gmain = 0x03006AEC, saveblock1_ptr = 0x030055EC, party_high = 0x0202924C, party_low = 0x02028FF4,
+        battle_flags = 0x020003C0, live_battle = 0x0200044A, tracker_lead = 0x0203FD00 }
+end)()
 local PARTY_SIZE = 6
 local MON_SIZE = 100
 
 -- La ROM Poly fornita usa due buffer party distanti 0x258. A seconda della
 -- scena uno dei due può essere vuoto: il bridge sceglie dinamicamente.
-local POLY_HIGH_BUFFER = 0x0202924C
-local POLY_LOW_BUFFER = 0x02028FF4
+local POLY_HIGH_BUFFER = ROM_MAP.party_high
+local POLY_LOW_BUFFER = ROM_MAP.party_low
 -- Copie live usate dalla battaglia Poly: il record inizia con le statistiche
 -- (non con la specie) e conserva il nome a +0x30.
-local POLY_BATTLE_PLAYER_INFO = 0x0200D2F2
-local POLY_BATTLE_ENEMY_INFO = 0x0200D4F2
+-- Facoltative: senza, il bridge usa le altre copie della lotta.
+local POLY_BATTLE_PLAYER_INFO = ROM_MAP.battle_info
+local POLY_BATTLE_ENEMY_INFO = ROM_MAP.battle_info and ROM_MAP.battle_info + 0x200
 -- Copie live Poly aggiornate durante il turno: iniziano direttamente dalle
 -- statistiche e quindi, come i record di compatibilità, hanno le mosse da
 -- +0x0A (non dal +0x0C del BattleMon standard).
-local POLY_LIVE_BATTLE_PLAYER = 0x0200044A
-local POLY_LIVE_BATTLE_ENEMY = 0x020004D2
+local POLY_LIVE_BATTLE_PLAYER = ROM_MAP.live_battle
+local POLY_LIVE_BATTLE_ENEMY = ROM_MAP.live_battle + 0x88
 -- Indirizzo misurato nei dump della ROM Poly: gMain è a 0x03006AEC e
 -- inBattle è il bit 1 di gMain+0x439. Il valore è 0 fuori lotta e 2 nel
 -- menu Fight/Bag/Pokémon/Run.
-local POLY_MAIN_FLAGS = 0x03006F25
+local POLY_MAIN_FLAGS = ROM_MAP.gmain + 0x439
 -- Tabella BattleMove della ROM Poly. Ogni record è lungo 0x48 byte e inizia
 -- con il puntatore al nome della mossa nella ROM. Leggerla evita di mantenere
 -- una lista incompleta di ID (la hack usa mosse fino alla nona generazione).
-local POLY_MOVE_DATA_BASE = 0x0862B8CC
+local POLY_MOVE_DATA_BASE = ROM_MAP.move_table
 local POLY_MOVE_DATA_SIZE = 0x48
 -- Poly conserva il learnset di livello nel record dati della specie. Il
 -- puntatore a una lista di coppie {mossa u16, livello u16} è a +0xA0.
 -- Questi indirizzi sono ricavati dalla ROM Poly fornita, non da learnset
 -- canonici esterni: in questo modo il tracker segue le modifiche di Poly.
-local POLY_SPECIES_INFO_BASE = 0x0864E8A4
+local POLY_SPECIES_INFO_BASE = ROM_MAP.species_table
 local POLY_SPECIES_INFO_SIZE = 0x110
 local POLY_SPECIES_LEARNSET_OFFSET = 0xA0
 local POLY_SPECIES_COUNT = 1572
@@ -56,24 +70,8 @@ local IWRAM_SIZE = 0x8000
 -- E' una lettura soltanto: contiene l'ID abilità randomizzato del lead anche
 -- fuori battaglia, quando PartyPokemon conserva ancora lo slot specie vecchio.
 -- La finestra termina esattamente alla fine di EWRAM (0x02040000).
-local POLY_TRACKER_LEAD_BASE = 0x0203FD00
+local POLY_TRACKER_LEAD_BASE = ROM_MAP.tracker_lead
 local POLY_TRACKER_LEAD_SIZE = 0x300
-
--- Coda di comandi interna misurata nella ROM Poly. Il gioco stesso usa
--- CMD_TUTORIAL_PREF per memorizzare la scelta fatta in Options. Replichiamo
--- soltanto quel record nel primo slot libero del boot; il writer Poly legge
--- l'indice produttore e quindi pubblicherà il seed nello slot successivo.
--- Non modifichiamo mai il contenuto del record seed né una SaveBlock.
-local POLY_COMMAND_QUEUE_BASE = 0x03002D8C
-local POLY_COMMAND_RECORD_SIZE = 0x40
-local POLY_COMMAND_SLOT_COUNT = 8
-local POLY_COMMAND_PRODUCER = 0x03001D61
-local POLY_COMMAND_CONSUMER = 0x03001D62
-local POLY_COMMAND_WAKE_FLAG = 0x03001C96
-local POLY_COMMAND_PAYLOAD_OFFSET = 0x1C
-local POLY_COMMAND_VALID_OFFSET = 0x3C
-local POLY_COMMAND_SEED = "CMD_RANDOMIZER_SEED"
-local POLY_COMMAND_TUTORIAL = "CMD_TUTORIAL_PREF"
 
 local orders = {
     {0,1,2,3},{0,1,3,2},{0,2,1,3},{0,3,1,2},{0,2,3,1},{0,3,2,1},
@@ -104,16 +102,7 @@ local w8, w16, w32, guarded_reset, rom_is_supported
  do
 local function create_guard(read32)
     assert(type(read32) == 'function', 'read32 required')
-    local signatures = {
-        {0x080000AC, 0x45525042}, -- BPRE alone is never sufficient
-        {0x0862B8CC, 0x0832ABB6}, -- move table
-        {0x0864E8A4, 0x2D31312D}, -- species table
-        {0x0864E8A8, 0x040D4141},
-        {0x081E7158, 0x03001C94}, -- queue routine literals
-        {0x081E715C, 0x03002D88},
-        {0x08165A18, 0x4C4AB530}, -- startup callback
-        {0x081683FC, 0x7C5B4B08}, -- field callback
-    }
+    local signatures = ROM_MAP.checks
     local guard = {}
     function guard:verified()
         for _, signature in ipairs(signatures) do
@@ -159,6 +148,37 @@ local function unsigned32(value)
     value = value % 4294967296
     if value < 0 then value = value + 4294967296 end
     return value
+end
+
+-- Coda di comandi interna di Poly: all'avvio il gioco scrive CMD_RANDOMIZER_SEED nel primo record.
+-- Produttore, consumatore e seed della run stanno a distanza fissa prima della coda
+-- (uguale nelle ROM di novembre, del 5/12 e del 15/12/2026, anche quando la coda si sposta).
+local POLY_COMMAND_SEED = "CMD_RANDOMIZER_SEED"
+local poly_queue_base, poly_queue_retry = nil, -1
+local function poly_queue()
+    if poly_queue_base or emu:currentFrame() < poly_queue_retry then return poly_queue_base end
+    poly_queue_retry = emu:currentFrame() + 60
+    local raw = emu:readRange(IWRAM_BASE, IWRAM_SIZE)
+    if type(raw) ~= "string" then return nil end
+    local at = raw:find(POLY_COMMAND_SEED .. "\0", 1, true)
+    while at do
+        local base = IWRAM_BASE + at - 1
+        if (at - 1) % 4 == 0 and base - 0x103C >= IWRAM_BASE and u8(base - 0x102B) < 8 and u8(base - 0x102A) < 8 then
+            poly_queue_base = base
+            return base
+        end
+        at = raw:find(POLY_COMMAND_SEED .. "\0", at + 1, true)
+    end
+    return nil
+end
+local function poly_command_vars()
+    local base = poly_queue()
+    if not base then return nil end
+    return { queue = base, producer = base - 0x102B, consumer = base - 0x102A, seed = base - 0x103C }
+end
+local function poly_run_seed()
+    local vars = poly_command_vars()
+    return vars and unsigned32(u32(vars.seed)) or 0
 end
 
 local function bxor2(a, b)
@@ -1657,7 +1677,7 @@ local function save_missing_enemy_nature_probe(mon)
     if text then
         text:write("bridge=" .. BRIDGE_REVISION .. "\n")
         text:write("enemy=" .. signature .. "\n")
-        text:write("compact_enemy=0x" .. string.format("%08X", POLY_BATTLE_ENEMY_INFO) .. "\n")
+        text:write("compact_enemy=0x" .. string.format("%08X", POLY_BATTLE_ENEMY_INFO or 0) .. "\n")
         text:write("live_enemy=0x" .. string.format("%08X", POLY_LIVE_BATTLE_ENEMY) .. "\n")
         text:close()
     end
@@ -2004,8 +2024,8 @@ local function resolve_live_parties()
             return last_player, nil, "outside_battle_cached"
         end
     end
-    local player_live = read_poly_battle_info(POLY_BATTLE_PLAYER_INFO)
-    local enemy_live = read_poly_battle_info(POLY_BATTLE_ENEMY_INFO)
+    local player_live = POLY_BATTLE_PLAYER_INFO and read_poly_battle_info(POLY_BATTLE_PLAYER_INFO)
+    local enemy_live = POLY_BATTLE_ENEMY_INFO and read_poly_battle_info(POLY_BATTLE_ENEMY_INFO)
     -- Questi record live non sono BattleMon standard: le statistiche iniziano
     -- da +0x00 e il primo ID mossa da +0x0A. Leggerli con read_battle_mon
     -- iniziava a +0x0C e scartava sistematicamente la prima mossa.
@@ -2519,7 +2539,8 @@ do
     -- osservato, per massimo 600 frame; non la usiamo caricando a lotta avviata.
     local was_battle, last_frame, entered_frame, entry_weather = nil, nil, nil, nil
     local function map_weather()
-        local current, next_weather = u32(0x02000F64), u32(0x02000F68)
+        if not ROM_MAP.weather then return nil end
+        local current, next_weather = u32(ROM_MAP.weather), u32(ROM_MAP.weather + 4)
         if type(current) ~= "number" or current ~= next_weather then return nil end
         if current == 0 then return "" end
         if current == 3 then return "rain" end
@@ -2543,7 +2564,7 @@ do
         end
         if was_battle == false then entered_frame, entry_weather = now, map_weather() end
         was_battle = true
-        local flags = u16(0x020003C0)
+        local flags = u16(ROM_MAP.battle_flags)
         if type(flags) ~= "number" or flags < 0 or flags > 65535 then return nil end
         if flags == 0 and entered_frame and now - entered_frame < 600
             and entry_weather and entry_weather ~= "" and map_weather() == entry_weather then
@@ -2630,7 +2651,7 @@ do
     local verified_key, previous_frame = nil, nil
     local function clear() verified_key = nil end
     local function species_name(id)
-        local addr = 0x0864E8A4 + ((id - 1) * 0x110) + 0x38
+        local addr = POLY_SPECIES_INFO_BASE + ((id - 1) * 0x110) + 0x38
         local chars = {}
         for i = 0, 12 do
             local c = u8(addr + i)
@@ -2661,10 +2682,10 @@ do
         -- specifica patch, incluse le copie con livelli modificati.
         if u32(0x080000AC) ~= 0x45525042 or species_name(1) ~= "BULBASAUR"
             or (species_name(847) or ""):upper() ~= "BARRASKEWDA" then clear(); return "" end
-        local ptr = unsigned32(u32(0x030055EC))
+        local ptr = unsigned32(u32(ROM_MAP.saveblock1_ptr))
         if ptr < EWRAM_BASE or ptr + 0x3B6C > EWRAM_BASE + EWRAM_SIZE then clear(); return "" end
         local seed = unsigned32(u32(ptr + 0x3B68))
-        if seed == 0 or seed ~= unsigned32(u32(0x03001D4C)) then clear(); return "" end
+        if seed == 0 or seed ~= poly_run_seed() then clear(); return "" end
         local species = {u16(ptr + 0x31F4), u16(ptr + 0x31F6), u16(ptr + 0x31F8)}
         local selected, rival, confirmed = u16(ptr + 0x31FC), u16(ptr + 0x31FE), u16(ptr + 0x3200)
         if selected > 2 or rival > 3 or confirmed ~= 255 then clear(); return "" end
@@ -2707,11 +2728,8 @@ do
 -- Non scrive memoria; verifica le routine coinvolte prima di prevedere.
 return function(read32, bxor)
     local modulus, half = 4294967296, 65536
-    local signatures = {
-        {0x081D7528,0x482DB530},{0x081D7540,0x21034700},{0x081D7544,0xF6291C60},{0x081D7558,0x21024822},{0x081D75E4,0x0A4B0002},
-        {0x081B6678,0x681B4B0E},{0x081B5D30,0x040BB510},{0x081B5DA4,0x9E3779B9},
-        {0x081B4E14,0x681A4B52},{0x081B4F68,0xC2B2AE35}
-    }
+    -- Le routine di Poly copiate qui sotto: la mappa le contiene solo se le ha ritrovate uguali.
+    local signatures = ROM_MAP.rival
     local function u32(address) return read32(address)%modulus end
     local function mul32(a,b)
         a,b=a%modulus,b%modulus
@@ -2729,7 +2747,7 @@ return function(read32, bxor)
     end
     return function(ptr, selected)
         if type(ptr)~='number' or ptr<0x02000000 or ptr+0x3B90>0x02040000 or ptr%4~=0
-            or type(selected)~='number' or selected%1~=0 or selected<0 or selected>2 then return nil end
+            or type(selected)~='number' or selected%1~=0 or selected<0 or selected>2 or not signatures then return nil end
         for _,sig in ipairs(signatures) do
             local ok,value=pcall(u32,sig[1])
             if not ok or value~=sig[2] then return nil end
@@ -2760,11 +2778,11 @@ end
         return {seed=state.seed,selected=state.selected,species=state.species[state.selected+1],name=state.mine}
     end
     function battle_conditions.starter_recorder.tick()
-        local ptr=unsigned32(u32(0x030055EC))
+        local ptr=unsigned32(u32(ROM_MAP.saveblock1_ptr))
         if ptr < EWRAM_BASE or ptr + 0x3B6C > EWRAM_BASE + EWRAM_SIZE or ptr%4 ~= 0 then return end
         local seed=unsigned32(u32(ptr+0x3B68))
         if state.seed and state.seed~=seed then battle_conditions.starter_recorder.clear() end
-        if seed==0 or seed~=unsigned32(u32(0x03001D4C)) then return end
+        if seed==0 or seed~=poly_run_seed() then return end
         local selected, other, confirmed=u16(ptr+0x31FC),u16(ptr+0x31FE),u16(ptr+0x3200)
         local species={u16(ptr+0x31F4),u16(ptr+0x31F6),u16(ptr+0x31F8)}
         if selected>2 or other>3 then return end
@@ -2834,17 +2852,17 @@ function battle_conditions.history_tick()
     elseif not battle_conditions.history_wait_boot then
         -- Attaching mid-run is allowed only with two matching seed copies,
         -- a settled frame and an actual player. No starter is guessed.
-        local ptr=unsigned32(u32(0x030055EC))
+        local ptr=unsigned32(u32(ROM_MAP.saveblock1_ptr))
         if frame>=180 and last_player and ptr>=0x02000000 and ptr%4==0 and ptr+0x3B6C<=0x02040000 then
             local value=unsigned32(u32(ptr+0x3B68))
-            if value~=0 and value==unsigned32(u32(0x03001D4C)) then seed=value end
+            if value~=0 and value==poly_run_seed() then seed=value end
         end
     end
     if not seed then return end
     if not battle_conditions.history_safe(battle_conditions.history.observe,{rom_ok=true,frame=frame,seed=seed}) then return end
     if battle_conditions.history:status().starterRecorded then return end
     if not verified or not last_player or not last_player.personality or last_player.personality==0 then return end
-    local ptr=unsigned32(u32(0x030055EC))
+    local ptr=unsigned32(u32(ROM_MAP.saveblock1_ptr))
     if ptr<0x02000000 or ptr%4~=0 or ptr+0x3202>0x02040000 then return end
     if unsigned32(u32(ptr+0x3B68))~=seed or u16(ptr+0x3200)~=verified.selected then return end
     local party=read_poly_capture_copy(POLY_HIGH_BUFFER)
@@ -2862,7 +2880,7 @@ local function write_snapshot()
         if output then
             output:write("version=1\nbridge=mGBA\n")
             output:write("frame=" .. emu:currentFrame() .. "\n")
-            output:write("status=read_error\nerror=ROM non riconosciuta: dati live disattivati.\n")
+            output:write("status=read_error\nerror=ROM non riconosciuta: creala o avviala dal launcher, poi ricarica lo script.\n")
             output:write("starterpreview=\nplayer=\nenemy=\nnextmove=\nlearnlevels=\n")
             output:close()
         end
@@ -3004,345 +3022,6 @@ local function write_callback_error(message)
     end
     SCRIPT_BUFFER:clear()
     SCRIPT_BUFFER:print("Errore frame bridge (ritento):\n" .. tostring(message))
-end
-
-local function valid_tutorial_preference(value)
-    return type(value) == "number" and (value == 0 or value == 1)
-end
-
-local function tutorial_label(value)
-    return value == 1 and "ON" or "OFF"
-end
-
--- La cache è volutamente un file testuale di una sola riga utile. È solo un
--- paracadute per il riavvio manuale dello script: la fonte primaria continua
--- a essere il comando che il gioco ha davvero pubblicato nella sua coda.
-local function load_tutorial_preference_cache()
-    if tutorial_preference.cache_loaded then return end
-    tutorial_preference.cache_loaded = true
-    local input = io.open(OPTIONS_CACHE_PATH, "r")
-    if input == nil then return end
-    for line in input:lines() do
-        local parsed = line:match("^tutorial=(%d+)$")
-        if parsed then
-            local value = tonumber(parsed)
-            if valid_tutorial_preference(value) then
-                tutorial_preference.value = value
-                tutorial_preference.note = "Tutorial: preferenza precedente in cache; stato corrente non verificato."
-            end
-            break
-        end
-    end
-    input:close()
-end
-
-local function save_tutorial_preference_cache(value)
-    if not valid_tutorial_preference(value) then return end
-    local output = io.open(OPTIONS_CACHE_PATH, "w")
-    if output == nil then return end
-    output:write("version=1\n")
-    output:write("tutorial=" .. value .. "\n")
-    output:close()
-end
-
-local function command_record_base(index)
-    return POLY_COMMAND_QUEUE_BASE + (index * POLY_COMMAND_RECORD_SIZE)
-end
-
-local function poly_command_queue_state()
-    local producer, consumer = u8(POLY_COMMAND_PRODUCER), u8(POLY_COMMAND_CONSUMER)
-    if type(producer) ~= "number" or type(consumer) ~= "number"
-        or producer < 0 or producer >= POLY_COMMAND_SLOT_COUNT
-        or consumer < 0 or consumer >= POLY_COMMAND_SLOT_COUNT then
-        return nil
-    end
-    return producer, consumer
-end
-
-local function command_record_matches(index, command)
-    if index < 0 or index >= POLY_COMMAND_SLOT_COUNT then return false end
-    local raw = emu:readRange(command_record_base(index), #command + 1)
-    return type(raw) == "string" and #raw == (#command + 1)
-        and raw:sub(1, #command) == command and raw:byte(#command + 1) == 0
-        and u32(command_record_base(index) + POLY_COMMAND_VALID_OFFSET) == 1
-end
-
-local function command_slot_is_blank(index)
-    local raw = emu:readRange(command_record_base(index), POLY_COMMAND_RECORD_SIZE)
-    return type(raw) == "string" and #raw == POLY_COMMAND_RECORD_SIZE
-        and raw == string.rep("\0", POLY_COMMAND_RECORD_SIZE)
-end
-
-local function latest_tutorial_command()
-    local producer = poly_command_queue_state()
-    if producer == nil then return nil end
-    -- Il produttore punta al prossimo slot libero; camminare all'indietro
-    -- sceglie l'ultima scelta Tutorial anche se nel frattempo sono arrivati
-    -- altri comandi Poly.
-    for step = 1, POLY_COMMAND_SLOT_COUNT do
-        local index = (producer - step) % POLY_COMMAND_SLOT_COUNT
-        if command_record_matches(index, POLY_COMMAND_TUTORIAL) then
-            local value = u32(command_record_base(index) + POLY_COMMAND_PAYLOAD_OFFSET)
-            if valid_tutorial_preference(value) then return value, index end
-        end
-    end
-    return nil
-end
-
-local function capture_tutorial_preference()
-    load_tutorial_preference_cache()
-    if tutorial_preference.pending_restore then
-        -- Dopo l'avvio è possibile cambiare Options prima che il ripristino
-        -- sia pronto. Considera soltanto i record pubblicati dall'ultimo
-        -- producer osservato: eventuali vecchi record non sono nuove scelte.
-        local producer = poly_command_queue_state()
-        if producer == nil then return end
-        local previous = tutorial_preference.pending_producer
-        tutorial_preference.pending_producer = producer
-        if previous == nil or previous == producer then return end
-        local count = (producer - previous) % POLY_COMMAND_SLOT_COUNT
-        local chosen_value, chosen_index = nil, nil
-        for step = 0, count - 1 do
-            local index = (previous + step) % POLY_COMMAND_SLOT_COUNT
-            if command_record_matches(index, POLY_COMMAND_TUTORIAL) then
-                local value = u32(command_record_base(index) + POLY_COMMAND_PAYLOAD_OFFSET)
-                if valid_tutorial_preference(value) then chosen_value, chosen_index = value, index end
-            end
-        end
-        if chosen_index ~= nil then
-            tutorial_preference.value = chosen_value
-            tutorial_preference.last_command_index, tutorial_preference.last_command_value = chosen_index, chosen_value
-            tutorial_preference.pending_restore = false
-            tutorial_preference.note = "Tutorial aggiornato dal menu: " .. tutorial_label(chosen_value) .. "."
-            save_tutorial_preference_cache(chosen_value)
-        end
-        return
-    end
-    local value, index = latest_tutorial_command()
-    if value == nil then return end
-    if index == tutorial_preference.last_command_index
-        and value == tutorial_preference.last_command_value then return end
-    tutorial_preference.last_command_index, tutorial_preference.last_command_value = index, value
-    if value == tutorial_preference.value then return end
-    tutorial_preference.value = value
-    tutorial_preference.note = "Tutorial: rilevata preferenza in uscita dal menu; stato dopo reset non verificato."
-    save_tutorial_preference_cache(value)
-end
-
-local function arm_tutorial_restore(reason)
-    load_tutorial_preference_cache()
-    tutorial_preference.queued_index = nil
-    tutorial_preference.expected_consumer = nil
-    tutorial_preference.queued_frame = nil
-    tutorial_preference.restore_attempted = false
-    -- Un callback di reset osservato distingue il boot dal caricamento
-    -- del bridge a partita avviata, che puo avvenire nel menu Options.
-    tutorial_preference.reset_observed = reason == "callback mGBA" or reason == "contatore frame"
-    tutorial_preference.boot_seen = false
-    -- Il callback reset puo gia vedere la fase azzerata; registrarla qui
-    -- evita di perderla se il primo callback frame arriva a boot avanzato.
-    if tutorial_preference.reset_observed then
-        local ok, ptr, cb1 = pcall(function()
-            return unsigned32(u32(0x030055F0)), unsigned32(u32(0x03006AF0))
-        end)
-        tutorial_preference.boot_seen = ok and ptr == 0 and cb1 == 0
-    end
-    tutorial_preference.observed_ptr = nil
-    tutorial_preference.stable_since = nil
-    -- Su reset la RAM può non essere ancora stata azzerata: inizializza il
-    -- producer al primo frame successivo. Al caricamento invece è già noto.
-    tutorial_preference.pending_producer = nil
-    if reason == "avvio bridge" then
-        local ok, producer = pcall(poly_command_queue_state)
-        if ok then tutorial_preference.pending_producer = producer end
-    end
-    if not valid_tutorial_preference(tutorial_preference.value) then
-        tutorial_preference.pending_restore = false
-        tutorial_preference.note = "Tutorial non ancora noto: nessun ripristino dopo il reset."
-        return
-    end
-    local now = emu:currentFrame()
-    tutorial_preference.pending_restore = true
-    tutorial_preference.reset_frame = now
-    tutorial_preference.deadline_frame = now + 1800
-    tutorial_preference.note = "Reset rilevato (" .. reason .. "): Tutorial in attesa del boot Poly."
-end
-
--- In questa ROM VarSet(0x409D) scrive la scelta Tutorial in SaveBlock1 a
--- +0x32DC. Il puntatore è dinamico: dopo il reset può essere nullo e può
--- cambiare in seguito, pertanto non si usa mai un indirizzo EWRAM fisso.
-local function service_tutorial_variable_restore()
-    if not tutorial_preference.pending_restore then return end
-    local now = emu:currentFrame()
-    if now > tutorial_preference.deadline_frame then
-        tutorial_preference.pending_restore = false
-        tutorial_preference.note = "Tutorial non ripristinato: inizializzazione non verificata."
-        return
-    end
-    local ptr = unsigned32(u32(0x030055F0))
-    -- Il callback reset puo arrivare prima che mGBA azzeri la RAM: un
-    -- puntatore e callback ancora validi non dimostrano che il nuovo boot
-    -- sia iniziato. Nella traccia verificata entrambi sono nulli durante
-    -- il boot. Se non osserviamo questa fase, non scriviamo nella RAM.
-    if tutorial_preference.reset_observed and ptr == 0
-        and unsigned32(u32(0x03006AF0)) == 0 then
-        tutorial_preference.boot_seen = true
-    end
-    if ptr < 0x02006000 or ptr > 0x02008000 or ptr % 4 ~= 0 then
-        tutorial_preference.observed_ptr, tutorial_preference.stable_since = nil, nil
-        return
-    end
-    -- Neppure il ripristino lento dopo un reset puo usare il SaveBlock della
-    -- run precedente se non si e mai osservata l'inizializzazione del boot.
-    if tutorial_preference.reset_observed and not tutorial_preference.boot_seen then return end
-    if tutorial_preference.observed_ptr ~= ptr then
-        tutorial_preference.observed_ptr, tutorial_preference.stable_since = ptr, now
-        return
-    end
-    -- Trace della ROM Poly: il SaveBlock viene inizializzato/spostato e i
-    -- callback seguenti indicano che il campo di gioco e attivo. Solo dopo un
-    -- reset osservato possiamo ripristinare senza attendere 180 frame; il
-    -- puntatore deve comunque essere rimasto invariato per almeno un frame.
-    -- Al caricamento dello script a partita avviata non usiamo il percorso
-    -- rapido: gli stessi callback compaiono anche nel menu delle opzioni.
-    local elapsed = now - tutorial_preference.reset_frame
-    local stable = now - tutorial_preference.stable_since
-    local early_boot_ready = tutorial_preference.reset_observed and tutorial_preference.boot_seen
-        and elapsed >= 0 and elapsed < 180
-        and stable >= 1 and unsigned32(u32(0x080000AC)) == 0x45525042
-        and unsigned32(u32(0x08165A30)) == 0x4C4AB530
-        and unsigned32(u32(0x08168414)) == 0x7C5B4B08
-        and unsigned32(u32(0x03006AF0)) == 0x08165A31
-        and unsigned32(u32(0x03006AF4)) == 0x08168415
-    if not early_boot_ready and (elapsed < 180 or stable < 30) then return end
-    local address = ptr + 0x32DC
-    local before = u16(address)
-    if before ~= 0 and before ~= 1 then return end
-    w16(address, tutorial_preference.value)
-    local verified = u16(address) == tutorial_preference.value
-    tutorial_preference.pending_restore = false
-    -- Le vecchie notifiche potrebbero ancora essere nella coda. Memorizza
-    -- quella già presente, affinché non annulli il ripristino al frame dopo;
-    -- una nuova scelta nel menu avrà invece uno slot o un valore diverso.
-    local found, previous_value, previous_index = pcall(latest_tutorial_command)
-    if found then
-        tutorial_preference.last_command_index = previous_index
-        tutorial_preference.last_command_value = previous_value
-    end
-    tutorial_preference.note = verified
-        and ("Tutorial ripristinato in RAM: " .. tutorial_label(tutorial_preference.value) .. ".")
-        or "Tutorial non ripristinato: rilettura della variabile fallita."
-end
-
--- Pubblica un record identico a quello creato dal menu Options. Lo slot viene
--- prima azzerato e diventa visibile al consumatore solo dopo payload, validità
--- e indice produttore; non modifica alcuna SaveBlock né record già esistente.
-local function enqueue_tutorial_command(index, value, next_producer)
-    local base = command_record_base(index)
-    w32(base + POLY_COMMAND_VALID_OFFSET, 0)
-    for offset = 0, POLY_COMMAND_VALID_OFFSET - 1 do w8(base + offset, 0) end
-    for position = 1, #POLY_COMMAND_TUTORIAL do
-        w8(base + position - 1, POLY_COMMAND_TUTORIAL:byte(position))
-    end
-    w8(base + #POLY_COMMAND_TUTORIAL, 0)
-    w32(base + POLY_COMMAND_PAYLOAD_OFFSET, value)
-    w32(base + POLY_COMMAND_VALID_OFFSET, 1)
-    w8(POLY_COMMAND_PRODUCER, next_producer)
-    -- Equivale alla chiamata della ROM a 0x081E7B08 al termine della scrittura.
-    w8(POLY_COMMAND_WAKE_FLAG, 1)
-    return command_record_matches(index, POLY_COMMAND_TUTORIAL)
-        and u32(base + POLY_COMMAND_PAYLOAD_OFFSET) == value
-        and u8(POLY_COMMAND_PRODUCER) == next_producer
-end
-
-local function service_tutorial_restore()
-    if not tutorial_preference.pending_restore then return end
-    local now = emu:currentFrame()
-    if tutorial_preference.deadline_frame and now > tutorial_preference.deadline_frame then
-        tutorial_preference.pending_restore = false
-        tutorial_preference.note = "Tutorial non ripristinato: boot Poly non verificato entro il timeout."
-        return
-    end
-
-    -- Il callback reset può arrivare prima che l'avvio della ROM abbia
-    -- inizializzato IWRAM. Aspettiamo otto frame: nei dump Poly la coda è
-    -- ancora vuota ben oltre questo punto, mentre il seed arriva solo dopo.
-    -- Così un eventuale azzeramento iniziale non può cancellare il record.
-    if tutorial_preference.reset_frame and now - tutorial_preference.reset_frame < 8 then return end
-
-    -- Dopo la pubblicazione aspettiamo che il consumatore oltrepassi lo slot
-    -- inviato e non reinseriamo mai il record: un solo tentativo evita replay.
-    if tutorial_preference.queued_index ~= nil then
-        local _, consumer = poly_command_queue_state()
-        if consumer ~= nil and consumer ~= tutorial_preference.queued_index then
-            tutorial_preference.pending_restore = false
-            tutorial_preference.note = "Tutorial ripristinato: " .. tutorial_label(tutorial_preference.value) .. "."
-        elseif tutorial_preference.queued_frame and now - tutorial_preference.queued_frame > 300 then
-            tutorial_preference.pending_restore = false
-            tutorial_preference.note = "Tutorial pubblicato, ma senza conferma del gioco; nessun secondo invio."
-        end
-        return
-    end
-
-    local producer, consumer = poly_command_queue_state()
-    if producer == nil or producer ~= consumer then return end
-
-    -- Il primo frame sicuro dopo il reset ha la coda completamente nuova.
-    -- Pubblicando qui, prima del seed, la routine della ROM usa il successivo
-    -- slot libero per CMD_RANDOMIZER_SEED e il proprio consumatore riceve
-    -- entrambi i comandi durante l'inizializzazione. R66 attendeva il seed:
-    -- a quel punto il consumatore poteva essere già passato oltre Options.
-    if producer == 0 and consumer == 0 and command_slot_is_blank(0) then
-        tutorial_preference.restore_attempted = true
-        local ok, published = pcall(enqueue_tutorial_command, 0, tutorial_preference.value, 1)
-        if not ok or not published then
-            tutorial_preference.pending_restore = false
-            tutorial_preference.note = "Tutorial non ripristinato: verifica della coda Poly fallita; nessun secondo invio."
-            return
-        end
-        tutorial_preference.queued_index = 0
-        tutorial_preference.expected_consumer = 1
-        tutorial_preference.queued_frame = now
-        tutorial_preference.note = "Tutorial inviato prima del seed: " .. tutorial_label(tutorial_preference.value) .. "."
-        return
-    end
-
-    -- Fallback per build che pubblicano il seed prima del primo callback del
-    -- bridge. Richiediamo uno slot realmente libero e non tocchiamo mai il
-    -- record del seed; se Poly ha già scritto Tutorial, la scelta nuova vince.
-    if not command_record_matches(0, POLY_COMMAND_SEED) or not command_slot_is_blank(producer) then return end
-    local current = nil
-    if producer ~= 1 then current = latest_tutorial_command() end
-    if current ~= nil then
-        tutorial_preference.value = current
-        save_tutorial_preference_cache(current)
-        tutorial_preference.pending_restore = false
-        tutorial_preference.note = "Tutorial già impostato dalla nuova run: " .. tutorial_label(current) .. "."
-        return
-    end
-
-    local next_producer = (producer + 1) % POLY_COMMAND_SLOT_COUNT
-    -- Con produttore=consumatore non c'è alcun record pendente; il ring ha 8
-    -- slot, quindi il prossimo indice non può rendere ambigua la coda.
-    tutorial_preference.restore_attempted = true
-    local ok, published = pcall(enqueue_tutorial_command, producer, tutorial_preference.value, next_producer)
-    if not ok or not published then
-        tutorial_preference.pending_restore = false
-        tutorial_preference.note = "Tutorial non ripristinato: verifica della coda Poly fallita; nessun secondo invio."
-        return
-    end
-    tutorial_preference.queued_index = producer
-    tutorial_preference.expected_consumer = next_producer
-    tutorial_preference.queued_frame = now
-    tutorial_preference.note = "Tutorial inviato alla nuova run: " .. tutorial_label(tutorial_preference.value) .. "."
-end
-
-local function detect_manual_reset_for_tutorial()
-    local now = emu:currentFrame()
-    if tutorial_preference.last_frame ~= nil and now < tutorial_preference.last_frame then
-        arm_tutorial_restore("contatore frame")
-    end
-    tutorial_preference.last_frame = now
 end
 
 local function reset_run_state()
@@ -3554,11 +3233,8 @@ end)
 -- Nessun reset automatico, lettura squadra, scrittura di coda o file di gioco.
 -- ATTENZIONE: da verificare in mGBA prima di distribuzione.
 local OPTIONS_CACHE_PATH = (os.getenv("LOCALAPPDATA") or ".") .. "\\KaizoIronmonRunDesk\\poly-tutorial-preference.txt"
-local POLY_COMMAND_QUEUE_BASE = 0x03002D88
 local POLY_COMMAND_RECORD_SIZE = 0x40
 local POLY_COMMAND_SLOT_COUNT = 8
-local POLY_COMMAND_PRODUCER = 0x03001D5D
-local POLY_COMMAND_CONSUMER = 0x03001D5E
 local POLY_COMMAND_PAYLOAD_OFFSET = 0x1C
 local POLY_COMMAND_VALID_OFFSET = 0x3C
 local POLY_COMMAND_TUTORIAL = "CMD_TUTORIAL_PREF"
@@ -3576,15 +3252,7 @@ local function report_tutorial(note)
     tutorial_screen:print(note .. "\n")
 end
 local function supported_rom()
-    return unsigned32(u32(0x080000AC)) == 0x45525042
-       and unsigned32(u32(0x08165A18)) == 0x4C4AB530
-       and unsigned32(u32(0x081683FC)) == 0x7C5B4B08
-       and unsigned32(u32(0x08164238)) == 0x0000409D
-       and unsigned32(u32(0x0862B8CC)) == 0x0832ABB6
-       and unsigned32(u32(0x0864E8A4)) == 0x2D31312D
-       and unsigned32(u32(0x0864E8A8)) == 0x040D4141
-       and unsigned32(u32(0x081E7158)) == 0x03001C94
-       and unsigned32(u32(0x081E715C)) == 0x03002D88
+    return rom_is_supported() and poly_command_vars() ~= nil
 end
 local tutorial_preference = {
     value = nil,
@@ -3642,11 +3310,13 @@ local function save_tutorial_preference_cache(value)
 end
 
 local function command_record_base(index)
-    return POLY_COMMAND_QUEUE_BASE + (index * POLY_COMMAND_RECORD_SIZE)
+    return poly_command_vars().queue + (index * POLY_COMMAND_RECORD_SIZE)
 end
 
 local function poly_command_queue_state()
-    local producer, consumer = u8(POLY_COMMAND_PRODUCER), u8(POLY_COMMAND_CONSUMER)
+    local vars = poly_command_vars()
+    if not vars then return nil end
+    local producer, consumer = u8(vars.producer), u8(vars.consumer)
     if type(producer) ~= "number" or type(consumer) ~= "number"
         or producer < 0 or producer >= POLY_COMMAND_SLOT_COUNT
         or consumer < 0 or consumer >= POLY_COMMAND_SLOT_COUNT then
@@ -3739,7 +3409,7 @@ local function arm_tutorial_restore(reason)
     -- evita di perderla se il primo callback frame arriva a boot avanzato.
     if tutorial_preference.reset_observed then
         local ok, ptr, cb1 = pcall(function()
-            return unsigned32(u32(0x030055EC)), unsigned32(u32(0x03006AEC))
+            return unsigned32(u32(ROM_MAP.saveblock1_ptr)), unsigned32(u32(ROM_MAP.gmain))
         end)
         tutorial_preference.boot_seen = ok and ptr == 0 and cb1 == 0
     end
@@ -3770,10 +3440,7 @@ end
 local function service_tutorial_variable_restore()
     if not tutorial_preference.pending_restore then return end
     -- Draft only: both fast and slow paths must reject unknown ROM code.
-    if unsigned32(u32(0x080000AC)) ~= 0x45525042
-        or unsigned32(u32(0x08165A18)) ~= 0x4C4AB530
-        or unsigned32(u32(0x081683FC)) ~= 0x7C5B4B08
-        or unsigned32(u32(0x08164238)) ~= 0x0000409D then
+    if not supported_rom() then
         tutorial_preference.pending_restore = false
         tutorial_preference.note = "ROM non riconosciuta: nessuna scrittura tutorial."
         return
@@ -3784,13 +3451,13 @@ local function service_tutorial_variable_restore()
         tutorial_preference.note = "Tutorial non ripristinato: inizializzazione non verificata."
         return
     end
-    local ptr = unsigned32(u32(0x030055EC))
+    local ptr = unsigned32(u32(ROM_MAP.saveblock1_ptr))
     -- Il callback reset puo arrivare prima che mGBA azzeri la RAM: un
     -- puntatore e callback ancora validi non dimostrano che il nuovo boot
     -- sia iniziato. Nella traccia verificata entrambi sono nulli durante
     -- il boot. Se non osserviamo questa fase, non scriviamo nella RAM.
     if tutorial_preference.reset_observed and ptr == 0
-        and unsigned32(u32(0x03006AEC)) == 0 then
+        and unsigned32(u32(ROM_MAP.gmain)) == 0 then
         tutorial_preference.boot_seen = true
     end
     if ptr < 0x02006000 or ptr > 0x02008000 or ptr % 4 ~= 0 then
@@ -3814,14 +3481,12 @@ local function service_tutorial_variable_restore()
     local stable = now - tutorial_preference.stable_since
     local early_boot_ready = tutorial_preference.reset_observed and tutorial_preference.boot_seen
         and elapsed >= 0 and elapsed < 180
-        and stable >= 1 and unsigned32(u32(0x080000AC)) == 0x45525042
-        and unsigned32(u32(0x08165A18)) == 0x4C4AB530
-        and unsigned32(u32(0x081683FC)) == 0x7C5B4B08
-        and unsigned32(u32(0x03006AEC)) == 0x08165A19
-        and unsigned32(u32(0x03006AF0)) == 0x081683FD
+        and stable >= 1 and supported_rom()
+        and unsigned32(u32(ROM_MAP.gmain)) == ROM_MAP.cb_startup
+        and unsigned32(u32(ROM_MAP.gmain + 4)) == ROM_MAP.cb_field
     if not early_boot_ready and (elapsed < 180 or stable < 30) then return end
-    if unsigned32(u32(0x03006AEC)) ~= 0x08165A19
-        or unsigned32(u32(0x03006AF0)) ~= 0x081683FD then return end
+    if unsigned32(u32(ROM_MAP.gmain)) ~= ROM_MAP.cb_startup
+        or unsigned32(u32(ROM_MAP.gmain + 4)) ~= ROM_MAP.cb_field then return end
     local address = ptr + 0x32DC
     local before = u16(address)
     if before ~= 0 and before ~= 1 then return end
