@@ -2,6 +2,8 @@
 
 Un launcher Windows con tracker classico locale per run Pokémon Kaizo, Ironmon e Ironmon+.
 
+Cosa c'è in più, cosa cambia e cosa manca rispetto al gioco sul sito di Poly: [DIFFERENZE-DAL-SITO.md](DIFFERENZE-DAL-SITO.md).
+
 ## Avvio
 
 1. Estrai o copia tutti i file nella stessa cartella.

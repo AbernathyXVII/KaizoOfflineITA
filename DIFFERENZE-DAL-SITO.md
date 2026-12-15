@@ -1,0 +1,57 @@
+# Differenze dal sito di Poly
+
+KaizoOfflineITA è la Kaizo di Poly (Season 4 di StartAB) giocata offline su mGBA. La ROM la crea il launcher a partire dalla tua Rossofuoco e dalla patch `.mxp` ufficiale.
+
+Il gioco è quello della patch: mappe, Pokémon, allenatori e regole li decide Poly e cambiano ogni settimana. Qui sotto c'è solo quello che cambia rispetto a giocare sul sito.
+
+## In più
+
+**Tracker accanto a mGBA, per tutti.** Sul sito c'è un tracker riservato agli abbonati Twitch: i due non sono stati confrontati funzione per funzione. Il nostro mostra:
+
+- il primo Pokémon della squadra, letto dal gioco in diretta: PS, livello, natura (anche quella cambiata dall'NPC delle nature), abilità, statistiche e mosse con PP, descrizioni ed efficacia;
+- in lotta, il Pokémon avversario e sopra una Poké Ball per ogni Pokémon dell'allenatore (grigia quando è esausto), oppure `Wild Pokémon`;
+- il pronostico dello starter del rivale, il meteo e gli stati alterati;
+- le schede `GUIDA`, `POKÉDEX`, `UOVA`, `EVOLUZIONI`, `MEGA`, `PUNTI`, `BORSA UOVA`, `COVERAGE`, `CURE`, `STORICO` e `FINE RUN`.
+
+Si aggancia alla finestra di mGBA e la segue.
+
+**Pannello `FINE RUN`.** Quando il tuo Pokémon è esausto il gioco si ferma e puoi scegliere:
+
+- `Ricomincia da capo`;
+- `Riprova la lotta`, che torna all'inizio della lotta persa;
+- `Salva questo tentativo`, che salva statistiche e log;
+- `View log`.
+
+Sul sito al suo posto c'è la schermata del sito per ricominciare da capo.
+
+**Diario e storico delle run.** Il diario registra tutto quello che succede nella run:
+
+- le lotte e i Pokémon sconfitti, con luogo, livello, PS e PP;
+- le mosse usate e subite e le mosse imparate;
+- i livelli, le evoluzioni, le catture e gli oggetti trovati.
+
+Lo storico conta le run fatte. Tutto resta sul PC.
+
+## Diverso
+
+**Funzione degli abbonati Twitch attiva per tutti.** Sul sito due NPC, i «saggi», danno una funzione solo agli abbonati. Qui la funzione è già attiva nella ROM: lo scouting usa sempre il livello più alto di ogni gruppo (8, 11 e 42). I due saggi sono tolti dalla mappa.
+
+**Fine della run.** Sul sito, quando il Pokémon è esausto, è il sito a chiudere il tentativo e a mostrare la schermata per ricominciare. Offline la patch non trova il sito: dopo che l'avversario ha parlato, al messaggio dei soldi persi va in crash. Il bridge ferma il gioco un attimo prima e apre `FINE RUN`.
+
+**Schermata «Save failed».** Nella patch di Poly non segnala un vero errore di salvataggio. Parte quando un'altra parte del gioco scrive per sbaglio sul suo segnale, salva di nuovo e lascia la grafica della mappa rovinata. Offline è bloccata; sul sito può ancora comparire.
+
+**Emulatore e salvataggi.** Si gioca con mGBA sul PC invece che nel browser. Il salvataggio è il file `.sav` accanto alla ROM, più gli stati di mGBA.
+
+**Patch nuove.** Ogni settimana scarichi la `.mxp` nuova e ricrei la ROM dal launcher. Il launcher rifà da solo le modifiche qui sopra e ritrova gli indirizzi che servono al tracker. Se non li trova, lo dice invece di creare una ROM sbagliata.
+
+**Pokédex, uova e borsa uova nel tracker.** Sono registri che compili tu e restano sul PC: non si sincronizzano con StartAB.
+
+**Punti.** La scheda `PUNTI` calcola i punti dal BST della specie, ma non finiscono in nessuna classifica.
+
+## Non c'è
+
+**Account e classifica.** Non ci sono l'accesso con Twitch, l'invio dei tentativi, i punti in classifica e il tracker per abbonati del sito. Niente viene mandato a StartAB.
+
+**Uova e fusioni.** Sul sito le uova si vincono a fine tentativo, finiscono nella borsa del sito e si schiudono o si fondono al Centro Pokémon di Viridian City. Tutto questo lo gestisce il sito, rispondendo ai comandi che la ROM gli manda. Offline nessuno risponde. Per averle anche in locale c'è una ricerca in corso ([egg-local-research.md](egg-local-research.md)), non ancora nel gioco.
+
+**Le altre risposte del sito.** Tutto quello che la ROM chiede al sito resta senza risposta. Oltre a uova e fusioni c'è, per esempio, la richiesta di salvataggio forzato. I salvataggi normali del gioco invece funzionano.
