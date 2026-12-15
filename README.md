@@ -33,14 +33,9 @@ Per le hack che non consentono salvataggi, il pacchetto include un overlay da st
 
 1. Avvia `Avvia-Live-Overlay.cmd`: puoi già posizionare e ridimensionare la finestra per OBS.
 2. Per **mGBA 0.10.x** scegli `Tools` → `Scripting...` → `File` → `Load script...`, quindi carica **`mGBA-KaizoBridge.lua`**.
-3. Per una build VBA-M che esponga `Tools` → `Run Lua script...`, carica **`VBAM-KaizoBridge.lua`**.
-4. L'overlay mostrerà il primo Pokémon valido della squadra live, con PS, livello, natura, statistiche, PP delle mosse e, durante una battaglia, il primo Pokémon avversario rilevato.
+3. L'overlay mostrerà il primo Pokémon valido della squadra live, con PS, livello, natura, statistiche, PP delle mosse e, durante una battaglia, il primo Pokémon avversario rilevato.
 
 Con `Aggancia a mGBA` attivo (in alto a destra), il tracker si attacca a destra della finestra di mGBA, oppure a sinistra se a destra non c'è spazio: la segue quando la sposti, si riduce a icona e torna insieme a lei, e le due finestre vengono portate in primo piano insieme. Togli la spunta per spostarlo liberamente.
-
-### Nota su VisualBoyAdvance-M 2.1.9
-
-La versione VBA-M 2.1.9 mostrata nello screenshot non include il menu o il motore Lua necessario per caricare il suo bridge. L'overlay è pronto, ma per aggiornarsi in diretta necessita di una build/emulatore con supporto Lua effettivo. Non è un difetto della ROM e non richiede di modificarla. mGBA 0.10.5 usa il bridge dedicato `mGBA-KaizoBridge.lua`, non quello VBA-M.
 
 Il bridge scrive solo `%LOCALAPPDATA%\KaizoIronmonRunDesk\vbam-live.txt` e non modifica la ROM, l'emulatore o i salvataggi. Le hack che spostano le strutture RAM rispetto a Rossofuoco BPRE potrebbero richiedere indirizzi personalizzati nel file Lua. I nomi delle mosse e gli oggetti sono mostrati come identificativi numerici per evitare di attribuire dati errati a una hack che ha modificato il Pokédex o le mosse.
 
