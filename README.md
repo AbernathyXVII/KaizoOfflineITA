@@ -1,5 +1,9 @@
 ﻿# Kaizo / Ironmon Run Desk
 
+## ⬇️ [SCARICA KAIZOOFFLINEITA (ZIP)](https://github.com/AbernathyXVII/KaizoOfflineITA/archive/refs/heads/main.zip)
+
+Poi segui la guida [Come iniziare](#come-iniziare) qui sotto.
+
 Un launcher Windows con tracker classico locale per run Pokémon Kaizo, Ironmon e Ironmon+.
 
 Cosa c'è in più, cosa cambia e cosa manca rispetto al gioco sul sito di Poly: [DIFFERENZE-DAL-SITO.md](DIFFERENZE-DAL-SITO.md).
@@ -10,7 +14,7 @@ Ti servono solo un PC con Windows 10 o 11 e la tua copia di **Pokémon Rossofuoc
 
 ### La prima volta
 
-1. **Scarica il pacchetto.** In questa pagina premi il pulsante verde `Code`, poi `Download ZIP`.
+1. **Scarica il pacchetto** con il link `SCARICA KAIZOOFFLINEITA (ZIP)` in cima a questa pagina (oppure dal pulsante verde `Code` › `Download ZIP`).
 2. **Sblocca lo ZIP.** Prima di estrarlo: tasto destro sullo ZIP › `Proprietà`, spunta `Annulla blocco` in basso e premi `OK`. Se la casella non c'è, va bene così. Senza questo passo Windows può chiedere conferma per ogni file o bloccare l'emulatore.
 3. **Estrai tutto.** Tasto destro sullo ZIP › `Estrai tutto...` e scegli una cartella, per esempio `Documenti`. Non aprire i file da dentro lo ZIP.
 4. **Apri il launcher.** Nella cartella estratta fai doppio clic su **`Avvia-Run-Desk.cmd`**. È l'unico file da aprire: emulatore e tracker partono da lì.
