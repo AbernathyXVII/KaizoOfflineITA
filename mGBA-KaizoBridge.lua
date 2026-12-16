@@ -2843,7 +2843,7 @@ do
 end
 -- Telemetria transient RIVAL: conservare solo dati coerenti con OAK/seed della run.
 do
-    local state = { seed=nil, selected=nil, species=nil, mine='', rival='', actual=false, prediction_key=nil }
+    local state = { seed=nil, selected=nil, species=nil, mine='', rival='', actual=false, prediction_key=nil, after_pick=false }
     battle_conditions.starter_recorder = {}
     state.predict = (function()
 -- Predictor della scelta starter di Blu nella ROM StartAB 2026-12-05.
@@ -2891,7 +2891,7 @@ end
 
     end)()(u32,bxor)
     function battle_conditions.starter_recorder.clear()
-        state.seed=nil; state.selected=nil; state.species=nil; state.mine=''; state.rival=''; state.actual=false; state.prediction_key=nil
+        state.seed=nil; state.selected=nil; state.species=nil; state.mine=''; state.rival=''; state.actual=false; state.prediction_key=nil; state.after_pick=false
     end
     function battle_conditions.starter_recorder.mine() return state.mine end
     function battle_conditions.starter_recorder.rival() return state.rival end
@@ -2928,11 +2928,22 @@ end
                 end
             end
         end
+        if not state.seed and confirmed==selected then
+            -- A scelta fatta (bridge caricato dopo il laboratorio o mGBA riaperto a run iniziata) il salvataggio
+            -- conserva i tre starter e quello preso: vale solo se il tuo primo Pokémon è proprio quella specie.
+            local party=read_poly_capture_copy(POLY_HIGH_BUFFER)
+            local name=battle_conditions.starter_species_name(species[selected+1])
+            if party and party.species==species[selected+1] and name and name~='' and not name:find('[,;:\r\n?]') then
+                state.seed=seed; state.selected=selected; state.species=species
+                state.mine=tostring(selected)..':'..name; state.after_pick=true
+            end
+        end
         if not state.seed or state.seed~=seed or selected~=state.selected then return end
         for i=1,3 do if species[i]~=state.species[i] then battle_conditions.starter_recorder.clear(); return end end
         -- Ricalcola se le parole che influenzano il seed cambiano prima
         -- della scelta; la telemetria reale prevale sempre sulla previsione.
-        if not state.actual then
+        -- Il pronostico usa parole che possono cambiare dopo la scelta: solo dal laboratorio.
+        if not state.actual and not state.after_pick then
             local prediction_key=table.concat({seed,selected,unsigned32(u32(ptr+0x3B80)),unsigned32(u32(ptr+0x3B84)),unsigned32(u32(ptr+0x3B88)),unsigned32(u32(ptr+0x3B8C))},':')
             if prediction_key~=state.prediction_key then
                 local index=state.predict(ptr,selected)
@@ -2961,6 +2972,22 @@ end
                     local name=battle_conditions.starter_species_name(id)
                     if name and name~='' and not name:find('[,;:\r\n?]') then state.rival=(index<0 and '?' or tostring(index))..':'..name; state.actual=true end
                 end
+            end
+        end
+        -- A scelta fatta il pacchetto RIVAL non c'è più: il rivale si riconosce alla sua lotta,
+        -- un allenatore che manda in campo proprio uno degli altri due starter.
+        -- shortcut: non controlla che l'allenatore sia il rivale; se servisse, leggere la sua classe dalla lotta.
+        if not state.actual and state.after_pick and last_enemy and game_reports_active_battle()
+            and battle_conditions.run_log and battle_conditions.run_log.wild == false then
+            local index, rival_name=nil, nil
+            for i=1,3 do
+                local name=battle_conditions.starter_species_name(state.species[i])
+                if i~=state.selected+1 and name and normalized_species_name(name)==normalized_species_name(last_enemy.name) then
+                    if index~=nil then index=-1 else index, rival_name=i-1, name end
+                end
+            end
+            if index~=nil and index>=0 and not rival_name:find('[,;:\r\n?]') then
+                state.rival=tostring(index)..':'..rival_name; state.actual=true
             end
         end
     end
