@@ -10,7 +10,7 @@ Cosa c'è in più, cosa cambia e cosa manca rispetto al gioco sul sito di Poly: 
 
 ## Come iniziare
 
-Ti servono solo un PC con Windows 10 o 11 e la tua copia di **Pokémon Rossofuoco USA 1.0** (un file `.gba`). Non devi installare niente: l'emulatore, mGBA, è già nel pacchetto. La prima volta serve internet, per scaricare le immagini dei Pokémon del tracker.
+Ti servono solo un PC con Windows 10 o 11 e la tua copia di **Pokémon Rossofuoco** (un file `.gba`). Non devi installare niente: l'emulatore, mGBA, è già nel pacchetto. La prima volta serve internet, per scaricare le immagini dei Pokémon del tracker.
 
 ### La prima volta
 
@@ -19,7 +19,7 @@ Ti servono solo un PC con Windows 10 o 11 e la tua copia di **Pokémon Rossofuoc
 3. **Estrai tutto.** Tasto destro sullo ZIP › `Estrai tutto...` e scegli una cartella, per esempio `Documenti`. Non aprire i file da dentro lo ZIP.
 4. **Apri il launcher.** Nella cartella estratta fai doppio clic su **`Avvia-Run-Desk.cmd`**. È l'unico file da aprire: emulatore e tracker partono da lì.
 5. **Scegli la lingua**, se vuoi: `Italiano` o `English` in alto a destra.
-6. **Carica la tua ROM.** In `POKÉMON ROSSOFUOCO USA 1.0` premi `Sfoglia` e scegli il file `.gba` della tua Rossofuoco. Il launcher se lo ricorda per le volte dopo e non lo modifica. Deve essere la versione USA 1.0 originale: con un'altra il launcher te lo dice.
+6. **Carica la tua ROM.** Nel riquadro della ROM di Rossofuoco premi `Sfoglia` e scegli il file `.gba` della tua Rossofuoco. Il launcher se lo ricorda per le volte dopo e non lo modifica.
 7. **Premi `▶ AVVIA LA ROM`.** In `SETTIMANA DELLA KAIZO` è già scelta la patch più recente. Il launcher crea la ROM della Kaizo e la apre in mGBA; per un attimo compare la finestra `Scripting` di mGBA, che carica il collegamento col tracker, e poi il tracker si apre attaccato a mGBA. Bastano pochi secondi: nel frattempo non cliccare e non chiudere niente.
 8. **Gioca.** I tasti di mGBA sono: frecce per muoversi, `X` = A, `Z` = B, `Invio` = Start, `Backspace` = Select, `A` = L, `S` = R. Puoi cambiarli in mGBA da `Tools` › `Settings...` › `Keyboard`. Il gioco si salva dal suo menu, come sempre.
 
@@ -36,7 +36,7 @@ Nel launcher puoi anche, se vuoi:
 
 - **Hai chiuso il tracker.** Premi di nuovo `▶ AVVIA LA ROM`: se mGBA è già aperto con quella ROM si riapre solo il tracker, e il gioco resta com'è.
 - **«Il bridge non si è caricato da solo».** Succede se si clicca altrove mentre si carica. In mGBA scegli `Tools` › `Scripting...` › `File` › `Load script...` (con mGBA in italiano: `Strumenti` › `Scripting...` › `File` › `Carica script...`) e apri `mGBA-KaizoBridge.lua` dalla cartella del launcher.
-- **«La ROM scelta non è Pokémon Rossofuoco USA 1.0…».** Il file è di un'altra versione (europea, italiana, 1.1) o è già modificato. Serve la USA 1.0, con SHA-256 `3d0c79f1627022e18765766f6cb5ea067f6b5bf7dca115552189ad65a5c3a8ac`.
+- **Il launcher non accetta la ROM.** Il file è di un'altra versione o è già modificato: prova con un'altra copia di Rossofuoco. Quella giusta ha SHA-256 `3d0c79f1627022e18765766f6cb5ea067f6b5bf7dca115552189ad65a5c3a8ac`.
 - **Windows blocca il launcher o mGBA.** Ripeti i passi 2 e 3 con lo ZIP sbloccato.
 - **Nel tracker mancano le immagini dei Pokémon.** Arrivano da internet la prima volta che servono, poi restano sul PC.
 
@@ -53,9 +53,9 @@ Launcher e tracker sono in italiano o in inglese: scegli `Italiano` o `English` 
 
 Il launcher non contiene ROM. Contiene le patch `.mxp` di StartAB, una per settimana, nella cartella `settimane`: la ROM viene creata sul tuo PC dalla tua Rossofuoco.
 
-1. Procurati la tua copia di **Pokémon Rossofuoco USA 1.0** (`BPRE`, SHA-256 `3d0c79f1…a8ac`).
+1. Procurati la tua copia di **Pokémon Rossofuoco** (SHA-256 `3d0c79f1…a8ac`).
 2. In `EMULATORE` il launcher usa da solo mGBA 0.10.5 della cartella `mgba` (serve per il tracker in diretta). È in modalità portatile: le sue impostazioni restano in quella cartella. Premi `Sfoglia` solo se vuoi usare un altro emulatore, oppure `Scarica mGBA` per la pagina ufficiale.
-3. In `POKÉMON ROSSOFUOCO USA 1.0` premi `Sfoglia` e scegli la tua Rossofuoco. Il launcher rifiuta una ROM diversa o modificata.
+3. Nel riquadro della ROM di Rossofuoco premi `Sfoglia` e scegli la tua Rossofuoco. Il launcher rifiuta una ROM diversa o modificata.
 4. Scegli la settimana e premi `AVVIA LA ROM`. Il launcher applica la patch di quella settimana e le modifiche di KaizoOfflineITA (scouting a 8, 11 e 42, saggi rimossi, schermata «Save failed» bloccata), crea la ROM da giocare, per esempio `KaizoOfflineITA-2026-12-15.gba`, in `%LOCALAPPDATA%\KaizoIronmonRunDesk` e la apre in mGBA. Poi carica da solo il bridge in mGBA (per un attimo si vede la finestra `Scripting`) e apre il tracker in diretta, se non è già aperto. I tuoi file originali non vengono modificati.
 
 **Settimane.** In `SETTIMANA DELLA KAIZO` scegli quale patch giocare: la più recente è in cima ed è quella scelta la prima volta. Ogni settimana ha la sua ROM, il suo salvataggio `.sav` e i suoi stati di mGBA. `AVVIA LA ROM` ricrea la ROM ogni volta, così ha sempre le modifiche più recenti di KaizoOfflineITA.
@@ -99,7 +99,7 @@ Dopo ogni lotta vinta c'è il 10% di trovare un uovo normale (uno dei 18 tipi), 
 
 Con `Aggancia a mGBA` attivo (in alto a destra), il tracker si attacca a destra della finestra di mGBA, oppure a sinistra se a destra non c'è spazio: la segue quando la sposti, si riduce a icona e torna insieme a lei, e le due finestre vengono portate in primo piano insieme. Togli la spunta per spostarlo liberamente.
 
-Il bridge scrive solo in `%LOCALAPPDATA%\KaizoIronmonRunDesk` (`vbam-live.txt`, lo storico delle run, il log `run-log.jsonl` e la borsa `egg-bag.txt`) e non modifica la ROM, l'emulatore o i salvataggi. Per schiudere un uovo scrive nella RAM del gioco la stessa risposta che darebbe il sito. Le hack che spostano le strutture RAM rispetto a Rossofuoco BPRE potrebbero richiedere indirizzi personalizzati nel file Lua. Gli strumenti tenuti dai Pokémon sono mostrati come numero, per non attribuire un nome sbagliato a una hack che ha cambiato gli strumenti.
+Il bridge scrive solo in `%LOCALAPPDATA%\KaizoIronmonRunDesk` (`vbam-live.txt`, lo storico delle run, il log `run-log.jsonl` e la borsa `egg-bag.txt`) e non modifica la ROM, l'emulatore o i salvataggi. Per schiudere un uovo scrive nella RAM del gioco la stessa risposta che darebbe il sito. Le hack che spostano le strutture RAM rispetto a Rossofuoco potrebbero richiedere indirizzi personalizzati nel file Lua. Gli strumenti tenuti dai Pokémon sono mostrati come numero, per non attribuire un nome sbagliato a una hack che ha cambiato gli strumenti.
 
 La configurazione e l'archivio sono salvati solo in `%LOCALAPPDATA%\KaizoIronmonRunDesk`.
 
