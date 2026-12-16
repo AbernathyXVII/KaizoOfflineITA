@@ -94,49 +94,22 @@ function New-KaizoRom {
     return Write-KaizoRom -Rom $rom -OutputPath $OutputPath -MapPath $MapPath -Label $label
 }
 
-# Settimane: in $WeeksDir una ROM di Poly per settimana, senza le nostre modifiche, chiamata con la data (2026-12-15.gba).
-# Si aggiunge da una patch .mxp (con la Rossofuoco) o da una ROM già patchata, che deve essere quella di Poly e basta.
-# La data è quella nel nome del file, altrimenti la data del file. Restituisce la data.
-function Add-KaizoWeek {
-    param([Parameter(Mandatory)][string]$SourcePath, [string]$FireRedPath, [Parameter(Mandatory)][string]$WeeksDir)
-    if ([IO.Path]::GetExtension($SourcePath) -eq '.mxp') { $rom = Read-KaizoMxp -FireRedPath $FireRedPath -MxpPath $SourcePath }
-    else {
-        $rom = [IO.File]::ReadAllBytes($SourcePath)
-        if ($rom.Length -le 16MB -or $rom.Length -gt 32MB -or [Text.Encoding]::ASCII.GetString($rom, 0xAC, 4) -ne 'BPRE') { throw 'Il file scelto non è una ROM della Kaizo di Poly.' }
-    }
-    # Prova completa su una copia: una ROM con già le nostre modifiche (o quelle di ChatGPT) non ha più i saggi e si ferma qui.
-    $probe = "$WeeksDir\.prova-$PID"
-    New-Item -ItemType Directory -Force -Path $WeeksDir | Out-Null
-    try { $null = Write-KaizoRom -Rom ([byte[]]$rom.Clone()) -OutputPath "$probe.gba" -MapPath "$probe.lua" -Label 'prova' }
-    catch { throw "Questa ROM non si può usare come settimana: $($_.Exception.Message)" }
-    finally { Remove-Item -LiteralPath "$probe.gba", "$probe.lua" -ErrorAction SilentlyContinue }
-    $week = if ([IO.Path]::GetFileName($SourcePath) -match '(\d{4})-(\d{2})-(\d{2})') { "$($Matches[1])-$($Matches[2])-$($Matches[3])" }
-        else { (Get-Item -LiteralPath $SourcePath).LastWriteTime.ToString('yyyy-MM-dd') }
-    $path = Join-Path $WeeksDir "$week.gba"
-    if ([IO.File]::Exists($path)) {
-        if ((Get-KaizoSha256 ([IO.File]::ReadAllBytes($path))) -ne (Get-KaizoSha256 $rom)) { throw "C'è già una settimana del $week diversa da questa." }
-        return $week
-    }
-    [IO.File]::WriteAllBytes("$path.tmp", $rom)
-    Move-Item -LiteralPath "$path.tmp" -Destination $path
-    return $week
-}
-
+# Settimane: nella cartella settimane del repo una patch .mxp di Poly per settimana, chiamata con la data (2026-12-15.mxp).
 function Get-KaizoWeeks {
     param([Parameter(Mandatory)][string]$WeeksDir)
     if (-not (Test-Path -LiteralPath $WeeksDir)) { return @() }
-    return @(Get-ChildItem -LiteralPath $WeeksDir -Filter '*.gba' | Where-Object { $_.BaseName -match '^\d{4}-\d{2}-\d{2}$' } | ForEach-Object { $_.BaseName } | Sort-Object -Descending)
+    return @(Get-ChildItem -LiteralPath $WeeksDir -Filter '*.mxp' | Where-Object { $_.BaseName -match '^\d{4}-\d{2}-\d{2}$' } | ForEach-Object { $_.BaseName } | Sort-Object -Descending)
 }
 
-# La ROM da giocare di una settimana, rifatta dalla ROM di Poly a ogni avvio: così ha sempre le nostre modifiche più recenti.
-# Ognuna ha il suo nome, quindi il suo salvataggio e i suoi stati di mGBA. La prima volta, se la vecchia ROM unica
-# (KaizoOfflineITA.gba) è proprio questa settimana, copiamo accanto il suo salvataggio e i suoi stati.
+# La ROM da giocare di una settimana: Rossofuoco + patch della settimana + le nostre modifiche, rifatta a ogni avvio
+# così ha sempre le modifiche più recenti. Ognuna ha il suo nome, quindi il suo salvataggio e i suoi stati di mGBA.
+# La prima volta, se la vecchia ROM unica (KaizoOfflineITA.gba) è proprio questa settimana, copiamo accanto il suo salvataggio e i suoi stati.
 function New-KaizoWeekRom {
-    param([Parameter(Mandatory)][string]$WeeksDir, [Parameter(Mandatory)][string]$Week, [Parameter(Mandatory)][string]$OutputPath,
-        [Parameter(Mandatory)][string]$MapPath, [string]$LegacyRomPath)
-    $source = Join-Path $WeeksDir "$Week.gba"
-    if (-not [IO.File]::Exists($source)) { throw "Manca la settimana del $Week." }
-    $rom = [IO.File]::ReadAllBytes($source)
+    param([Parameter(Mandatory)][string]$FireRedPath, [Parameter(Mandatory)][string]$WeeksDir, [Parameter(Mandatory)][string]$Week,
+        [Parameter(Mandatory)][string]$OutputPath, [Parameter(Mandatory)][string]$MapPath, [string]$LegacyRomPath)
+    $source = Join-Path $WeeksDir "$Week.mxp"
+    if (-not [IO.File]::Exists($source)) { throw "Manca la patch della settimana del $Week." }
+    $rom = Read-KaizoMxp -FireRedPath $FireRedPath -MxpPath $source
     $firstTime = -not [IO.File]::Exists($OutputPath)
     $map = Write-KaizoRom -Rom $rom -OutputPath $OutputPath -MapPath $MapPath -Label "startab-$($Week -replace '-', '')"
     if ($firstTime -and $LegacyRomPath -and [IO.File]::Exists($LegacyRomPath) -and

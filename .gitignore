@@ -1,8 +1,9 @@
-# ROM, patch di altri, salvataggi e stati: mai nella repo
+# ROM, salvataggi e stati: mai nella repo. Le patch di Poly solo in settimane/ (scelta dell'utente, 16/12)
 *.gba
 *.gbc
 *.gb
 *.mxp
+!settimane/*.mxp
 *.bak
 *.sav
 *.ss[0-9]

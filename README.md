@@ -8,37 +8,37 @@ Cosa c'è in più, cosa cambia e cosa manca rispetto al gioco sul sito di Poly: 
 
 1. Estrai o copia tutti i file nella stessa cartella.
 2. Fai doppio clic su `Avvia-Run-Desk.cmd`.
-3. Scegli l'eseguibile del tuo emulatore e una ROM GBA che possiedi legalmente.
-4. In `Team dal .sav`, scegli il file `.sav` creato da VisualBoyAdvance-M e premi `Leggi team`.
+3. Scegli l'eseguibile del tuo emulatore e la tua Pokémon Rossofuoco USA 1.0: non serve altro.
+4. In `Team dal .sav` il salvataggio della settimana scelta è già impostato: premi `Leggi team`.
 5. Crea una run e usa il tracker per badge, traguardi, tentativi, KO, PB e note.
 
 ## Creare la ROM della Kaizo di Poly
 
-Il launcher non contiene la ROM né la patch: la ROM viene creata sul tuo PC a partire dai tuoi file.
+Il launcher non contiene ROM. Contiene le patch `.mxp` di StartAB, una per settimana, nella cartella `settimane`: la ROM viene creata sul tuo PC dalla tua Rossofuoco.
 
-1. Procurati la tua copia di **Pokémon Rossofuoco USA 1.0** (`BPRE`, SHA-256 `3d0c79f1…a8ac`) e la patch **`.mxp` di StartAB** più recente.
+1. Procurati la tua copia di **Pokémon Rossofuoco USA 1.0** (`BPRE`, SHA-256 `3d0c79f1…a8ac`).
 2. Premi `Scarica mGBA` per aprire la pagina ufficiale dell'emulatore (serve per il tracker in diretta), poi `Sfoglia` per sceglierne l'eseguibile.
-3. Premi `Aggiungi una settimana: patch .mxp o ROM patchata di Poly` e scegli la patch `.mxp`, poi la tua Rossofuoco.
-4. Il launcher controlla entrambi i file, applica la patch di Poly e le modifiche di KaizoOfflineITA (scouting a 8, 11 e 42, saggi rimossi, schermata «Save failed» bloccata). Conserva la ROM di Poly di quella settimana in `%LOCALAPPDATA%\KaizoIronmonRunDesk\settimane` e crea la ROM da giocare, per esempio `KaizoOfflineITA-2026-12-15.gba`, in `%LOCALAPPDATA%\KaizoIronmonRunDesk`. I tuoi file originali non vengono modificati.
+3. In `POKÉMON ROSSOFUOCO USA 1.0` premi `Sfoglia` e scegli la tua Rossofuoco. Il launcher rifiuta una ROM diversa o modificata.
+4. Scegli la settimana e premi `AVVIA LA ROM`. Il launcher applica la patch di quella settimana e le modifiche di KaizoOfflineITA (scouting a 8, 11 e 42, saggi rimossi, schermata «Save failed» bloccata), crea la ROM da giocare, per esempio `KaizoOfflineITA-2026-12-15.gba`, in `%LOCALAPPDATA%\KaizoIronmonRunDesk` e la apre. I tuoi file originali non vengono modificati.
 
-**Settimane.** In `SETTIMANA DELLA KAIZO` scegli quale patch giocare, la più recente in cima. Ogni settimana ha la sua ROM, il suo salvataggio `.sav` e i suoi stati di mGBA. `AVVIA LA ROM` la ricrea dalla ROM di Poly, così ha sempre le modifiche più recenti di KaizoOfflineITA.
+**Settimane.** In `SETTIMANA DELLA KAIZO` scegli quale patch giocare: la più recente è in cima ed è quella scelta la prima volta. Ogni settimana ha la sua ROM, il suo salvataggio `.sav` e i suoi stati di mGBA. `AVVIA LA ROM` ricrea la ROM ogni volta, così ha sempre le modifiche più recenti di KaizoOfflineITA.
 
-- Una settimana di cui non hai più la `.mxp` si aggiunge dalla ROM già patchata da Poly. Deve essere senza altre modifiche: il launcher rifiuta una ROM già modificata, per esempio senza i saggi.
-- La data della settimana è quella nel nome del file, oppure, se manca, la data del file.
-- La prima volta che crei la settimana della vecchia ROM unica `KaizoOfflineITA.gba`, il suo salvataggio e i suoi stati vengono copiati accanto alla ROM nuova.
-- Le patch e le ROM restano sul tuo PC: non vanno mai nel repository.
+- Le patch in `settimane` hanno la data nel nome, per esempio `2026-12-15.mxp`. Ogni settimana la patch nuova si aggiunge lì.
+- La patch del 3/11/2026 è rifatta dalla ROM già patchata da Poly di quella settimana, perché la `.mxp` non c'era più: dà la stessa ROM byte per byte.
+- La prima volta che avvii la settimana della vecchia ROM unica `KaizoOfflineITA.gba`, il suo salvataggio e i suoi stati vengono copiati accanto alla ROM nuova.
+- Le ROM e i salvataggi restano sul tuo PC: non vanno mai nel repository. Le patch sono di Poly: chi riceve il repository riceve anche loro.
 - I dati scritti a mano nel tracker (guida, megapietre, evoluzioni) sono di una settimana sola: per le altre potrebbero non tornare.
 
 Poly aggiorna la patch ogni settimana e ricompila la ROM, quindi tutto si sposta. Il launcher ritrova da solo:
 
 - la tabella dei livelli dello scouting, i due saggi e l'inizio della schermata «Save failed», per rifare le stesse modifiche;
-- gli indirizzi che servono al bridge, confrontando il codice con le impronte di `KaizoSignatures.json` (solo hash: nessun byte della ROM di Poly è nel progetto). Li scrive in `%LOCALAPPDATA%\KaizoIronmonRunDesk\KaizoOfflineITA-map.lua`, quando crea la ROM e ogni volta che premi `AVVIA LA ROM`; il bridge legge quel file e non funziona su una ROM diversa da quella per cui è stato scritto.
+- gli indirizzi che servono al bridge, confrontando il codice con le impronte di `KaizoSignatures.json` (solo hash). Li scrive in `%LOCALAPPDATA%\KaizoIronmonRunDesk\KaizoOfflineITA-map.lua` ogni volta che premi `AVVIA LA ROM`; il bridge legge quel file e non funziona su una ROM diversa da quella per cui è stato scritto.
 
 Se qualcosa non si ritrova, il launcher lo dice invece di creare una ROM sbagliata. Il pronostico dello starter del rivale replica una routine di Poly: se Poly la cambia, resta spento finché non si aggiornano le firme in `KaizoSignatures.json`. Con la patch del 15/12/2026 la routine è compilata in modo diverso ma dà gli stessi risultati, e il pronostico funziona.
 
 La schermata «Save failed. Checking the backup memory…» è bloccata perché nella patch di Poly non segnala un vero errore. Un salvataggio fallito davvero non la apre più, perché la funzione che lo faceva è vuota. Parte solo quando un'altra parte del gioco scrive per sbaglio sul suo segnale: allora salva di nuovo e lascia la grafica della mappa rovinata. Sul sito di StartAB può ancora comparire.
 
-Per controllare una patch nuova: `.\tools\TestKaizoRomBuilder.ps1 <Rossofuoco.gba> <patch.mxp>` mostra cosa trova e cosa resta spento. `.\tools\TestKaizoWeeks.ps1` prova le settimane con i file veri.
+Per controllare una patch nuova: `.\tools\TestKaizoRomBuilder.ps1 <Rossofuoco.gba> <patch.mxp>` mostra cosa trova e cosa resta spento. `.\tools\TestKaizoWeeks.ps1 <Rossofuoco.gba>` prova tutte le settimane della cartella `settimane`.
 
 ## Lettura automatica del team
 

@@ -9,8 +9,8 @@ $settingsPath = Join-Path $appRoot 'settings.json'
 $runsPath = Join-Path $appRoot 'runs.json'
 # Indirizzi della ROM per il bridge (lo legge da qui): rifatti per ogni ROM creata o avviata.
 $bridgeMapPath = Join-Path $appRoot 'KaizoOfflineITA-map.lua'
-# Una ROM di Poly per settimana (senza le nostre modifiche); la ROM da giocare di ognuna è KaizoOfflineITA-<data>.gba.
-$weeksPath = Join-Path $appRoot 'settimane'
+# Le patch di Poly, una per settimana, stanno nel repo; la ROM da giocare di ognuna è KaizoOfflineITA-<data>.gba.
+$weeksPath = Join-Path $PSScriptRoot 'settimane'
 $legacyRomPath = Join-Path $appRoot 'KaizoOfflineITA.gba'
 New-Item -ItemType Directory -Force -Path $appRoot | Out-Null
 
@@ -118,9 +118,9 @@ function Get-FireRedParty {
     return $party
 }
 
-$settings = Read-JsonFile $settingsPath ([pscustomobject]@{ EmulatorPath = ''; RomPath = ''; SavePath = ''; Week = '' })
+$settings = Read-JsonFile $settingsPath ([pscustomobject]@{ EmulatorPath = ''; FireRedPath = ''; SavePath = ''; Week = '' })
 # Un settings.json scritto senza qualche voce: assegnarla dopo darebbe errore, quindi la aggiungiamo vuota.
-foreach ($name in 'EmulatorPath', 'RomPath', 'SavePath', 'Week') { if (-not $settings.PSObject.Properties[$name]) { $settings | Add-Member -NotePropertyName $name -NotePropertyValue '' } }
+foreach ($name in 'EmulatorPath', 'FireRedPath', 'SavePath', 'Week') { if (-not $settings.PSObject.Properties[$name]) { $settings | Add-Member -NotePropertyName $name -NotePropertyValue '' } }
 $savedRuns = @(Read-JsonFile $runsPath @())
 $badges = @('Boulder', 'Cascade', 'Thunder', 'Rainbow', 'Soul', 'Marsh', 'Volcano', 'Earth')
 $milestones = @('Starter chosen', 'Rival 1', 'Mt. Moon', 'Lt. Surge', 'Game Corner', 'Koga', 'Silph Co.', 'Sabrina', 'Blaine', 'Victory Road', 'Elite Four', 'Champion')
@@ -178,8 +178,8 @@ foreach ($run in $savedRuns) {
         <ComboBox x:Name="ModeBox" Margin="0,8,0,10"><ComboBoxItem IsSelected="True">Kaizo</ComboBoxItem><ComboBoxItem>Ironmon</ComboBoxItem><ComboBoxItem>Ironmon+</ComboBoxItem><ComboBoxItem>Custom</ComboBoxItem></ComboBox>
         <Border Background="#242B3E" CornerRadius="10" Padding="12" Margin="0,8,0,0">
           <StackPanel>
-            <TextBlock Text="NESSUN CONTENUTO INCLUSO" Foreground="#F9B84A" FontSize="10" FontWeight="Bold"/>
-            <TextBlock Text="Scegli file che possiedi legalmente. Il launcher avvia l'emulatore selezionato e non legge né invia le ROM." TextWrapping="Wrap" Foreground="#B7C0D5" FontSize="11" Margin="0,6,0,0"/>
+            <TextBlock Text="NESSUNA ROM INCLUSA" Foreground="#F9B84A" FontSize="10" FontWeight="Bold"/>
+            <TextBlock Text="Usa una Rossofuoco che possiedi legalmente. Le patch di Poly sono incluse: la ROM della Kaizo si crea sul tuo PC e non viene mai inviata." TextWrapping="Wrap" Foreground="#B7C0D5" FontSize="11" Margin="0,6,0,0"/>
           </StackPanel>
         </Border>
       </StackPanel>
@@ -193,13 +193,10 @@ foreach ($run in $savedRuns) {
             <TextBlock Text="Libreria locale" Foreground="#F9B84A" FontSize="12" FontWeight="Bold"/>
             <TextBlock Text="EMULATORE (.exe)" Margin="0,20,0,0" Foreground="#AEB8CF" FontSize="11" FontWeight="Bold"/>
             <DockPanel><Button x:Name="GetMgba" Content="Scarica mGBA" DockPanel.Dock="Right" Margin="8,4,0,9" ToolTip="Apre la pagina ufficiale di mGBA: serve per il tracker in diretta"/><Button x:Name="PickEmulator" Content="Sfoglia" DockPanel.Dock="Right" Margin="8,4,0,9"/><TextBox x:Name="EmulatorPath" IsReadOnly="True" ToolTip="Seleziona l'eseguibile del tuo emulatore"/></DockPanel>
-            <TextBlock Text="ROM GBA (.gba)" Foreground="#AEB8CF" FontSize="11" FontWeight="Bold"/>
-            <DockPanel><Button x:Name="PickRom" Content="Sfoglia" DockPanel.Dock="Right" Margin="8,4,0,9"/><TextBox x:Name="RomPath" IsReadOnly="True" ToolTip="Seleziona una ROM GBA di tua proprietà"/></DockPanel>
+            <TextBlock Text="POKÉMON ROSSOFUOCO USA 1.0 (.gba)" Foreground="#AEB8CF" FontSize="11" FontWeight="Bold"/>
+            <DockPanel><Button x:Name="PickFireRed" Content="Sfoglia" DockPanel.Dock="Right" Margin="8,4,0,9"/><TextBox x:Name="FireRedPath" IsReadOnly="True" ToolTip="La tua Pokémon Rossofuoco USA 1.0 originale: la ROM della Kaizo si crea da questa, solo sul tuo PC"/></DockPanel>
             <TextBlock Text="SETTIMANA DELLA KAIZO" Foreground="#AEB8CF" FontSize="11" FontWeight="Bold"/>
-            <ComboBox x:Name="WeekBox" Margin="0,4,0,6" ToolTip="La patch di Poly da giocare: ogni settimana ha la sua ROM e il suo salvataggio"/>
-            <Button x:Name="BuildRom" Content="Aggiungi una settimana: patch .mxp o ROM patchata di Poly" Margin="0,0,0,9" ToolTip="Scegli la patch .mxp di StartAB (poi la tua Pokémon Rossofuoco USA 1.0) oppure una ROM già patchata da Poly: la ROM della Kaizo viene creata solo sul tuo PC"/>
-            <TextBlock Text="SALVATAGGIO ROSSOFUOCO (.sav)" Foreground="#AEB8CF" FontSize="11" FontWeight="Bold"/>
-            <DockPanel><Button x:Name="PickSave" Content="Sfoglia" DockPanel.Dock="Right" Margin="8,4,0,9"/><TextBox x:Name="SavePath" IsReadOnly="True" ToolTip="Seleziona il file .sav creato da VisualBoyAdvance-M"/></DockPanel>
+            <ComboBox x:Name="WeekBox" Margin="0,4,0,6" Foreground="#172032" FontWeight="Bold" ToolTip="La patch di Poly da giocare: ogni settimana ha la sua ROM e il suo salvataggio"/>
             <Button x:Name="StartGame" Content="▶  AVVIA LA ROM" Background="#F9B84A" Foreground="#172032" FontWeight="Bold" FontSize="15" Padding="16,12" Margin="0,13,0,0"/>
             <TextBlock x:Name="LaunchStatus" Foreground="#7AF4E8" Margin="0,13,0,0" TextWrapping="Wrap"/>
           </StackPanel></Border>
@@ -265,10 +262,10 @@ foreach ($run in $savedRuns) {
 $staticXamlTextTranslations = @{
     'SALVATAGGIO LOCALE' = 'LOCAL STORAGE'
     'Launcher per la tua ROM + tracker classico di run' = 'Launcher for your ROM + classic run tracker'
-    'MODALITÀ' = 'MODE'; 'NESSUN CONTENUTO INCLUSO' = 'NO CONTENT INCLUDED'
-    "Scegli file che possiedi legalmente. Il launcher avvia l'emulatore selezionato e non legge né invia le ROM." = 'Choose files you legally own. The launcher starts the selected emulator and never reads or sends ROMs.'
+    'MODALITÀ' = 'MODE'; 'NESSUNA ROM INCLUSA' = 'NO ROM INCLUDED'
+    "Usa una Rossofuoco che possiedi legalmente. Le patch di Poly sono incluse: la ROM della Kaizo si crea sul tuo PC e non viene mai inviata." = "Use a Fire Red you legally own. Poly's patches are included: the Kaizo ROM is built on your PC and never sent anywhere."
     'Pronto a partire' = 'Ready to begin'; 'Imposta una volta i percorsi; restano solo sul tuo PC.' = 'Set the paths once; they stay on your PC only.'
-    'Libreria locale' = 'Local library'; 'SALVATAGGIO ROSSOFUOCO (.sav)' = 'FIRE RED SAVE (.sav)'
+    'Libreria locale' = 'Local library'
     'Inizia una run' = 'START A RUN'; 'NOME DELLA RUN' = 'RUN NAME'; 'Nuova run' = 'New run'; 'ALLENATORE' = 'TRAINER'; 'STARTER / POKÉMON CHIAVE' = 'STARTER / KEY POKÉMON'
     'Tracker classico' = 'Classic tracker'; 'Crea o seleziona una run per iniziare.' = 'Create or select a run to begin.'
     'Contatori' = 'Counters'; 'TENTATIVO' = 'ATTEMPT'; 'DECESSI' = 'FAINTS'; 'Note della run' = 'Run notes'
@@ -295,7 +292,6 @@ foreach ($node in @($xaml.SelectNodes('//*[@Content]'))) {
 }
 $staticXamlTooltipTranslations = @{
     "Seleziona l'eseguibile del tuo emulatore" = 'Select your emulator executable'
-    'Seleziona una ROM GBA di tua proprietà' = 'Select a GBA ROM you legally own'
     'Seleziona il file .sav creato da VisualBoyAdvance-M' = 'Select the .sav file created by VisualBoyAdvance-M'
 }
 foreach ($node in @($xaml.SelectNodes('//*[@ToolTip]'))) {
@@ -311,11 +307,10 @@ foreach ($node in @($xaml.SelectNodes('//*[@Header]'))) {
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [Windows.Markup.XamlReader]::Load($reader)
 $controls = @{}
-@('LaunchTab','TrackerTab','TeamTab','HistoryTab','ModeBox','PickEmulator','GetMgba','PickRom','BuildRom','WeekBox','PickSave','PickSaveFromTeam','EmulatorPath','RomPath','SavePath','SavePathFromTeam','StartGame','LaunchStatus','RunName','TrainerName','StarterName','NewRun','LaunchPanel','TrackerPanel','TeamPanel','HistoryPanel','TrackerTitle','TrackerSubtitle','SaveRun','FinishRun','ReadParty','ReadLiveParty','TeamStatus','TeamGrid','AttemptValue','DeathsValue','PbValue','AttemptPlus','DeathsPlus','PbPlus','NotesBox','BadgeList','MilestoneList','HistoryGrid') | ForEach-Object { $controls[$_] = $window.FindName($_) }
+@('LaunchTab','TrackerTab','TeamTab','HistoryTab','ModeBox','PickEmulator','GetMgba','PickFireRed','WeekBox','PickSaveFromTeam','EmulatorPath','FireRedPath','SavePathFromTeam','StartGame','LaunchStatus','RunName','TrainerName','StarterName','NewRun','LaunchPanel','TrackerPanel','TeamPanel','HistoryPanel','TrackerTitle','TrackerSubtitle','SaveRun','FinishRun','ReadParty','ReadLiveParty','TeamStatus','TeamGrid','AttemptValue','DeathsValue','PbValue','AttemptPlus','DeathsPlus','PbPlus','NotesBox','BadgeList','MilestoneList','HistoryGrid') | ForEach-Object { $controls[$_] = $window.FindName($_) }
 
 $controls.EmulatorPath.Text = [string]$settings.EmulatorPath
-$controls.RomPath.Text = [string]$settings.RomPath
-$controls.SavePath.Text = [string]$settings.SavePath
+$controls.FireRedPath.Text = [string]$settings.FireRedPath
 $controls.SavePathFromTeam.Text = [string]$settings.SavePath
 $script:activeRun = $null
 
@@ -380,7 +375,6 @@ function Save-ActiveRun {
 function Set-SavePath {
     param([string]$Path)
     $settings.SavePath = $Path
-    $controls.SavePath.Text = $Path
     $controls.SavePathFromTeam.Text = $Path
     Save-JsonFile $settingsPath $settings
 }
@@ -393,18 +387,18 @@ function Update-WeekList {
     try {
         $controls.WeekBox.ItemsSource = @(Get-KaizoWeeks -WeeksDir $weeksPath | ForEach-Object { [pscustomobject]@{ Week = $_; Label = ([datetime]::ParseExact($_, 'yyyy-MM-dd', $null)).ToString('dd/MM/yyyy') } })
         $controls.WeekBox.DisplayMemberPath = 'Label'
-        $controls.WeekBox.SelectedItem = @($controls.WeekBox.ItemsSource | Where-Object { $_.Week -eq $settings.Week }) | Select-Object -First 1
+        # Senza una settimana scelta (o se la sua patch non c'è più) si prende la più recente.
+        $selected = @($controls.WeekBox.ItemsSource | Where-Object { $_.Week -eq $settings.Week }) + @($controls.WeekBox.ItemsSource) | Select-Object -First 1
+        $controls.WeekBox.SelectedItem = $selected
     } finally { $script:weekListBusy = $false }
+    if ($selected -and $selected.Week -ne $settings.Week) { Select-Week $selected.Week }
 }
 
 function Select-Week {
     param([string]$Week)
     $settings.Week = $Week
-    if ($Week) {
-        $rom = Get-WeekRomPath $Week
-        $controls.RomPath.Text = $rom; $settings.RomPath = $rom
-        Set-SavePath ([IO.Path]::ChangeExtension($rom, '.sav'))
-    } else { Save-JsonFile $settingsPath $settings }
+    # Il .sav della settimana, per leggere il team dal salvataggio.
+    Set-SavePath ([IO.Path]::ChangeExtension((Get-WeekRomPath $Week), '.sav'))
 }
 
 function Read-PartyFromSave {
@@ -480,36 +474,15 @@ $controls.PickEmulator.Add_Click({
     $dialog = New-Object Microsoft.Win32.OpenFileDialog; $dialog.Filter = 'Windows executables (*.exe)|*.exe|All files (*.*)|*.*'
     if ($dialog.ShowDialog()) { $controls.EmulatorPath.Text = $dialog.FileName; $settings.EmulatorPath = $dialog.FileName; Save-JsonFile $settingsPath $settings }
 })
-$controls.PickRom.Add_Click({
-    $dialog = New-Object Microsoft.Win32.OpenFileDialog; $dialog.Filter = 'GBA ROMs (*.gba)|*.gba|All files (*.*)|*.*'
-    if ($dialog.ShowDialog()) {
-        # Una ROM scelta a mano non è una settimana: la lista resta senza selezione.
-        $settings.Week = ''; $script:weekListBusy = $true; $controls.WeekBox.SelectedItem = $null; $script:weekListBusy = $false
-        $controls.RomPath.Text = $dialog.FileName; $settings.RomPath = $dialog.FileName; Save-JsonFile $settingsPath $settings
-        $candidateSave = [IO.Path]::ChangeExtension($dialog.FileName, '.sav')
-        if (Test-Path -LiteralPath $candidateSave) { Set-SavePath $candidateSave }
+$controls.PickFireRed.Add_Click({
+    $dialog = New-Object Microsoft.Win32.OpenFileDialog; $dialog.Title = 'Scegli la tua Pokémon Rossofuoco USA 1.0'; $dialog.Filter = 'GBA ROMs (*.gba)|*.gba|All files (*.*)|*.*'
+    if (-not $dialog.ShowDialog()) { return }
+    if ((Get-KaizoSha256 ([IO.File]::ReadAllBytes($dialog.FileName))) -ne $KaizoFireRedSha256) {
+        [System.Windows.MessageBox]::Show('Questa non è Pokémon Rossofuoco USA 1.0 (BPRE) originale e non modificata.', 'Run Desk') | Out-Null; return
     }
+    $controls.FireRedPath.Text = $dialog.FileName; $settings.FireRedPath = $dialog.FileName; Save-JsonFile $settingsPath $settings
 })
 $controls.GetMgba.Add_Click({ Start-Process 'https://mgba.io/downloads.html' })
-$controls.BuildRom.Add_Click({
-    $dialog = New-Object Microsoft.Win32.OpenFileDialog; $dialog.Title = 'Scegli la patch .mxp di StartAB (Poly) o una ROM già patchata'
-    $dialog.Filter = 'Patch MXP o ROM patchata (*.mxp;*.gba)|*.mxp;*.gba|All files (*.*)|*.*'
-    if (-not $dialog.ShowDialog()) { return }
-    $source = $dialog.FileName; $fireRed = ''
-    if ([IO.Path]::GetExtension($source) -eq '.mxp') {
-        $dialog = New-Object Microsoft.Win32.OpenFileDialog; $dialog.Title = 'Scegli la tua Pokémon Rossofuoco USA 1.0'; $dialog.Filter = 'GBA ROMs (*.gba)|*.gba|All files (*.*)|*.*'
-        if (-not $dialog.ShowDialog()) { return }
-        $fireRed = $dialog.FileName
-    }
-    try {
-        $window.Cursor = [System.Windows.Input.Cursors]::Wait
-        $week = Add-KaizoWeek -SourcePath $source -FireRedPath $fireRed -WeeksDir $weeksPath
-        $null = New-KaizoWeekRom -WeeksDir $weeksPath -Week $week -OutputPath (Get-WeekRomPath $week) -MapPath $bridgeMapPath -LegacyRomPath $legacyRomPath
-        Select-Week $week; Update-WeekList
-        $controls.LaunchStatus.Text = "Settimana del $(([datetime]::ParseExact($week, 'yyyy-MM-dd', $null)).ToString('dd/MM/yyyy')) aggiunta e selezionata: $(Get-WeekRomPath $week)"
-    } catch { [System.Windows.MessageBox]::Show("Settimana non aggiunta: $($_.Exception.Message)", 'Run Desk') | Out-Null }
-    finally { $window.Cursor = $null }
-})
 $controls.WeekBox.Add_SelectionChanged({
     if ($script:weekListBusy -or $null -eq $controls.WeekBox.SelectedItem) { return }
     Select-Week $controls.WeekBox.SelectedItem.Week
@@ -519,33 +492,22 @@ $pickSave = {
     $dialog = New-Object Microsoft.Win32.OpenFileDialog; $dialog.Filter = 'GBA saves (*.sav)|*.sav|All files (*.*)|*.*'
     if ($dialog.ShowDialog()) { Set-SavePath $dialog.FileName }
 }
-$controls.PickSave.Add_Click($pickSave)
 $controls.PickSaveFromTeam.Add_Click($pickSave)
 $controls.ReadParty.Add_Click({ Read-PartyFromSave })
 $controls.ReadLiveParty.Add_Click({ Read-PartyFromLiveBridge })
 $controls.StartGame.Add_Click({
-    $emulator = $controls.EmulatorPath.Text; $rom = $controls.RomPath.Text
+    $emulator = $controls.EmulatorPath.Text; $fireRed = $controls.FireRedPath.Text
     if (-not (Test-Path -LiteralPath $emulator)) { [System.Windows.MessageBox]::Show("Select a valid emulator (.exe).", 'Run Desk') | Out-Null; return }
-    if (-not $settings.Week -and -not (Test-Path -LiteralPath $rom)) { [System.Windows.MessageBox]::Show("Select a valid .gba ROM.", 'Run Desk') | Out-Null; return }
-    # La settimana scelta: la sua ROM si rifà dalla ROM di Poly (con le nostre modifiche più recenti) insieme alla mappa.
-    if ($settings.Week) {
-        try {
-            $window.Cursor = [System.Windows.Input.Cursors]::Wait
-            $null = New-KaizoWeekRom -WeeksDir $weeksPath -Week $settings.Week -OutputPath $rom -MapPath $bridgeMapPath -LegacyRomPath $legacyRomPath
-        } catch { [System.Windows.MessageBox]::Show("ROM della settimana non creata: $($_.Exception.Message)", 'Run Desk') | Out-Null; return }
-        finally { $window.Cursor = $null }
-    }
-    # Anche una ROM scelta a mano: senza la sua mappa il bridge resta spento, ma il gioco parte lo stesso.
-    $mapNote = ''
-    # La mappa si rifà sempre (le firme possono essere cambiate); della mappa della stessa ROM si tiene il nome della patch per lo storico.
+    if (-not (Test-Path -LiteralPath $fireRed)) { [System.Windows.MessageBox]::Show('Scegli la tua Pokémon Rossofuoco USA 1.0 (.gba).', 'Run Desk') | Out-Null; return }
+    if (-not $settings.Week) { [System.Windows.MessageBox]::Show("Nessuna patch nella cartella settimane: $weeksPath", 'Run Desk') | Out-Null; return }
+    # La ROM della settimana si rifà dalla patch (con le nostre modifiche più recenti) insieme alla mappa per il bridge.
+    $rom = Get-WeekRomPath $settings.Week
     try {
-        $romBytes = [IO.File]::ReadAllBytes($rom)
-        $current = if (Test-Path -LiteralPath $bridgeMapPath) { [IO.File]::ReadAllText($bridgeMapPath) } else { '' }
-        $label = if ($current.Contains("rom_sha256 = '$(Get-KaizoSha256 $romBytes)'") -and $current -match "rom_label = '([A-Za-z0-9_.-]+)'") { $Matches[1] } else { '' }
-        $null = Write-KaizoBridgeMap -Rom $romBytes -Path $bridgeMapPath -Label $label
-    }
-    catch { Remove-Item -LiteralPath $bridgeMapPath -ErrorAction SilentlyContinue; $mapNote = " Tracker live non disponibile: $($_.Exception.Message)" }
-    try { Start-Process -FilePath $emulator -ArgumentList ('"' + $rom + '"'); $controls.LaunchStatus.Text = 'Emulator started with the selected ROM.' + $mapNote }
+        $window.Cursor = [System.Windows.Input.Cursors]::Wait
+        $null = New-KaizoWeekRom -FireRedPath $fireRed -WeeksDir $weeksPath -Week $settings.Week -OutputPath $rom -MapPath $bridgeMapPath -LegacyRomPath $legacyRomPath
+    } catch { [System.Windows.MessageBox]::Show("ROM della settimana non creata: $($_.Exception.Message)", 'Run Desk') | Out-Null; return }
+    finally { $window.Cursor = $null }
+    try { Start-Process -FilePath $emulator -ArgumentList ('"' + $rom + '"'); $controls.LaunchStatus.Text = "Emulator started: $rom" }
     catch { [System.Windows.MessageBox]::Show("Unable to start the emulator: $($_.Exception.Message)", 'Run Desk') | Out-Null }
 })
 $controls.NewRun.Add_Click({
