@@ -28,7 +28,7 @@ Il launcher non contiene ROM. Contiene le patch `.mxp` di StartAB, una per setti
 1. Procurati la tua copia di **Pokémon Rossofuoco USA 1.0** (`BPRE`, SHA-256 `3d0c79f1…a8ac`).
 2. In `EMULATORE` il launcher usa da solo mGBA 0.10.5 della cartella `mgba` (serve per il tracker in diretta). È in modalità portatile: le sue impostazioni restano in quella cartella. Premi `Sfoglia` solo se vuoi usare un altro emulatore, oppure `Scarica mGBA` per la pagina ufficiale.
 3. In `POKÉMON ROSSOFUOCO USA 1.0` premi `Sfoglia` e scegli la tua Rossofuoco. Il launcher rifiuta una ROM diversa o modificata.
-4. Scegli la settimana e premi `AVVIA LA ROM`. Il launcher applica la patch di quella settimana e le modifiche di KaizoOfflineITA (scouting a 8, 11 e 42, saggi rimossi, schermata «Save failed» bloccata), crea la ROM da giocare, per esempio `KaizoOfflineITA-2026-12-15.gba`, in `%LOCALAPPDATA%\KaizoIronmonRunDesk` e la apre. I tuoi file originali non vengono modificati.
+4. Scegli la settimana e premi `AVVIA LA ROM`. Il launcher applica la patch di quella settimana e le modifiche di KaizoOfflineITA (scouting a 8, 11 e 42, saggi rimossi, schermata «Save failed» bloccata), crea la ROM da giocare, per esempio `KaizoOfflineITA-2026-12-15.gba`, in `%LOCALAPPDATA%\KaizoIronmonRunDesk` e la apre in mGBA. Poi carica da solo il bridge in mGBA (per un attimo si vede la finestra `Scripting`) e apre il tracker in diretta, se non è già aperto. I tuoi file originali non vengono modificati.
 
 **Settimane.** In `SETTIMANA DELLA KAIZO` scegli quale patch giocare: la più recente è in cima ed è quella scelta la prima volta. Ogni settimana ha la sua ROM, il suo salvataggio `.sav` e i suoi stati di mGBA. `AVVIA LA ROM` ricrea la ROM ogni volta, così ha sempre le modifiche più recenti di KaizoOfflineITA.
 
@@ -59,8 +59,8 @@ Per proteggere la privacy, la ROM e il salvataggio non vengono caricati o trasme
 
 Per le hack che non consentono salvataggi, il pacchetto include un overlay da stream e bridge Lua che leggono la RAM: non richiedono né creano salvataggi.
 
-1. Avvia `Avvia-Live-Overlay.cmd`: puoi già posizionare e ridimensionare la finestra per OBS.
-2. Per **mGBA 0.10.x** scegli `Tools` → `Scripting...` → `File` → `Load script...`, quindi carica **`mGBA-KaizoBridge.lua`**.
+1. Con `AVVIA LA ROM` e mGBA, overlay e bridge partono da soli. Altrimenti avvia `Avvia-Live-Overlay.cmd` (puoi già posizionare e ridimensionare la finestra per OBS).
+2. Se il bridge non si è caricato da solo (il launcher lo dice) o hai aperto mGBA da te: in **mGBA 0.10.x** scegli `Tools` → `Scripting...` → `File` → `Load script...`, quindi carica **`mGBA-KaizoBridge.lua`**. mGBA 0.10 non sa caricare uno script all'avvio: il launcher usa quei menu al posto tuo.
 3. L'overlay mostrerà il primo Pokémon valido della squadra live, con PS, livello, natura, statistiche, PP delle mosse e, durante una battaglia, il primo Pokémon avversario rilevato.
 
 Sopra i due Pokémon, `Pokémon dell'avversario` mostra una Poké Ball per ogni Pokémon dell'allenatore avversario (grigia quando è esausto), oppure `Pokémon selvatico` con un Pokémon selvatico.

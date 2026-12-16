@@ -525,7 +525,14 @@ $controls.StartGame.Add_Click({
         $null = New-KaizoWeekRom -FireRedPath $fireRed -WeeksDir $weeksPath -Week $settings.Week -OutputPath $rom -MapPath $bridgeMapPath -LegacyRomPath $legacyRomPath
     } catch { [System.Windows.MessageBox]::Show((L 'ROM della settimana non creata:' 'Week ROM not built:') + " $($_.Exception.Message)", 'Run Desk') | Out-Null; return }
     finally { $window.Cursor = $null }
-    try { Start-Process -FilePath $emulator -ArgumentList ('"' + $rom + '"'); $controls.LaunchStatus.Text = (L 'Emulatore avviato:' 'Emulator started:') + " $rom" }
+    try {
+        $process = Start-Process -FilePath $emulator -ArgumentList ('"' + $rom + '"') -PassThru
+        $controls.LaunchStatus.Text = (L 'Emulatore avviato:' 'Emulator started:') + " $rom"
+        # Poi il bridge (solo nell'mGBA con le finestre, non in mgba-sdl) e il tracker, senza fermare il launcher.
+        $auto = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $PSScriptRoot 'AutoStartTracker.ps1') + '"'), '-ProcessId', $process.Id, '-ScriptPath', ('"' + (Join-Path $PSScriptRoot 'mGBA-KaizoBridge.lua') + '"'))
+        if ([IO.Path]::GetFileNameWithoutExtension($emulator) -ne 'mGBA') { $auto += '-NoBridge' }
+        Start-Process -FilePath powershell.exe -ArgumentList $auto -WindowStyle Hidden
+    }
     catch { [System.Windows.MessageBox]::Show((L 'Impossibile avviare l''emulatore:' 'Unable to start the emulator:') + " $($_.Exception.Message)", 'Run Desk') | Out-Null }
 })
 $controls.NewRun.Add_Click({
