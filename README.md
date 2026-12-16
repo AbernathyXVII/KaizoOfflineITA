@@ -6,6 +6,8 @@ Poi segui la guida [Come iniziare](#come-iniziare) qui sotto.
 
 Un launcher Windows con tracker classico locale per run Pokémon Kaizo, Ironmon e Ironmon+.
 
+**È gratis e lo resterà per sempre.** Non accetto donazioni e non metterò mai a pagamento nessun servizio di questa recomp.
+
 Cosa c'è in più, cosa cambia e cosa manca rispetto al gioco sul sito di Poly: [DIFFERENZE-DAL-SITO.md](DIFFERENZE-DAL-SITO.md).
 
 ## Come iniziare
