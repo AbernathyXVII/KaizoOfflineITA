@@ -101,7 +101,7 @@ if (-not $NoBridge) {
     try { Import-Bridge } catch { if ((Get-Process -Id $ProcessId -ErrorAction SilentlyContinue) -ne $null) { $failure = $_.Exception.Message } }
 }
 $trackerOpen = @(Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" | Where-Object { $_.CommandLine -match 'LiveOverlay\.ps1' }).Count -gt 0
-if (-not $trackerOpen) { Start-Process -FilePath (Join-Path $PSScriptRoot 'Avvia-Live-Overlay.cmd') -WindowStyle Hidden }
+if (-not $trackerOpen) { Start-Process -FilePath powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $PSScriptRoot 'LiveOverlay.ps1') + '"')) -WindowStyle Hidden }
 if ($failure) {
     [Windows.MessageBox]::Show((L "Il bridge non si è caricato da solo ($failure).`n`nIn mGBA scegli Tools › Scripting... › File › Load script... e apri mGBA-KaizoBridge.lua dalla cartella del Run Desk." "The bridge did not load by itself ($failure).`n`nIn mGBA choose Tools › Scripting... › File › Load script... and open mGBA-KaizoBridge.lua from the Run Desk folder."), 'Run Desk') | Out-Null
 }

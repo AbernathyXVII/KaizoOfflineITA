@@ -116,7 +116,7 @@ $moveCategoryColors = @{ 'Physical' = '#FF9D69'; 'Special' = '#81B9EF'; 'Status'
           <Button x:Name="NewRun" Content="New run" Width="72" Height="52" Padding="3" Background="#2A1D2F" Foreground="#F7F8FF" BorderBrush="#FF9D69"/>
         </StackPanel>
       </Grid>
-      <Border Grid.Row="1" Background="#121A2A" BorderBrush="#60708C" BorderThickness="1" Padding="9" Margin="0,0,0,10"><Grid><TextBlock x:Name="BridgeHint" Text="Avvia l'overlay, poi carica mGBA-KaizoBridge.lua dalla finestra Scripting di mGBA." Foreground="#B9C6DE" TextWrapping="Wrap" FontSize="11"/><StackPanel x:Name="OpponentParty" Orientation="Horizontal" Visibility="Collapsed"><TextBlock Text="Opponent's Pokémon" Foreground="#B9C6DE" FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0"/><StackPanel x:Name="OpponentBalls" Orientation="Horizontal" VerticalAlignment="Center"/><TextBlock x:Name="OpponentWild" Text="Wild Pokémon" Visibility="Collapsed" Foreground="#D8F46B" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/></StackPanel></Grid></Border>
+      <Border Grid.Row="1" Background="#121A2A" BorderBrush="#60708C" BorderThickness="1" Padding="9" Margin="0,0,0,10"><Grid><TextBlock x:Name="BridgeHint" Text="Premi AVVIA LA ROM nel launcher: mGBA si apre con il bridge già caricato." Foreground="#B9C6DE" TextWrapping="Wrap" FontSize="11"/><StackPanel x:Name="OpponentParty" Orientation="Horizontal" Visibility="Collapsed"><TextBlock Text="Opponent's Pokémon" Foreground="#B9C6DE" FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0"/><StackPanel x:Name="OpponentBalls" Orientation="Horizontal" VerticalAlignment="Center"/><TextBlock x:Name="OpponentWild" Text="Wild Pokémon" Visibility="Collapsed" Foreground="#D8F46B" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/></StackPanel></Grid></Border>
       <Grid x:Name="MainContent" Grid.Row="2">
         <Grid.RowDefinitions>
           <RowDefinition Height="0.55*"/>
@@ -211,7 +211,7 @@ Convert-TrackerXaml $xaml @{
     'Aggancia a mGBA' = @('Aggancia a mGBA', 'Dock to mGBA')
     'Il tracker segue la finestra di mGBA e si riduce a icona con lei' = @('Il tracker segue la finestra di mGBA e si riduce a icona con lei', 'The tracker follows the mGBA window and minimizes with it')
     'New run' = @('Nuova run', 'New run')
-    "Avvia l'overlay, poi carica mGBA-KaizoBridge.lua dalla finestra Scripting di mGBA." = @("Avvia l'overlay, poi carica mGBA-KaizoBridge.lua dalla finestra Scripting di mGBA.", "Start the overlay, then load mGBA-KaizoBridge.lua from mGBA's Scripting window.")
+    'Premi AVVIA LA ROM nel launcher: mGBA si apre con il bridge già caricato.' = @('Premi AVVIA LA ROM nel launcher: mGBA si apre con il bridge già caricato.', 'Press LAUNCH ROM in the launcher: mGBA opens with the bridge already loaded.')
     "Opponent's Pokémon" = @("Pokémon dell'avversario", "Opponent's Pokémon")
     'Wild Pokémon' = @('Pokémon selvatico', 'Wild Pokémon')
     'STATUS' = @('STATO', 'STATUS'); 'WEATHER' = @('METEO', 'WEATHER')
@@ -946,7 +946,7 @@ function Update-Overlay {
         Clear-LiveMon
         $controls.LiveState.Text = L 'IN ATTESA' 'WAITING'
         $controls.LiveState.Foreground = '#FFCF4A'
-        $controls.BridgeHint.Text = L 'Avvia mGBA e carica lo script del bridge.' 'Start mGBA and load the bridge script.'
+        $controls.BridgeHint.Text = L 'Premi AVVIA LA ROM nel launcher.' 'Press LAUNCH ROM in the launcher.'
         $controls.LastUpdate.Text = L 'Nessun dato ricevuto.' 'No data received.'
         return
     }

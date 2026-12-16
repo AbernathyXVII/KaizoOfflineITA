@@ -4,13 +4,37 @@ Un launcher Windows con tracker classico locale per run Pokémon Kaizo, Ironmon 
 
 Cosa c'è in più, cosa cambia e cosa manca rispetto al gioco sul sito di Poly: [DIFFERENZE-DAL-SITO.md](DIFFERENZE-DAL-SITO.md).
 
-## Avvio
+## Come iniziare
 
-1. Estrai o copia tutti i file nella stessa cartella.
-2. Fai doppio clic su `Avvia-Run-Desk.cmd`.
-3. Scegli la tua Pokémon Rossofuoco USA 1.0: non serve altro. L'emulatore, mGBA, è già nella cartella `mgba`.
-4. In `Team dal .sav` il salvataggio della settimana scelta è già impostato: premi `Leggi team`.
-5. Crea una run e usa il tracker per badge, traguardi, tentativi, KO, PB e note.
+Ti servono solo un PC con Windows 10 o 11 e la tua copia di **Pokémon Rossofuoco USA 1.0** (un file `.gba`). Non devi installare niente: l'emulatore, mGBA, è già nel pacchetto. La prima volta serve internet, per scaricare le immagini dei Pokémon del tracker.
+
+### La prima volta
+
+1. **Scarica il pacchetto.** In questa pagina premi il pulsante verde `Code`, poi `Download ZIP`.
+2. **Sblocca lo ZIP.** Prima di estrarlo: tasto destro sullo ZIP › `Proprietà`, spunta `Annulla blocco` in basso e premi `OK`. Se la casella non c'è, va bene così. Senza questo passo Windows può chiedere conferma per ogni file o bloccare l'emulatore.
+3. **Estrai tutto.** Tasto destro sullo ZIP › `Estrai tutto...` e scegli una cartella, per esempio `Documenti`. Non aprire i file da dentro lo ZIP.
+4. **Apri il launcher.** Nella cartella estratta fai doppio clic su **`Avvia-Run-Desk.cmd`**. È l'unico file da aprire: emulatore e tracker partono da lì.
+5. **Scegli la lingua**, se vuoi: `Italiano` o `English` in alto a destra.
+6. **Carica la tua ROM.** In `POKÉMON ROSSOFUOCO USA 1.0` premi `Sfoglia` e scegli il file `.gba` della tua Rossofuoco. Il launcher se lo ricorda per le volte dopo e non lo modifica. Deve essere la versione USA 1.0 originale: con un'altra il launcher te lo dice.
+7. **Premi `▶ AVVIA LA ROM`.** In `SETTIMANA DELLA KAIZO` è già scelta la patch più recente. Il launcher crea la ROM della Kaizo e la apre in mGBA; per un attimo compare la finestra `Scripting` di mGBA, che carica il collegamento col tracker, e poi il tracker si apre attaccato a mGBA. Bastano pochi secondi: nel frattempo non cliccare e non chiudere niente.
+8. **Gioca.** I tasti di mGBA sono: frecce per muoversi, `X` = A, `Z` = B, `Invio` = Start, `Backspace` = Select, `A` = L, `S` = R. Puoi cambiarli in mGBA da `Tools` › `Settings...` › `Keyboard`. Il gioco si salva dal suo menu, come sempre.
+
+### Le volte dopo
+
+Doppio clic su `Avvia-Run-Desk.cmd`, poi `▶ AVVIA LA ROM`: la ROM è già scelta.
+
+Nel launcher puoi anche, se vuoi:
+
+- in `Team dal .sav` premere `Leggi team` per leggere la squadra dall'ultimo salvataggio: il salvataggio della settimana scelta è già impostato;
+- creare una run e segnare badge, traguardi, tentativi, KO, PB e note.
+
+### Se qualcosa non va
+
+- **Hai chiuso il tracker.** Premi di nuovo `▶ AVVIA LA ROM`: se mGBA è già aperto con quella ROM si riapre solo il tracker, e il gioco resta com'è.
+- **«Il bridge non si è caricato da solo».** Succede se si clicca altrove mentre si carica. In mGBA scegli `Tools` › `Scripting...` › `File` › `Load script...` (con mGBA in italiano: `Strumenti` › `Scripting...` › `File` › `Carica script...`) e apri `mGBA-KaizoBridge.lua` dalla cartella del launcher.
+- **«La ROM scelta non è Pokémon Rossofuoco USA 1.0…».** Il file è di un'altra versione (europea, italiana, 1.1) o è già modificato. Serve la USA 1.0, con SHA-256 `3d0c79f1627022e18765766f6cb5ea067f6b5bf7dca115552189ad65a5c3a8ac`.
+- **Windows blocca il launcher o mGBA.** Ripeti i passi 2 e 3 con lo ZIP sbloccato.
+- **Nel tracker mancano le immagini dei Pokémon.** Arrivano da internet la prima volta che servono, poi restano sul PC.
 
 ## Lingua
 
@@ -59,7 +83,7 @@ Per proteggere la privacy, la ROM e il salvataggio non vengono caricati o trasme
 
 Per le hack che non consentono salvataggi, il pacchetto include un overlay da stream e bridge Lua che leggono la RAM: non richiedono né creano salvataggi.
 
-1. Con `AVVIA LA ROM` e mGBA, overlay e bridge partono da soli. Altrimenti avvia `Avvia-Live-Overlay.cmd` (puoi già posizionare e ridimensionare la finestra per OBS).
+1. Con `AVVIA LA ROM` e mGBA, overlay e bridge partono da soli; se chiudi l'overlay, `AVVIA LA ROM` lo riapre. Puoi posizionare e ridimensionare la finestra per OBS.
 2. Se il bridge non si è caricato da solo (il launcher lo dice) o hai aperto mGBA da te: in **mGBA 0.10.x** scegli `Tools` → `Scripting...` → `File` → `Load script...`, quindi carica **`mGBA-KaizoBridge.lua`**. mGBA 0.10 non sa caricare uno script all'avvio: il launcher usa quei menu al posto tuo.
 3. L'overlay mostrerà il primo Pokémon valido della squadra live, con PS, livello, natura, statistiche, PP delle mosse e, durante una battaglia, il primo Pokémon avversario rilevato.
 

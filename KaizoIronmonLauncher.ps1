@@ -242,7 +242,7 @@ foreach ($run in $savedRuns) {
       </Grid>
       <Grid x:Name="TeamPanel" Visibility="Collapsed">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-        <StackPanel><TextBlock Text="Team dal .sav o da mGBA" FontSize="24" FontWeight="Bold"/><TextBlock Text="Per ROM senza salvataggi, carica il bridge mGBA e usa la lettura live locale." Foreground="#AEB8CF" Margin="0,5,0,18"/></StackPanel>
+        <StackPanel><TextBlock Text="Team dal .sav o da mGBA" FontSize="24" FontWeight="Bold"/><TextBlock Text="Per ROM senza salvataggi usa la lettura live: il bridge di mGBA parte con AVVIA LA ROM." Foreground="#AEB8CF" Margin="0,5,0,18"/></StackPanel>
         <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="0.62*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="1.38*"/></Grid.ColumnDefinitions>
           <Border Background="#1B2030" CornerRadius="14" Padding="22"><StackPanel>
             <TextBlock Text="Fonte locale" Foreground="#F9B84A" FontSize="12" FontWeight="Bold"/>
@@ -250,7 +250,7 @@ foreach ($run in $savedRuns) {
             <DockPanel><Button x:Name="PickSaveFromTeam" Content="Sfoglia" DockPanel.Dock="Right" Margin="8,4,0,9"/><TextBox x:Name="SavePathFromTeam" IsReadOnly="True" ToolTip="Seleziona il file .sav creato da VisualBoyAdvance-M"/></DockPanel>
             <Button x:Name="ReadParty" Content="↻  LEGGI TEAM DAL .SAV" Background="#4AE0D0" Foreground="#172032" FontWeight="Bold" FontSize="14" Padding="14,11" Margin="0,13,0,0"/>
             <Button x:Name="ReadLiveParty" Content="◉  LEGGI LIVE mGBA" FontWeight="Bold" FontSize="14" Padding="14,11" Margin="0,8,0,0"/>
-            <TextBlock x:Name="TeamStatus" Foreground="#AEB8CF" TextWrapping="Wrap" Margin="0,14,0,0" Text="Scegli un .sav oppure carica il bridge mGBA, poi usa il pulsante corrispondente."/>
+            <TextBlock x:Name="TeamStatus" Foreground="#AEB8CF" TextWrapping="Wrap" Margin="0,14,0,0" Text="Scegli un .sav oppure premi AVVIA LA ROM, poi usa il pulsante corrispondente."/>
           </StackPanel></Border>
           <Border Grid.Column="2" Background="#1B2030" CornerRadius="14" Padding="10"><DataGrid x:Name="TeamGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#1B2030" Foreground="#F6F7FB" BorderThickness="0" RowBackground="#1B2030" AlternatingRowBackground="#20283A"><DataGrid.Columns><DataGridTextColumn Header="#" Binding="{Binding Slot}" Width="40"/><DataGridTextColumn Header="Pokémon" Binding="{Binding Pokemon}" Width="*"/><DataGridTextColumn Header="Livello" Binding="{Binding Livello}" Width="85"/><DataGridTextColumn Header="PS" Binding="{Binding HP}" Width="95"/><DataGridTextColumn Header="Natura" Binding="{Binding Natura}" Width="100"/><DataGridTextColumn Header="Cromatico" Binding="{Binding Cromatico}" Width="95"/></DataGrid.Columns></DataGrid></Border>
         </Grid>
@@ -280,8 +280,8 @@ if ($global:TrackerLanguage -eq 'en') {
         'Contatori' = 'Counters'; 'TENTATIVO' = 'ATTEMPT'; 'DECESSI' = 'FAINTS'; 'Note della run' = 'Run notes'
         "Aggiorna i progressi, poi salva. L'archivio registra data e risultati." = 'Update your progress, then save. The archive records dates and results.'
         'Badge' = 'Badges'; 'Traguardi' = 'Milestones'; 'Team dal .sav o da mGBA' = 'Team from .sav or mGBA'
-        'Per ROM senza salvataggi, carica il bridge mGBA e usa la lettura live locale.' = 'For ROMs without saves, load the mGBA bridge and use local live reading.'
-        'Fonte locale' = 'Local source'; 'Scegli un .sav oppure carica il bridge mGBA, poi usa il pulsante corrispondente.' = 'Choose a .sav or load the mGBA bridge, then use the matching button.'
+        'Per ROM senza salvataggi usa la lettura live: il bridge di mGBA parte con AVVIA LA ROM.' = 'For ROMs without saves use live reading: the mGBA bridge starts with LAUNCH ROM.'
+        'Fonte locale' = 'Local source'; 'Scegli un .sav oppure premi AVVIA LA ROM, poi usa il pulsante corrispondente.' = 'Choose a .sav or press LAUNCH ROM, then use the matching button.'
         'Archivio delle run' = 'Run archive'; 'Tutto è salvato in locale; non viene sincronizzato online.' = 'Everything is stored locally and is never synced online.'
         'Kaizo / Ironmon Run Desk · Il software avvia solo file da te scelti; controlla licenze e regole della tua hack.' = "Kaizo / Ironmon Run Desk · The software only starts files you choose; check your hack’s licenses and rules."
     }
@@ -446,7 +446,7 @@ function Read-PartyFromLiveBridge {
     $livePath = Join-Path $appRoot 'vbam-live.txt'
     if (-not (Test-Path -LiteralPath $livePath)) {
         $controls.TeamStatus.Foreground = '#FFB6B6'
-        $controls.TeamStatus.Text = L 'Nessun dato live ricevuto. Avvia l''overlay, carica mGBA-KaizoBridge.lua e aspetta un secondo.' 'No live data received. Start the overlay, load mGBA-KaizoBridge.lua, then wait one second.'
+        $controls.TeamStatus.Text = L 'Nessun dato live ricevuto: premi AVVIA LA ROM e aspetta un secondo.' 'No live data received: press LAUNCH ROM and wait one second.'
         return
     }
     try {
@@ -520,6 +520,14 @@ $controls.StartGame.Add_Click({
     if (-not $settings.Week) { [System.Windows.MessageBox]::Show((L 'Nessuna patch nella cartella settimane:' 'No patch in the weeks folder:') + " $weeksPath", 'Run Desk') | Out-Null; return }
     # La ROM della settimana si rifà dalla patch (con le nostre modifiche più recenti) insieme alla mappa per il bridge.
     $rom = Get-WeekRomPath $settings.Week
+    $autoStart = '"' + (Join-Path $PSScriptRoot 'AutoStartTracker.ps1') + '"'
+    # mGBA con questa ROM già aperto (per esempio il tracker chiuso per sbaglio): niente secondo emulatore, si riapre solo il tracker.
+    $running = Get-CimInstance Win32_Process -Filter "Name = 'mGBA.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($rom) } | Select-Object -First 1
+    if ($running) {
+        Start-Process -FilePath powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $autoStart, '-ProcessId', $running.ProcessId, '-NoBridge') -WindowStyle Hidden
+        $controls.LaunchStatus.Text = L 'mGBA è già aperto con questa ROM: riaperto solo il tracker.' 'mGBA is already running this ROM: only the tracker was reopened.'
+        return
+    }
     try {
         $window.Cursor = [System.Windows.Input.Cursors]::Wait
         $null = New-KaizoWeekRom -FireRedPath $fireRed -WeeksDir $weeksPath -Week $settings.Week -OutputPath $rom -MapPath $bridgeMapPath -LegacyRomPath $legacyRomPath
@@ -529,7 +537,7 @@ $controls.StartGame.Add_Click({
         $process = Start-Process -FilePath $emulator -ArgumentList ('"' + $rom + '"') -PassThru
         $controls.LaunchStatus.Text = (L 'Emulatore avviato:' 'Emulator started:') + " $rom"
         # Poi il bridge (solo nell'mGBA con le finestre, non in mgba-sdl) e il tracker, senza fermare il launcher.
-        $auto = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $PSScriptRoot 'AutoStartTracker.ps1') + '"'), '-ProcessId', $process.Id, '-ScriptPath', ('"' + (Join-Path $PSScriptRoot 'mGBA-KaizoBridge.lua') + '"'))
+        $auto = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $autoStart, '-ProcessId', $process.Id, '-ScriptPath', ('"' + (Join-Path $PSScriptRoot 'mGBA-KaizoBridge.lua') + '"'))
         if ([IO.Path]::GetFileNameWithoutExtension($emulator) -ne 'mGBA') { $auto += '-NoBridge' }
         Start-Process -FilePath powershell.exe -ArgumentList $auto -WindowStyle Hidden
     }
