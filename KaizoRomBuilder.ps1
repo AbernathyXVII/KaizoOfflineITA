@@ -38,9 +38,9 @@ function Set-KaizoChanges {
 
 # Formato MXP1 (lettore ufficiale di StartAB): intestazione di 32 byte, poi blocchi offset/lunghezza/dati;
 # la ROM risultante parte dall'originale e lo spazio in più è riempito di 0xFF.
-# Scrive la ROM e, per il bridge, la mappa degli indirizzi; in caso di errore non scrive niente.
-function New-KaizoRom {
-    param([string]$FireRedPath, [string]$MxpPath, [string]$OutputPath, [string]$MapPath)
+# Restituisce la ROM di Poly così com'è, senza le nostre modifiche.
+function Read-KaizoMxp {
+    param([string]$FireRedPath, [string]$MxpPath)
     $base = [IO.File]::ReadAllBytes($FireRedPath)
     if ((Get-KaizoSha256 $base) -ne $KaizoFireRedSha256) { throw 'La ROM scelta non è Pokémon Rossofuoco USA 1.0 (BPRE) originale e non modificata.' }
     $patch = [IO.File]::ReadAllBytes($MxpPath)
@@ -67,15 +67,84 @@ function New-KaizoRom {
         [Array]::Copy($patch, $cursor, $rom, [int]$offset, [int]$size); $cursor += $size
     }
     if ($cursor -ne $patch.Length) { throw 'La patch .mxp contiene dati in più.' }
+    return ,$rom
+}
 
-    Set-KaizoChanges $rom
+# Aggiunge le nostre modifiche e scrive la ROM e, per il bridge, la mappa degli indirizzi; in caso di errore non scrive niente.
+# Una ROM già uguale non viene riscritta: mGBA può averla aperta.
+function Write-KaizoRom {
+    param([byte[]]$Rom, [string]$OutputPath, [string]$MapPath, [string]$Label)
+    Set-KaizoChanges $Rom
     $tempMap = "$MapPath.tmp"
     try {
-        # Nome nello storico: la data nel nome della patch di StartAB (patch-startab-2026-12-15.mxp).
-        $label = if ([IO.Path]::GetFileName($MxpPath) -match '(\d{4})-(\d{2})-(\d{2})') { "startab-$($Matches[1])$($Matches[2])$($Matches[3])" } else { '' }
-        $map = Write-KaizoBridgeMap -Rom $rom -Path $tempMap -Label $label
-        [IO.File]::WriteAllBytes($OutputPath, $rom)
+        $map = Write-KaizoBridgeMap -Rom $Rom -Path $tempMap -Label $Label
+        if (-not ([IO.File]::Exists($OutputPath) -and (Get-KaizoSha256 ([IO.File]::ReadAllBytes($OutputPath))) -eq (Get-KaizoSha256 $Rom))) {
+            [IO.File]::WriteAllBytes($OutputPath, $Rom)
+        }
         Move-Item -LiteralPath $tempMap -Destination $MapPath -Force
         return $map
     } finally { Remove-Item -LiteralPath $tempMap -ErrorAction SilentlyContinue }
+}
+
+function New-KaizoRom {
+    param([string]$FireRedPath, [string]$MxpPath, [string]$OutputPath, [string]$MapPath)
+    $rom = Read-KaizoMxp -FireRedPath $FireRedPath -MxpPath $MxpPath
+    # Nome nello storico: la data nel nome della patch di StartAB (patch-startab-2026-12-15.mxp).
+    $label = if ([IO.Path]::GetFileName($MxpPath) -match '(\d{4})-(\d{2})-(\d{2})') { "startab-$($Matches[1])$($Matches[2])$($Matches[3])" } else { '' }
+    return Write-KaizoRom -Rom $rom -OutputPath $OutputPath -MapPath $MapPath -Label $label
+}
+
+# Settimane: in $WeeksDir una ROM di Poly per settimana, senza le nostre modifiche, chiamata con la data (2026-12-15.gba).
+# Si aggiunge da una patch .mxp (con la Rossofuoco) o da una ROM già patchata, che deve essere quella di Poly e basta.
+# La data è quella nel nome del file, altrimenti la data del file. Restituisce la data.
+function Add-KaizoWeek {
+    param([Parameter(Mandatory)][string]$SourcePath, [string]$FireRedPath, [Parameter(Mandatory)][string]$WeeksDir)
+    if ([IO.Path]::GetExtension($SourcePath) -eq '.mxp') { $rom = Read-KaizoMxp -FireRedPath $FireRedPath -MxpPath $SourcePath }
+    else {
+        $rom = [IO.File]::ReadAllBytes($SourcePath)
+        if ($rom.Length -le 16MB -or $rom.Length -gt 32MB -or [Text.Encoding]::ASCII.GetString($rom, 0xAC, 4) -ne 'BPRE') { throw 'Il file scelto non è una ROM della Kaizo di Poly.' }
+    }
+    # Prova completa su una copia: una ROM con già le nostre modifiche (o quelle di ChatGPT) non ha più i saggi e si ferma qui.
+    $probe = "$WeeksDir\.prova-$PID"
+    New-Item -ItemType Directory -Force -Path $WeeksDir | Out-Null
+    try { $null = Write-KaizoRom -Rom ([byte[]]$rom.Clone()) -OutputPath "$probe.gba" -MapPath "$probe.lua" -Label 'prova' }
+    catch { throw "Questa ROM non si può usare come settimana: $($_.Exception.Message)" }
+    finally { Remove-Item -LiteralPath "$probe.gba", "$probe.lua" -ErrorAction SilentlyContinue }
+    $week = if ([IO.Path]::GetFileName($SourcePath) -match '(\d{4})-(\d{2})-(\d{2})') { "$($Matches[1])-$($Matches[2])-$($Matches[3])" }
+        else { (Get-Item -LiteralPath $SourcePath).LastWriteTime.ToString('yyyy-MM-dd') }
+    $path = Join-Path $WeeksDir "$week.gba"
+    if ([IO.File]::Exists($path)) {
+        if ((Get-KaizoSha256 ([IO.File]::ReadAllBytes($path))) -ne (Get-KaizoSha256 $rom)) { throw "C'è già una settimana del $week diversa da questa." }
+        return $week
+    }
+    [IO.File]::WriteAllBytes("$path.tmp", $rom)
+    Move-Item -LiteralPath "$path.tmp" -Destination $path
+    return $week
+}
+
+function Get-KaizoWeeks {
+    param([Parameter(Mandatory)][string]$WeeksDir)
+    if (-not (Test-Path -LiteralPath $WeeksDir)) { return @() }
+    return @(Get-ChildItem -LiteralPath $WeeksDir -Filter '*.gba' | Where-Object { $_.BaseName -match '^\d{4}-\d{2}-\d{2}$' } | ForEach-Object { $_.BaseName } | Sort-Object -Descending)
+}
+
+# La ROM da giocare di una settimana, rifatta dalla ROM di Poly a ogni avvio: così ha sempre le nostre modifiche più recenti.
+# Ognuna ha il suo nome, quindi il suo salvataggio e i suoi stati di mGBA. La prima volta, se la vecchia ROM unica
+# (KaizoOfflineITA.gba) è proprio questa settimana, copiamo accanto il suo salvataggio e i suoi stati.
+function New-KaizoWeekRom {
+    param([Parameter(Mandatory)][string]$WeeksDir, [Parameter(Mandatory)][string]$Week, [Parameter(Mandatory)][string]$OutputPath,
+        [Parameter(Mandatory)][string]$MapPath, [string]$LegacyRomPath)
+    $source = Join-Path $WeeksDir "$Week.gba"
+    if (-not [IO.File]::Exists($source)) { throw "Manca la settimana del $Week." }
+    $rom = [IO.File]::ReadAllBytes($source)
+    $firstTime = -not [IO.File]::Exists($OutputPath)
+    $map = Write-KaizoRom -Rom $rom -OutputPath $OutputPath -MapPath $MapPath -Label "startab-$($Week -replace '-', '')"
+    if ($firstTime -and $LegacyRomPath -and [IO.File]::Exists($LegacyRomPath) -and
+        (Get-KaizoSha256 ([IO.File]::ReadAllBytes($LegacyRomPath))) -eq (Get-KaizoSha256 $rom)) {
+        foreach ($ext in @('sav') + @(1..9 | ForEach-Object { "ss$_" })) {
+            $from = [IO.Path]::ChangeExtension($LegacyRomPath, $ext); $to = [IO.Path]::ChangeExtension($OutputPath, $ext)
+            if ([IO.File]::Exists($from) -and -not [IO.File]::Exists($to)) { [IO.File]::Copy($from, $to) }
+        }
+    }
+    return $map
 }

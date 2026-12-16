@@ -24,6 +24,8 @@ Si aggancia alla finestra di mGBA e la segue.
 
 Sul sito al suo posto c'è la schermata del sito per ricominciare da capo.
 
+**Settimane passate.** Sul sito si gioca solo la patch della settimana. Offline il launcher tiene tutte le patch che aggiungi e scegli quale giocare, ognuna col suo salvataggio.
+
 **Diario e storico delle run.** Il diario registra tutto quello che succede nella run:
 
 - le lotte e i Pokémon sconfitti, con luogo, livello, PS e PP;
@@ -42,7 +44,7 @@ Lo storico conta le run fatte. Tutto resta sul PC.
 
 **Emulatore e salvataggi.** Si gioca con mGBA sul PC invece che nel browser. Il salvataggio è il file `.sav` accanto alla ROM, più gli stati di mGBA.
 
-**Patch nuove.** Ogni settimana scarichi la `.mxp` nuova e ricrei la ROM dal launcher. Il launcher rifà da solo le modifiche qui sopra e ritrova gli indirizzi che servono al tracker. Se non li trova, lo dice invece di creare una ROM sbagliata.
+**Patch nuove.** Ogni settimana scarichi la `.mxp` nuova e la aggiungi dal launcher come settimana. Il launcher rifà da solo le modifiche qui sopra e ritrova gli indirizzi che servono al tracker. Se non li trova, lo dice invece di creare una ROM sbagliata.
 
 **Uova.** Sul sito le uova si vincono a fine tentativo e le gestisce il sito. Offline le gestisce il bridge, tutto sul PC:
 
