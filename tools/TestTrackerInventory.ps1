@@ -1,6 +1,7 @@
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 . (Join-Path $PSScriptRoot '..\TrackerInventory.ps1')
+. (Join-Path $PSScriptRoot '..\TrackerLanguage.ps1'); $global:TrackerLanguage = 'it'   # la prova controlla i testi in italiano
 $path = Join-Path $PSScriptRoot ('inventory-test-' + [guid]::NewGuid().ToString('N') + '.json')
 try {
     $panel = New-TrackerManualInventoryPanel -DataPath $path

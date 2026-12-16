@@ -2,6 +2,7 @@
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
 $root = Split-Path -Parent $PSScriptRoot
 . (Join-Path $root 'TrackerExtras.ps1')
+. (Join-Path $PSScriptRoot '..\TrackerLanguage.ps1'); $global:TrackerLanguage = 'it'   # la prova controlla i testi in italiano
 . (Join-Path $root 'TrackerCollections.ps1')
 $path = Join-Path $PSScriptRoot ('collections-test-' + [guid]::NewGuid().ToString('N') + '.json')
 try {

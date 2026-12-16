@@ -12,6 +12,15 @@ Cosa c'è in più, cosa cambia e cosa manca rispetto al gioco sul sito di Poly: 
 4. In `Team dal .sav` il salvataggio della settimana scelta è già impostato: premi `Leggi team`.
 5. Crea una run e usa il tracker per badge, traguardi, tentativi, KO, PB e note.
 
+## Lingua
+
+Launcher e tracker sono in italiano o in inglese: scegli `Italiano` o `English` in alto a destra, in uno dei due, e la finestra si riapre nella lingua scelta. La scelta vale per tutti e due e per il bridge in mGBA (avvisi e borsa uova), anche con la run già avviata, ed è salvata in `%LOCALAPPDATA%\KaizoIronmonRunDesk\language.txt`. La prima volta è italiano.
+
+- In italiano mosse, abilità, strumenti, tipi e nature hanno i nomi e le descrizioni ufficiali italiani, presi da [PokeAPI](https://github.com/PokeAPI/pokeapi) e raccolti in `TrackerItalianData.ps1`. Per rifarlo: `python tools/GenerateItalianData.py <cartella data/v2/csv di PokeAPI> TrackerItalianData.ps1`.
+- Restano come nella ROM: i nomi dei Pokémon e dei luoghi, le mosse G-Max, gli strumenti aggiunti da Poly e le poche descrizioni che non hanno una versione italiana.
+- Il `View log` di `FINE RUN` riscrive ogni riga nella lingua scelta; le righe registrate prima di questa versione restano in italiano.
+- I messaggi nella finestra `Scripting` di mGBA restano in italiano.
+
 ## Creare la ROM della Kaizo di Poly
 
 Il launcher non contiene ROM. Contiene le patch `.mxp` di StartAB, una per settimana, nella cartella `settimane`: la ROM viene creata sul tuo PC dalla tua Rossofuoco.
@@ -54,7 +63,7 @@ Per le hack che non consentono salvataggi, il pacchetto include un overlay da st
 2. Per **mGBA 0.10.x** scegli `Tools` → `Scripting...` → `File` → `Load script...`, quindi carica **`mGBA-KaizoBridge.lua`**.
 3. L'overlay mostrerà il primo Pokémon valido della squadra live, con PS, livello, natura, statistiche, PP delle mosse e, durante una battaglia, il primo Pokémon avversario rilevato.
 
-Sopra i due Pokémon, `Opponent's Pokémon` mostra una Poké Ball per ogni Pokémon dell'allenatore avversario (grigia quando è esausto), oppure `Wild Pokémon` con un Pokémon selvatico.
+Sopra i due Pokémon, `Pokémon dell'avversario` mostra una Poké Ball per ogni Pokémon dell'allenatore avversario (grigia quando è esausto), oppure `Pokémon selvatico` con un Pokémon selvatico.
 
 Quando il tuo Pokémon è esausto il gioco non viene più resettato da solo: l'avversario parla e, appena lo schermo inizia a diventare nero, prima del messaggio dei soldi persi (dove offline la patch va in crash), il gioco resta fermo e si apre il pannello `FINE RUN` (in basso, accanto a `STORICO`). Mostra le run totali e offre `Ricomincia da capo`, `Riprova la lotta` (torna all'inizio della lotta persa, se lo script era già caricato quando è cominciata), `Salva questo tentativo` (statistiche e log in `tentativi-salvati`) e `View log`, con tutto quello che è successo nella run: lotte, Pokémon sconfitti con luogo, livello, PS e PP, mosse usate e subite, mosse imparate, livelli, evoluzioni, catture e oggetti trovati.
 
@@ -62,7 +71,7 @@ Dopo ogni lotta vinta c'è il 10% di trovare un uovo normale (uno dei 18 tipi), 
 
 Con `Aggancia a mGBA` attivo (in alto a destra), il tracker si attacca a destra della finestra di mGBA, oppure a sinistra se a destra non c'è spazio: la segue quando la sposti, si riduce a icona e torna insieme a lei, e le due finestre vengono portate in primo piano insieme. Togli la spunta per spostarlo liberamente.
 
-Il bridge scrive solo in `%LOCALAPPDATA%\KaizoIronmonRunDesk` (`vbam-live.txt`, lo storico delle run, il log `run-log.jsonl` e la borsa `egg-bag.txt`) e non modifica la ROM, l'emulatore o i salvataggi. Per schiudere un uovo scrive nella RAM del gioco la stessa risposta che darebbe il sito. Le hack che spostano le strutture RAM rispetto a Rossofuoco BPRE potrebbero richiedere indirizzi personalizzati nel file Lua. I nomi delle mosse e gli oggetti sono mostrati come identificativi numerici per evitare di attribuire dati errati a una hack che ha modificato il Pokédex o le mosse.
+Il bridge scrive solo in `%LOCALAPPDATA%\KaizoIronmonRunDesk` (`vbam-live.txt`, lo storico delle run, il log `run-log.jsonl` e la borsa `egg-bag.txt`) e non modifica la ROM, l'emulatore o i salvataggi. Per schiudere un uovo scrive nella RAM del gioco la stessa risposta che darebbe il sito. Le hack che spostano le strutture RAM rispetto a Rossofuoco BPRE potrebbero richiedere indirizzi personalizzati nel file Lua. Gli strumenti tenuti dai Pokémon sono mostrati come numero, per non attribuire un nome sbagliato a una hack che ha cambiato gli strumenti.
 
 La configurazione e l'archivio sono salvati solo in `%LOCALAPPDATA%\KaizoIronmonRunDesk`.
 

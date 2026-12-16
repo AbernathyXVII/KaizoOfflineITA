@@ -9,11 +9,11 @@ Il gioco è quello della patch: mappe, Pokémon, allenatori e regole li decide P
 **Tracker accanto a mGBA, per tutti.** Sul sito c'è un tracker riservato agli abbonati Twitch: i due non sono stati confrontati funzione per funzione. Il nostro mostra:
 
 - il primo Pokémon della squadra, letto dal gioco in diretta: PS, livello, natura (anche quella cambiata dall'NPC delle nature), abilità, statistiche e mosse con PP, descrizioni ed efficacia;
-- in lotta, il Pokémon avversario e sopra una Poké Ball per ogni Pokémon dell'allenatore (grigia quando è esausto), oppure `Wild Pokémon`;
+- in lotta, il Pokémon avversario e sopra una Poké Ball per ogni Pokémon dell'allenatore (grigia quando è esausto), oppure `Pokémon selvatico`;
 - il pronostico dello starter del rivale, il meteo e gli stati alterati;
-- le schede `GUIDA`, `POKÉDEX`, `UOVA`, `EVOLUZIONI`, `MEGA`, `PUNTI`, `BORSA UOVA`, `COVERAGE`, `CURE`, `STORICO` e `FINE RUN`.
+- le schede `GUIDA`, `POKÉDEX`, `UOVA`, `EVOLUZIONI`, `MEGA`, `PUNTI`, `BORSA UOVA`, `COPERTURA`, `CURE`, `STORICO` e `FINE RUN`.
 
-Si aggancia alla finestra di mGBA e la segue.
+Si aggancia alla finestra di mGBA e la segue. È in italiano o in inglese, a scelta: in italiano mosse, abilità, strumenti, tipi e nature hanno i nomi e le descrizioni ufficiali.
 
 **Pannello `FINE RUN`.** Quando il tuo Pokémon è esausto il gioco si ferma e puoi scegliere:
 

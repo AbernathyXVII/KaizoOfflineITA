@@ -2,6 +2,7 @@
 # Riceve dati dal bridge Lua di VisualBoyAdvance-M; non legge né modifica ROM o salvataggi.
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
+. (Join-Path $PSScriptRoot 'TrackerLanguage.ps1')
 
 $appRoot = Join-Path $env:LOCALAPPDATA 'KaizoIronmonRunDesk'
 $livePath = Join-Path $appRoot 'vbam-live.txt'
@@ -204,18 +205,32 @@ $moveCategoryColors = @{ 'Physical' = '#FF9D69'; 'Special' = '#81B9EF'; 'Status'
 </Window>
 '@
 
-$staticXamlTranslations = @{
-    'IN ATTESA' = 'WAITING'
-    "Avvia l'overlay, poi carica mGBA-KaizoBridge.lua dalla finestra Scripting di mGBA." = "Start the overlay, then load mGBA-KaizoBridge.lua from mGBA's Scripting window."
-    'TUO' = 'YOU'; 'NESSUN SEGNALE' = 'NO SIGNAL'; 'NATURA' = 'NATURE'; 'OGGETTO' = 'ITEM'
-    'Natura: —' = 'Nature: —'; 'Oggetto —' = 'Item —'
-    'NEMICO' = 'OPPONENT'; 'NESSUN AVVERSARIO' = 'NO OPPONENT'
-    'TIPO' = 'TYPE'; 'MOSSE' = 'MOVES'; 'CLASSE' = 'CLASS'; 'POT./PREC.' = 'PWR./ACC.'
-    'Nessun dato ricevuto.' = 'No data received.'
-}
-foreach ($node in @($xaml.SelectNodes('//*[@Text]'))) {
-    $text = [string]$node.GetAttribute('Text')
-    if ($staticXamlTranslations.ContainsKey($text)) { $node.SetAttribute('Text', $staticXamlTranslations[$text]) }
+# Testi fissi della finestra: testo nello XAML -> @(italiano, inglese).
+Convert-TrackerXaml $xaml @{
+    'STREAM OVERLAY · RAM BRIDGE' = @('OVERLAY PER LO STREAM · BRIDGE RAM', 'STREAM OVERLAY · RAM BRIDGE')
+    'Aggancia a mGBA' = @('Aggancia a mGBA', 'Dock to mGBA')
+    'Il tracker segue la finestra di mGBA e si riduce a icona con lei' = @('Il tracker segue la finestra di mGBA e si riduce a icona con lei', 'The tracker follows the mGBA window and minimizes with it')
+    'New run' = @('Nuova run', 'New run')
+    "Avvia l'overlay, poi carica mGBA-KaizoBridge.lua dalla finestra Scripting di mGBA." = @("Avvia l'overlay, poi carica mGBA-KaizoBridge.lua dalla finestra Scripting di mGBA.", "Start the overlay, then load mGBA-KaizoBridge.lua from mGBA's Scripting window.")
+    "Opponent's Pokémon" = @("Pokémon dell'avversario", "Opponent's Pokémon")
+    'Wild Pokémon' = @('Pokémon selvatico', 'Wild Pokémon')
+    'STATUS' = @('STATO', 'STATUS'); 'WEATHER' = @('METEO', 'WEATHER')
+    'TUO' = @('TUO', 'YOU'); 'NEMICO' = @('NEMICO', 'OPPONENT')
+    'NESSUN SEGNALE' = @('NESSUN SEGNALE', 'NO SIGNAL'); 'NESSUN AVVERSARIO' = @('NESSUN AVVERSARIO', 'NO OPPONENT')
+    'NATURA' = @('NATURA', 'NATURE'); 'Natura: —' = @('Natura: —', 'Nature: —')
+    'OGGETTO' = @('OGGETTO', 'ITEM'); 'Oggetto —' = @('Oggetto —', 'Item —')
+    'ABILITY' = @('ABILITÀ', 'ABILITY'); 'Ability —' = @('Abilità —', 'Ability —')
+    'HP — / —' = @('PS — / —', 'HP — / —')
+    'STAT LIVE' = @('STATISTICHE', 'STAT LIVE')
+    'ATK' = @('ATT', 'ATK'); 'DEF' = @('DIF', 'DEF'); 'SPA' = @('ATT SP', 'SPA'); 'SPD' = @('DIF SP', 'SPD'); 'SPE' = @('VEL', 'SPE')
+    'TIPO' = @('TIPO', 'TYPE'); 'MOSSE' = @('MOSSE', 'MOVES'); 'CLASSE' = @('CLASSE', 'CLASS'); 'POT./PREC.' = @('POT./PREC.', 'PWR./ACC.')
+    'MOVE DESCRIPTION' = @('DESCRIZIONE DELLA MOSSA', 'MOVE DESCRIPTION')
+    'Select a move' = @('Scegli una mossa', 'Select a move')
+    'Click a move to see its effect.' = @("Fai clic su una mossa per vederne l'effetto.", 'Click a move to see its effect.')
+    'LEVEL-UP SCHEDULE' = @('LIVELLI DELLE NUOVE MOSSE', 'LEVEL-UP SCHEDULE')
+    'WAITING FOR DATA' = @('IN ATTESA DI DATI', 'WAITING FOR DATA')
+    'Moves are randomized when learned.' = @('Le mosse imparate sono casuali.', 'Moves are randomized when learned.')
+    'Nessun dato ricevuto.' = @('Nessun dato ricevuto.', 'No data received.')
 }
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [Windows.Markup.XamlReader]::Load($reader)
@@ -224,6 +239,10 @@ $controls = @{}
 @('PlayerStatusBadge','PlayerStatusIcon','PlayerStatusName','EnemyStatusBadge','EnemyStatusIcon','EnemyStatusName','WeatherIcon','WeatherName') | ForEach-Object { $controls[$_] = $window.FindName($_) }
 @('MoveDescriptionName','MoveDescriptionText','MoveDescriptionScroll','MainContent','ExtrasNavigation') | ForEach-Object { $controls[$_] = $window.FindName($_) }
 $controls.StarterPreview = $window.FindName('StarterPreview')
+# Scelta della lingua accanto ad «Aggancia a mGBA»: cambiandola il tracker si riapre nella lingua nuova.
+$languageBox = New-TrackerLanguageBox -ScriptPath $PSCommandPath -Window $window
+$languageBox.Margin = '0,0,12,0'
+$window.FindName('DockToMgba').Parent.Children.Insert(0, $languageBox)
 
 function Parse-Mon {
     param([string]$Value)
@@ -238,17 +257,18 @@ function Parse-Mon {
 
 function Get-AbilityName {
     param([int]$Ability = -1)
-    if ($Ability -ge 1 -and $Ability -lt $abilityNames.Count -and -not [string]::IsNullOrWhiteSpace($abilityNames[$Ability])) { return $abilityNames[$Ability] }
-    if ($Ability -gt 0) { return "Ability #$Ability" }
+    if ($Ability -ge 1 -and $Ability -lt $abilityNames.Count -and -not [string]::IsNullOrWhiteSpace($abilityNames[$Ability])) { return Get-TrackerAbilityName $abilityNames[$Ability] }
+    if ($Ability -gt 0) { return (L 'Abilità' 'Ability') + " #$Ability" }
     return '—'
 }
 
 function Get-AbilityDescription {
     param([int]$Ability = -1)
     if ($Ability -ge 0 -and $Ability -lt $abilityDescriptions.Count -and -not [string]::IsNullOrWhiteSpace($abilityDescriptions[$Ability])) {
-        return [string]$abilityDescriptions[$Ability]
+        $name = if ($Ability -lt $abilityNames.Count) { [string]$abilityNames[$Ability] } else { '' }
+        return Get-TrackerAbilityDescription $name ([string]$abilityDescriptions[$Ability])
     }
-    if ($Ability -gt 0) { return 'No in-game description is available for this ability.' }
+    if ($Ability -gt 0) { return L 'Il gioco non ha una descrizione per questa abilità.' 'No in-game description is available for this ability.' }
     return ''
 }
 
@@ -274,10 +294,10 @@ function Set-LevelUpSchedule {
     $schedule = $controls.LevelUpSchedule
     $schedule.Inlines.Clear()
     if ($Levels.Count -eq 0) {
-        $run = [System.Windows.Documents.Run]::new($(if ($NoBridgeData) { 'LOAD R63 BRIDGE' } else { 'LEVEL-UP DATA UNAVAILABLE' }))
+        $run = [System.Windows.Documents.Run]::new($(if ($NoBridgeData) { L 'CARICA IL BRIDGE R63' 'LOAD R63 BRIDGE' } else { L 'LIVELLI NON DISPONIBILI' 'LEVEL-UP DATA UNAVAILABLE' }))
         $run.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#B9C6DE')
         $schedule.Inlines.Add($run) | Out-Null
-        $controls.LevelUpScheduleHint.Text = if ($NoBridgeData) { 'The bridge needs to publish the ROM level-up table.' } else { 'No level-up data is available to display.' }
+        $controls.LevelUpScheduleHint.Text = if ($NoBridgeData) { L 'Il bridge deve pubblicare la tabella dei livelli della ROM.' 'The bridge needs to publish the ROM level-up table.' } else { L 'Non ci sono livelli da mostrare.' 'No level-up data is available to display.' }
         return
     }
     for ($index = 0; $index -lt $Levels.Count; $index++) {
@@ -291,7 +311,7 @@ function Set-LevelUpSchedule {
         $run.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString($color)
         $schedule.Inlines.Add($run) | Out-Null
     }
-    $controls.LevelUpScheduleHint.Text = 'Moves are randomized when learned. Past levels are muted; future levels are green.'
+    $controls.LevelUpScheduleHint.Text = L 'Le mosse imparate sono casuali. I livelli passati sono spenti, quelli futuri in verde.' 'Moves are randomized when learned. Past levels are muted; future levels are green.'
 }
 
 function Set-NatureStatColors {
@@ -362,23 +382,23 @@ function Set-WeatherIndicator {
     param([string]$Value, [bool]$Available, [bool]$Pending = $false)
     $icon = $controls.WeatherIcon
     $name = $controls.WeatherName
-    $icon.Text = '—'; $icon.Foreground = '#60708C'; $name.Text = if ($Available) { 'None' } else { '—' }; $name.ToolTip = $null
+    $icon.Text = '—'; $icon.Foreground = '#60708C'; $name.Text = if ($Available) { L 'Nessuno' 'None' } else { '—' }; $name.ToolTip = $null
     $weatherValue = ($Value + '').ToLowerInvariant()
     if ($weatherValue.EndsWith(':pending')) {
         $Pending = $true
         $weatherValue = $weatherValue.Substring(0, $weatherValue.Length - 8)
     }
     switch ($weatherValue) {
-        'rain'      { $icon.Text = '☂'; $icon.Foreground = '#81B9EF'; $name.Text = 'Rain' }
-        'sun'       { $icon.Text = '☀'; $icon.Foreground = '#FFCF4A'; $name.Text = 'Sunny' }
-        'hail'      { $icon.Text = '❄'; $icon.Foreground = '#A8E6FF'; $name.Text = 'Hail' }
-        'sandstorm' { $icon.Text = '≋'; $icon.Foreground = '#D2A568'; $name.Text = 'Sandstorm' }
-        'snow'      { $icon.Text = '❄'; $icon.Foreground = '#A8E6FF'; $name.Text = 'Snow' }
-        'strongwinds' { $icon.Text = '≋'; $icon.Foreground = '#81B9EF'; $name.Text = 'Strong Winds' }
+        'rain'      { $icon.Text = '☂'; $icon.Foreground = '#81B9EF'; $name.Text = L 'Pioggia' 'Rain' }
+        'sun'       { $icon.Text = '☀'; $icon.Foreground = '#FFCF4A'; $name.Text = L 'Sole' 'Sunny' }
+        'hail'      { $icon.Text = '❄'; $icon.Foreground = '#A8E6FF'; $name.Text = L 'Grandine' 'Hail' }
+        'sandstorm' { $icon.Text = '≋'; $icon.Foreground = '#D2A568'; $name.Text = L 'Tempesta di sabbia' 'Sandstorm' }
+        'snow'      { $icon.Text = '❄'; $icon.Foreground = '#A8E6FF'; $name.Text = L 'Neve' 'Snow' }
+        'strongwinds' { $icon.Text = '≋'; $icon.Foreground = '#81B9EF'; $name.Text = L 'Venti forti' 'Strong Winds' }
     }
     if ($Pending -and $icon.Text -ne '—') {
         $name.Text += '…'
-        $name.ToolTip = 'Map weather; waiting for battle weather.'
+        $name.ToolTip = L 'Meteo della mappa, in attesa di quello della lotta.' 'Map weather; waiting for battle weather.'
     }
 }
 
@@ -389,20 +409,20 @@ function Set-StatusIndicator {
     $badge = $controls[($prefix + 'StatusBadge')]
     $name = $controls[($prefix + 'StatusName')]
     $icon.Text = '—'; $icon.FontSize = 10; $badge.Width = 29; $badge.Background = '#263547'; $badge.ToolTip = $null
-    $name.Text = if ($Available) { 'None' } else { '—' }
+    $name.Text = if ($Available) { L 'Nessuno' 'None' } else { '—' }
     if (-not $Available -or [string]::IsNullOrWhiteSpace($Value)) { return }
     $labels = [System.Collections.Generic.List[string]]::new()
     $codes = [System.Collections.Generic.List[string]]::new()
     foreach ($status in ($Value.ToLowerInvariant() -split ':')) {
         switch ($status) {
-            'poison'    { $labels.Add('Poison');    $codes.Add('PSN'); $badge.Background = '#9141CB' }
-            'toxic'     { $labels.Add('Poison');    $codes.Add('PSN'); $badge.Background = '#9141CB' }
-            'paralysis' { $labels.Add('Paralysis'); $codes.Add('PAR'); $badge.Background = '#B88C00' }
-            'frozen'    { $labels.Add('Frozen');    $codes.Add('FRZ'); $badge.Background = '#278BA8' }
-            'sleeping'  { $labels.Add('Sleeping');  $codes.Add('SLP'); $badge.Background = '#62758E' }
-            'sleep'     { $labels.Add('Sleeping');  $codes.Add('SLP'); $badge.Background = '#62758E' }
-            'burn'      { $labels.Add('Burn');      $codes.Add('BRN'); $badge.Background = '#C45C29' }
-            'confusion' { $labels.Add('Confusion'); $codes.Add('CNF'); if ($codes.Count -eq 1) { $badge.Background = '#8C71BD' } }
+            'poison'    { $labels.Add((L 'Avvelenato' 'Poison')); $codes.Add((L 'AVV' 'PSN')); $badge.Background = '#9141CB' }
+            'toxic'     { $labels.Add((L 'Avvelenato' 'Poison')); $codes.Add((L 'AVV' 'PSN')); $badge.Background = '#9141CB' }
+            'paralysis' { $labels.Add((L 'Paralizzato' 'Paralysis')); $codes.Add('PAR'); $badge.Background = '#B88C00' }
+            'frozen'    { $labels.Add((L 'Congelato' 'Frozen')); $codes.Add((L 'GEL' 'FRZ')); $badge.Background = '#278BA8' }
+            'sleeping'  { $labels.Add((L 'Addormentato' 'Sleeping')); $codes.Add((L 'SON' 'SLP')); $badge.Background = '#62758E' }
+            'sleep'     { $labels.Add((L 'Addormentato' 'Sleeping')); $codes.Add((L 'SON' 'SLP')); $badge.Background = '#62758E' }
+            'burn'      { $labels.Add((L 'Scottato' 'Burn')); $codes.Add((L 'SCO' 'BRN')); $badge.Background = '#C45C29' }
+            'confusion' { $labels.Add((L 'Confuso' 'Confusion')); $codes.Add((L 'CON' 'CNF')); if ($codes.Count -eq 1) { $badge.Background = '#8C71BD' } }
         }
     }
     if ($labels.Count -gt 0) {
@@ -464,7 +484,7 @@ function Set-PokemonTypes {
         $typeName = $types[$index]
         $typeColor = $moveTypeColors[$typeName]
         if ([string]::IsNullOrWhiteSpace($typeColor)) { $typeColor = '#D4E5FF' }
-        $typeRun = [System.Windows.Documents.Run]::new($typeName.ToUpperInvariant())
+        $typeRun = [System.Windows.Documents.Run]::new((Get-TrackerTypeName $typeName).ToUpperInvariant())
         $typeRun.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString($typeColor)
         $control.Inlines.Add($typeRun) | Out-Null
     }
@@ -643,8 +663,8 @@ function Get-MoveEffectiveness {
 
 function Clear-MoveSelection {
     $script:selectedMove = $null
-    if ($null -ne $controls.MoveDescriptionName) { $controls.MoveDescriptionName.Text = 'Select a move' }
-    if ($null -ne $controls.MoveDescriptionText) { $controls.MoveDescriptionText.Text = 'Click a move to see its effect.' }
+    if ($null -ne $controls.MoveDescriptionName) { $controls.MoveDescriptionName.Text = L 'Scegli una mossa' 'Select a move' }
+    if ($null -ne $controls.MoveDescriptionText) { $controls.MoveDescriptionText.Text = L "Fai clic su una mossa per vederne l'effetto." 'Click a move to see its effect.' }
     foreach ($prefix in @('Move', 'EnemyMove')) {
         foreach ($index in 1..4) {
             $control = $controls[($prefix + $index)]
@@ -663,7 +683,8 @@ function Select-MoveDescription {
     if ($null -ne $control) { $control.FontWeight = [System.Windows.FontWeights]::Bold }
     if ($null -ne $controls.MoveDescriptionName) { $controls.MoveDescriptionName.Text = $Entry.Name }
     $description = if ($Entry.Id -lt $moveDescriptions.Count) { [string]$moveDescriptions[$Entry.Id] } else { '' }
-    if ([string]::IsNullOrWhiteSpace($description)) { $description = 'Description not available.' }
+    $description = Get-TrackerMoveDescription $Entry.RomName $description
+    if ([string]::IsNullOrWhiteSpace($description)) { $description = L 'Descrizione non disponibile.' 'Description not available.' }
     if ($null -ne $controls.MoveDescriptionText) { $controls.MoveDescriptionText.Text = $description }
 }
 
@@ -710,13 +731,14 @@ function Set-MoveRow {
     # restano leggibili per non mostrare valori sbagliati nel passaggio.
     $isR35Format = $parts.Count -ge 4
     $nameFromRom = if ($isR35Format) { $parts[3] } elseif ($parts.Count -gt 2) { $parts[2] } else { '' }
-    $nameControl.Text = if (-not [string]::IsNullOrWhiteSpace($nameFromRom)) { $nameFromRom } elseif ($moveName) { $moveName } else { "Move #$($parts[0])" }
+    $romName = if (-not [string]::IsNullOrWhiteSpace($nameFromRom)) { $nameFromRom } elseif ($moveName) { $moveName } else { '' }
+    $nameControl.Text = if ($romName) { Get-TrackerMoveName $romName } else { (L 'Mossa' 'Move') + " #$($parts[0])" }
     $moveId = 0
     if ([int]::TryParse($parts[0], [ref]$moveId) -and $moveId -gt 0) {
-        $entry = [pscustomobject]@{ Id = $moveId; Name = $nameControl.Text; Prefix = $Prefix; Index = $Index; OwnerName = $OwnerName }
+        $entry = [pscustomobject]@{ Id = $moveId; Name = $nameControl.Text; RomName = $romName; Prefix = $Prefix; Index = $Index; OwnerName = $OwnerName }
         $nameControl.Tag = $entry
         $nameControl.Cursor = [System.Windows.Input.Cursors]::Hand
-        $nameControl.ToolTip = 'Click to view this move description.'
+        $nameControl.ToolTip = L 'Fai clic per la descrizione della mossa.' 'Click to view this move description.'
     } else {
         $entry = $null; $nameControl.Tag = $null; $nameControl.Cursor = $null; $nameControl.ToolTip = $null
     }
@@ -732,7 +754,8 @@ function Set-MoveRow {
     $ppControl.Text = if ([string]::IsNullOrWhiteSpace($currentPp)) { '—' } elseif ([string]::IsNullOrWhiteSpace($maximumPp)) { $currentPp } else { "$currentPp / $maximumPp" }
 
     # La ROM usa il nome moderno VISE GRIP, i dati di PokeAPI la vecchia chiave VICEGRIP.
-    $typeKey = (($nameControl.Text -replace '[^A-Za-z0-9]', '').ToUpperInvariant()) -replace '^VISEGRIP$', 'VICEGRIP'
+    # Dal nome della ROM (inglese), non da quello a schermo che può essere tradotto.
+    $typeKey = (($romName -replace '[^A-Za-z0-9]', '').ToUpperInvariant()) -replace '^VISEGRIP$', 'VICEGRIP'
     $combatParts = [string]$moveCombatByKey[$typeKey] -split '\|', 2
     $power = if ($combatParts.Count -gt 0) { $combatParts[0] } else { '' }
     $accuracy = if ($combatParts.Count -gt 1) { $combatParts[1] } else { '' }
@@ -750,11 +773,11 @@ function Set-MoveRow {
     if ([string]::IsNullOrWhiteSpace($typeColor)) { $typeColor = '#F7F8FF' }
     $typeBrush = [System.Windows.Media.BrushConverter]::new().ConvertFromString($typeColor)
     $nameControl.Foreground = $typeBrush
-    $typeControl.Text = if ([string]::IsNullOrWhiteSpace($typeName)) { '—' } else { $typeName.ToUpperInvariant() }
+    $typeControl.Text = if ([string]::IsNullOrWhiteSpace($typeName)) { '—' } else { (Get-TrackerTypeName $typeName).ToUpperInvariant() }
     $typeControl.Foreground = $typeBrush
     $category = [string]$moveCategoryNames[[string]$moveCategoryByKey[$typeKey]]
     if ($null -ne $effectControl) { $effectControl.Text = Get-MoveEffectiveness -MoveType $typeName -DefenderTypes $DefenderTypes -MoveKey $typeKey -Category $category -UserItem $UserItem -UserTypes $UserTypes }
-    $classControl.Text = if ([string]::IsNullOrWhiteSpace($category)) { '—' } else { $category.ToUpperInvariant() }
+    $classControl.Text = if ([string]::IsNullOrWhiteSpace($category)) { '—' } else { (L ([string]$moveCategoryByKey[$typeKey]) $category).ToUpperInvariant() }
     $classColor = $moveCategoryColors[$category]
     if ([string]::IsNullOrWhiteSpace($classColor)) { $classColor = '#F7F8FF' }
     $classControl.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString($classColor)
@@ -766,16 +789,16 @@ function Clear-EnemyMon {
     $controls.EnemySprite.Source = $null
     $controls.EnemySprite.Tag = $null
     $controls.EnemySprite.Visibility = 'Collapsed'
-    $controls.EnemyName.Text = 'NO OPPONENT'
+    $controls.EnemyName.Text = L 'NESSUN AVVERSARIO' 'NO OPPONENT'
     $controls.EnemyTypes.Inlines.Clear()
     $controls.EnemyTypes.Inlines.Add([System.Windows.Documents.Run]::new('—')) | Out-Null
     $controls.EnemyTypes.Foreground = '#FFE1D4'
     $controls.EnemyLevel.Text = 'LV. —'
-    $controls.EnemyHp.Text = 'HP — / —'
+    $controls.EnemyHp.Text = (L 'PS' 'HP') + ' — / —'
     $controls.EnemyHpBar.Value = 0
-    $controls.EnemyDetails.Text = 'Nature: —'
-    $controls.EnemyItem.Text = 'Item —'
-    $controls.EnemyAbility.Text = 'Ability —'
+    $controls.EnemyDetails.Text = (L 'Natura' 'Nature') + ': —'
+    $controls.EnemyItem.Text = (L 'Oggetto' 'Item') + ' —'
+    $controls.EnemyAbility.Text = (L 'Abilità' 'Ability') + ' —'
     $controls.EnemyAbilityDescription.Text = ''
     $controls.EnemyShiny.Text = ''
     $controls.EnemyStatAtk.Text = '—'; $controls.EnemyStatDef.Text = '—'; $controls.EnemyStatSpa.Text = '—'; $controls.EnemyStatSpd.Text = '—'; $controls.EnemyStatSpe.Text = '—'; $controls.EnemyStatBst.Text = '—'
@@ -790,16 +813,16 @@ function Clear-LiveMon {
     $controls.PlayerSprite.Source = $null
     $controls.PlayerSprite.Tag = $null
     $controls.PlayerSprite.Visibility = 'Collapsed'
-    $controls.PlayerName.Text = 'NO SIGNAL'
+    $controls.PlayerName.Text = L 'NESSUN SEGNALE' 'NO SIGNAL'
     $controls.PlayerTypes.Inlines.Clear()
     $controls.PlayerTypes.Inlines.Add([System.Windows.Documents.Run]::new('—')) | Out-Null
     $controls.PlayerTypes.Foreground = '#D4E5FF'
     $controls.PlayerLevel.Text = 'LV. —'
-    $controls.PlayerHp.Text = 'HP — / —'
+    $controls.PlayerHp.Text = (L 'PS' 'HP') + ' — / —'
     $controls.PlayerHpBar.Value = 0
-    $controls.PlayerDetails.Text = 'Nature: —'
-    $controls.PlayerItem.Text = 'Item —'
-    $controls.PlayerAbility.Text = 'Ability —'
+    $controls.PlayerDetails.Text = (L 'Natura' 'Nature') + ': —'
+    $controls.PlayerItem.Text = (L 'Oggetto' 'Item') + ' —'
+    $controls.PlayerAbility.Text = (L 'Abilità' 'Ability') + ' —'
     $controls.PlayerAbilityDescription.Text = ''
     $controls.PlayerShiny.Text = ''
     $controls.StatAtk.Text = '—'; $controls.StatDef.Text = '—'; $controls.StatSpa.Text = '—'; $controls.StatSpd.Text = '—'; $controls.StatSpe.Text = '—'; $controls.StatBst.Text = '—'
@@ -818,13 +841,15 @@ function Clear-LiveMon {
 
 function Set-StarterPreview([string]$Payload, [string]$RivalPayload = '') {
     if ($Payload -match '^([012]):([^:;,\r\n]{1,60})$') {
-        $position = @('LEFT', 'CENTER', 'RIGHT')[[int]$Matches[1]]
+        $sides = @((L 'SINISTRA' 'LEFT'), (L 'CENTRO' 'CENTER'), (L 'DESTRA' 'RIGHT'))
+        $rival = L 'RIVALE' 'RIVAL'
+        $position = $sides[[int]$Matches[1]]
         $name = $Matches[2]
-        $text = "STARTER PREVIEW: $position · $name"
+        $text = (L 'ANTEPRIMA STARTER' 'STARTER PREVIEW') + ": $position · $name"
         if ($RivalPayload -match '^([012?]):([^:;,\r\n]{1,60})$') {
             $rivalIndex = $Matches[1]; $rivalName = $Matches[2]
-            if ($rivalIndex -eq '?') { $text += "   |   RIVAL: $rivalName" }
-            else { $rivalPosition = @('LEFT', 'CENTER', 'RIGHT')[[int]$rivalIndex]; $text += "   |   RIVAL: $rivalPosition · $rivalName" }
+            if ($rivalIndex -eq '?') { $text += "   |   ${rival}: $rivalName" }
+            else { $rivalPosition = $sides[[int]$rivalIndex]; $text += "   |   ${rival}: $rivalPosition · $rivalName" }
         }
         $controls.StarterPreview.Text = $text
         $controls.StarterPreview.Visibility = 'Visible'
@@ -901,7 +926,7 @@ function Set-OpponentParty([string]$Value) {
             $ball.Stroke = '#F0F0F0'
             $ball.Margin = [System.Windows.Thickness]::new(0,0,4,0)
         }
-        $ball.ToolTip = if ($alive) { 'In forze' } else { 'Esausto' }
+        $ball.ToolTip = if ($alive) { L 'In forze' 'Healthy' } else { L 'Esausto' 'Fainted' }
         [void]$controls.OpponentBalls.Children.Add($ball)
     }
 }
@@ -914,10 +939,10 @@ function Update-Overlay {
         Set-StarterPreview ''
         $script:missingPlayerSinceUtc = $null
         Clear-LiveMon
-        $controls.LiveState.Text = 'WAITING'
+        $controls.LiveState.Text = L 'IN ATTESA' 'WAITING'
         $controls.LiveState.Foreground = '#FFCF4A'
-        $controls.BridgeHint.Text = 'Start mGBA and load the bridge script.'
-        $controls.LastUpdate.Text = 'No data received.'
+        $controls.BridgeHint.Text = L 'Avvia mGBA e carica lo script del bridge.' 'Start mGBA and load the bridge script.'
+        $controls.LastUpdate.Text = L 'Nessun dato ricevuto.' 'No data received.'
         return
     }
     try {
@@ -932,12 +957,12 @@ function Update-Overlay {
             # apparentemente mancanti. Dopo dieci secondi manteniamo l'ultimo
             # frame valido, chiaramente marcato come sospeso, e riprendiamo
             # automaticamente appena il bridge torna a scrivere.
-            $controls.LiveState.Text = 'BRIDGE PAUSED'
+            $controls.LiveState.Text = L 'BRIDGE IN PAUSA' 'BRIDGE PAUSED'
             $controls.LiveState.Foreground = '#FF9D69'
-            $controls.BridgeHint.Text = 'Waiting for a fresh mGBA frame; displaying the last valid data.'
+            $controls.BridgeHint.Text = L "In attesa di un frame nuovo di mGBA; restano gli ultimi dati validi." 'Waiting for a fresh mGBA frame; displaying the last valid data.'
             $controls.BridgeHint.Visibility = 'Visible'
             $controls.OpponentParty.Visibility = 'Collapsed'
-            $controls.LastUpdate.Text = 'Last valid frame is temporarily paused.'
+            $controls.LastUpdate.Text = L "L'ultimo frame valido è in pausa per ora." 'Last valid frame is temporarily paused.'
             return
         }
         $lines = Get-Content -LiteralPath $livePath -Encoding UTF8 -ErrorAction Stop
@@ -987,10 +1012,10 @@ function Update-Overlay {
         if ($data.status -eq 'reset') {
             $script:missingPlayerSinceUtc = $null
             Clear-LiveMon
-            $controls.LiveState.Text = 'RUN RESET'
+            $controls.LiveState.Text = L 'RUN AZZERATA' 'RUN RESET'
             $controls.LiveState.Foreground = '#7DEBDB'
-            $controls.BridgeHint.Text = 'Run reset: emulator restarted by the mGBA bridge.'
-            $controls.LastUpdate.Text = "New run · updated $(Get-Date -Format 'HH:mm:ss')"
+            $controls.BridgeHint.Text = L "Run azzerata: il bridge di mGBA ha riavviato l'emulatore." 'Run reset: emulator restarted by the mGBA bridge.'
+            $controls.LastUpdate.Text = (L 'Nuova run · aggiornato alle' 'New run · updated') + " $(Get-Date -Format 'HH:mm:ss')"
             return
         }
         if ($null -eq $player) {
@@ -1002,20 +1027,20 @@ function Update-Overlay {
             $inShortTransition = (($nowUtc - $script:missingPlayerSinceUtc).TotalMilliseconds -lt 1000)
             if (-not $inShortTransition) { Clear-LiveMon }
             if ($data.bridge -eq 'mGBA') {
-                $controls.LiveState.Text = if ($data.status -eq 'read_error') { 'RAM ERROR' } else { 'BRIDGE ACTIVE' }
+                $controls.LiveState.Text = if ($data.status -eq 'read_error') { L 'ERRORE RAM' 'RAM ERROR' } else { L 'BRIDGE ATTIVO' 'BRIDGE ACTIVE' }
                 $controls.LiveState.Foreground = if ($data.status -eq 'read_error') { '#FF9D69' } else { '#7DEBDB' }
-                $controls.BridgeHint.Text = if ($data.status -eq 'read_error') { "mGBA loaded the script, but the RAM read returned: $($data.error)" } elseif ($inShortTransition) { 'Battle transition: waiting for the next valid frame.' } else { "mGBA loaded the bridge. No valid Pokémon at the BPRE addresses. $($data.diagnostic)" }
-                $controls.LastUpdate.Text = "mGBA bridge active · frame $($data.frame) · updated $(Get-Date -Format 'HH:mm:ss')"
+                $controls.BridgeHint.Text = if ($data.status -eq 'read_error') { (L 'mGBA ha caricato lo script, ma la lettura della RAM ha dato:' 'mGBA loaded the script, but the RAM read returned:') + " $($data.error)" } elseif ($inShortTransition) { L 'Entrata in lotta: in attesa del prossimo frame valido.' 'Battle transition: waiting for the next valid frame.' } else { (L "mGBA ha caricato il bridge, ma agli indirizzi di BPRE non c'è un Pokémon valido." 'mGBA loaded the bridge. No valid Pokémon at the BPRE addresses.') + " $($data.diagnostic)" }
+                $controls.LastUpdate.Text = (L 'Bridge di mGBA attivo · frame' 'mGBA bridge active · frame') + " $($data.frame) · " + (L 'aggiornato alle' 'updated') + " $(Get-Date -Format 'HH:mm:ss')"
             }
             return
         }
         $script:missingPlayerSinceUtc = $null
         if ($player.Hp -le 0) {
             Clear-LiveMon
-            $controls.LiveState.Text = 'RUN OVER'
+            $controls.LiveState.Text = L 'RUN FINITA' 'RUN OVER'
             $controls.LiveState.Foreground = '#FF9D69'
-            $controls.BridgeHint.Text = 'Your Pokémon fainted: choose in FINE RUN what to do next.'
-            $controls.LastUpdate.Text = "Faint detected · updated $(Get-Date -Format 'HH:mm:ss')"
+            $controls.BridgeHint.Text = L 'Il tuo Pokémon è esausto: scegli in FINE RUN cosa fare.' 'Your Pokémon fainted: choose in RUN OVER what to do next.'
+            $controls.LastUpdate.Text = (L 'KO rilevato · aggiornato alle' 'Faint detected · updated') + " $(Get-Date -Format 'HH:mm:ss')"
             return
         }
         $ratio = if ($player.MaxHp -gt 0) { [Math]::Max(0, [Math]::Min(100, ($player.Hp / $player.MaxHp) * 100)) } else { 0 }
@@ -1023,12 +1048,12 @@ function Update-Overlay {
         Set-PokemonTypes -PokemonName $player.Name -ControlName 'PlayerTypes'
         Set-PokemonSprite -PokemonName $player.Name -Shiny ($player.Shiny -eq 1) -ControlName 'PlayerSprite'
         $controls.PlayerLevel.Text = "LV.$($player.Level)"
-        $controls.PlayerHp.Text = "HP $($player.Hp)/$($player.MaxHp)"
+        $controls.PlayerHp.Text = (L 'PS' 'HP') + " $($player.Hp)/$($player.MaxHp)"
         $controls.PlayerHpBar.Value = $ratio
-        $playerNature = if ($player.Nature -ge 0 -and $player.Nature -lt $natures.Count) { $natures[$player.Nature] } else { '—' }
-        $controls.PlayerDetails.Text = "Nature: $playerNature"
-        $controls.PlayerItem.Text = if ($player.Item -gt 0) { "Item #$($player.Item)" } else { 'Item —' }
-        $controls.PlayerAbility.Text = "Ability: $(Get-AbilityName $player.Ability)"
+        $playerNature = if ($player.Nature -ge 0 -and $player.Nature -lt $natures.Count) { Get-TrackerNatureName $player.Nature $natures[$player.Nature] } else { '—' }
+        $controls.PlayerDetails.Text = (L 'Natura' 'Nature') + ": $playerNature"
+        $controls.PlayerItem.Text = (L 'Oggetto' 'Item') + $(if ($player.Item -gt 0) { " #$($player.Item)" } else { ' —' })
+        $controls.PlayerAbility.Text = (L 'Abilità' 'Ability') + ": $(Get-AbilityName $player.Ability)"
         $controls.PlayerAbilityDescription.Text = Get-AbilityDescription $player.Ability
         $controls.PlayerShiny.Text = if ($player.Shiny -eq 1) { '✦ SHINY' } else { '' }
         $playerStages = Parse-StatStages -Value $data.playerstages
@@ -1059,12 +1084,12 @@ function Update-Overlay {
             # puo' piu' cancellare l'intero pannello avversario.
             $controls.EnemyName.Text = $enemy.Name.ToUpper()
             $controls.EnemyLevel.Text = "LV.$($enemy.Level)"
-            $controls.EnemyHp.Text = "HP $($enemy.Hp)/$($enemy.MaxHp)"
+            $controls.EnemyHp.Text = (L 'PS' 'HP') + " $($enemy.Hp)/$($enemy.MaxHp)"
             $controls.EnemyHpBar.Value = $enemyRatio
-            $enemyNature = if ($enemy.Nature -ge 0 -and $enemy.Nature -lt $natures.Count) { $natures[$enemy.Nature] } else { '—' }
-            $controls.EnemyDetails.Text = "Nature: $enemyNature"
-            $controls.EnemyItem.Text = if ($enemy.Item -gt 0) { "Item #$($enemy.Item)" } else { 'Item —' }
-            $controls.EnemyAbility.Text = "Ability: $(Get-AbilityName $enemy.Ability)"
+            $enemyNature = if ($enemy.Nature -ge 0 -and $enemy.Nature -lt $natures.Count) { Get-TrackerNatureName $enemy.Nature $natures[$enemy.Nature] } else { '—' }
+            $controls.EnemyDetails.Text = (L 'Natura' 'Nature') + ": $enemyNature"
+            $controls.EnemyItem.Text = (L 'Oggetto' 'Item') + $(if ($enemy.Item -gt 0) { " #$($enemy.Item)" } else { ' —' })
+            $controls.EnemyAbility.Text = (L 'Abilità' 'Ability') + ": $(Get-AbilityName $enemy.Ability)"
             $controls.EnemyAbilityDescription.Text = Get-AbilityDescription $enemy.Ability
             $controls.EnemyShiny.Text = if ($enemy.Shiny -eq 1) { '✦ SHINY' } else { '' }
             $enemyStages = Parse-StatStages -Value $data.enemystages
@@ -1109,16 +1134,16 @@ function Update-Overlay {
             # File troncato prima di enemyparty: restano le Poké Ball di prima.
             if ($data.ContainsKey('enemyparty')) { Set-OpponentParty ([string]$data.enemyparty) }
         } else {
-            $controls.BridgeHint.Text = 'VBA-M bridge active. Data updated locally from RAM.'
+            $controls.BridgeHint.Text = L 'Bridge di VBA-M attivo: dati letti in locale dalla RAM.' 'VBA-M bridge active. Data updated locally from RAM.'
         }
-        $controls.LastUpdate.Text = "Latest emulator frame: $($data.frame) · updated $(Get-Date -Format 'HH:mm:ss')"
+        $controls.LastUpdate.Text = (L "Ultimo frame dell'emulatore:" 'Latest emulator frame:') + " $($data.frame) · " + (L 'aggiornato alle' 'updated') + " $(Get-Date -Format 'HH:mm:ss')"
     } catch {
-        $controls.LiveState.Text = 'WAITING'
+        $controls.LiveState.Text = L 'IN ATTESA' 'WAITING'
         $controls.LiveState.Foreground = '#FFCF4A'
-        $controls.BridgeHint.Text = "Overlay rendering error: $($_.Exception.Message)"
+        $controls.BridgeHint.Text = (L "Errore nel disegnare l'overlay:" 'Overlay rendering error:') + " $($_.Exception.Message)"
         $controls.BridgeHint.Visibility = 'Visible'
         $controls.OpponentParty.Visibility = 'Collapsed'
-        $controls.LastUpdate.Text = "Rendering failed at $(Get-Date -Format 'HH:mm:ss'); keeping the last visible data."
+        $controls.LastUpdate.Text = (L 'Disegno non riuscito alle' 'Rendering failed at') + " $(Get-Date -Format 'HH:mm:ss')" + (L '; restano gli ultimi dati visibili.' '; keeping the last visible data.') 
     }
 }
 
@@ -1164,7 +1189,7 @@ Register-TrackerExtrasProvider -State $script:trackerExtras -Key 'eggBag' -Provi
 $historyPath = Join-Path $appRoot 'run-history.jsonl'
 Register-TrackerExtrasProvider -State $script:trackerExtras -Key 'history' -Provider ({
     param($State)
-    New-TrackerHistoryView -Path $historyPath -ShinyRateText '1 su 8192 per un controllo uniforme; tasso per incontro da verificare'
+    New-TrackerHistoryView -Path $historyPath -ShinyRateText (L '1 su 8192 per un controllo uniforme; tasso per incontro da verificare' '1 in 8192 per uniform check; per-encounter rate not verified') 
 }.GetNewClosure())
 $runEndState = @{ RunOver = $false; CanRetry = $false }
 $runLogPath = Join-Path $appRoot 'run-log.jsonl'
@@ -1194,13 +1219,13 @@ Register-MoveSelectionHandlers
 $controls.NewRun.Add_Click({
     try {
         "requested=$([DateTime]::UtcNow.ToString('o'))" | Set-Content -LiteralPath $resetRequestPath -Encoding ASCII
-        $controls.LiveState.Text = 'NEW RUN…'
+        $controls.LiveState.Text = L 'NUOVA RUN…' 'NEW RUN…'
         $controls.LiveState.Foreground = '#FFCF4A'
-        $controls.BridgeHint.Text = 'Reset requested: waiting for confirmation from the mGBA bridge.'
+        $controls.BridgeHint.Text = L 'Reset chiesto: in attesa della conferma del bridge di mGBA.' 'Reset requested: waiting for confirmation from the mGBA bridge.'
     } catch {
-        $controls.LiveState.Text = 'RESET ERROR'
+        $controls.LiveState.Text = L 'ERRORE DEL RESET' 'RESET ERROR'
         $controls.LiveState.Foreground = '#FF9D69'
-        $controls.BridgeHint.Text = 'Unable to send the reset request to the bridge.'
+        $controls.BridgeHint.Text = L 'Impossibile inviare al bridge la richiesta di reset.' 'Unable to send the reset request to the bridge.'
     }
 })
 $timer = New-Object Windows.Threading.DispatcherTimer

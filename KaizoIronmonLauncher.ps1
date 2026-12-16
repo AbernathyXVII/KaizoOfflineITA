@@ -3,6 +3,7 @@
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 . (Join-Path $PSScriptRoot 'KaizoRomBuilder.ps1')
+. (Join-Path $PSScriptRoot 'TrackerLanguage.ps1')
 
 $appRoot = Join-Path $env:LOCALAPPDATA 'KaizoIronmonRunDesk'
 $settingsPath = Join-Path $appRoot 'settings.json'
@@ -110,11 +111,11 @@ function Get-FireRedParty {
             Pokemon = $name
             Livello = [int]$mon[0x54]
             HP = "$hp / $maxHp"
-            Natura = $natureNames[$personality % 25]
-            Cromatico = if ($shinyValue -lt 8) { 'Yes' } else { 'No' }
+            Natura = Get-TrackerNatureName ($personality % 25) $natureNames[$personality % 25]
+            Cromatico = if ($shinyValue -lt 8) { L 'Sì' 'Yes' } else { 'No' }
         }
     }
-    if ($party.Count -eq 0) { throw 'The party was found, but its data failed the integrity check. Verify that this is a FireRed .sav.' }
+    if ($party.Count -eq 0) { throw (L 'La squadra è stata trovata, ma i suoi dati non superano il controllo: verifica che sia un .sav di Rossofuoco.' 'The party was found, but its data failed the integrity check. Verify that this is a FireRed .sav.') }
     return $party
 }
 
@@ -127,6 +128,9 @@ if (-not ($settings.EmulatorPath -and (Test-Path -LiteralPath $settings.Emulator
 $savedRuns = @(Read-JsonFile $runsPath @())
 $badges = @('Boulder', 'Cascade', 'Thunder', 'Rainbow', 'Soul', 'Marsh', 'Volcano', 'Earth')
 $milestones = @('Starter chosen', 'Rival 1', 'Mt. Moon', 'Lt. Surge', 'Game Corner', 'Koga', 'Silph Co.', 'Sabrina', 'Blaine', 'Victory Road', 'Elite Four', 'Champion')
+# Badge e traguardi restano salvati in inglese (Tag delle caselle); in italiano si mostrano così.
+$italianTrackNames = @{ 'Boulder' = 'Sasso'; 'Cascade' = 'Cascata'; 'Thunder' = 'Tuono'; 'Rainbow' = 'Arcobaleno'; 'Soul' = 'Anima'; 'Marsh' = 'Palude'; 'Volcano' = 'Vulcano'; 'Earth' = 'Terra'
+    'Starter chosen' = 'Starter scelto'; 'Rival 1' = 'Rivale 1'; 'Mt. Moon' = 'Monte Luna'; 'Game Corner' = 'Casinò'; 'Silph Co.' = 'Silph S.p.A.'; 'Victory Road' = 'Via Vittoria'; 'Elite Four' = 'Superquattro'; 'Champion' = 'Campione' }
 $legacyMilestoneNames = @{ 'Starter scelto' = 'Starter chosen'; 'Rivale 1' = 'Rival 1'; 'Monte Luna' = 'Mt. Moon'; 'Campione' = 'Champion' }
 foreach ($run in $savedRuns) {
     if ($run.Status -eq 'In corso') { $run.Status = 'In progress' }
@@ -160,7 +164,7 @@ foreach ($run in $savedRuns) {
     <Grid.ColumnDefinitions><ColumnDefinition Width="205"/><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
     <Border Grid.ColumnSpan="3" Background="#1B2030" CornerRadius="14" Padding="20" Margin="0,0,0,18">
       <DockPanel>
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+        <StackPanel x:Name="HeaderRight" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
           <Border Background="#223C42" CornerRadius="12" Padding="10,5"><TextBlock Text="SALVATAGGIO LOCALE" Foreground="#7AF4E8" FontSize="11" FontWeight="Bold"/></Border>
         </StackPanel>
         <StackPanel>
@@ -262,55 +266,66 @@ foreach ($run in $savedRuns) {
 </Window>
 '@
 
-$staticXamlTextTranslations = @{
-    'SALVATAGGIO LOCALE' = 'LOCAL STORAGE'
-    'Launcher per la tua ROM + tracker classico di run' = 'Launcher for your ROM + classic run tracker'
-    'MODALITÀ' = 'MODE'; 'NESSUNA ROM INCLUSA' = 'NO ROM INCLUDED'
-    "Usa una Rossofuoco che possiedi legalmente. Le patch di Poly sono incluse: la ROM della Kaizo si crea sul tuo PC e non viene mai inviata." = "Use a Fire Red you legally own. Poly's patches are included: the Kaizo ROM is built on your PC and never sent anywhere."
-    'Pronto a partire' = 'Ready to begin'; 'Imposta una volta i percorsi; restano solo sul tuo PC.' = 'Set the paths once; they stay on your PC only.'
-    'Libreria locale' = 'Local library'
-    'Inizia una run' = 'START A RUN'; 'NOME DELLA RUN' = 'RUN NAME'; 'Nuova run' = 'New run'; 'ALLENATORE' = 'TRAINER'; 'STARTER / POKÉMON CHIAVE' = 'STARTER / KEY POKÉMON'
-    'Tracker classico' = 'Classic tracker'; 'Crea o seleziona una run per iniziare.' = 'Create or select a run to begin.'
-    'Contatori' = 'Counters'; 'TENTATIVO' = 'ATTEMPT'; 'DECESSI' = 'FAINTS'; 'Note della run' = 'Run notes'
-    "Aggiorna i progressi, poi salva. L'archivio registra data e risultati." = 'Update your progress, then save. The archive records dates and results.'
-    'Traguardi' = 'Milestones'; 'Team dal .sav o da mGBA' = 'Team from .sav or mGBA'
-    'Per ROM senza salvataggi, carica il bridge mGBA e usa la lettura live locale.' = 'For ROMs without saves, load the mGBA bridge and use local live reading.'
-    'Fonte locale' = 'Local source'; 'Scegli un .sav oppure carica il bridge mGBA, poi usa il pulsante corrispondente.' = 'Choose a .sav or load the mGBA bridge, then use the matching button.'
-    'Archivio delle run' = 'Run archive'; 'Tutto è salvato in locale; non viene sincronizzato online.' = 'Everything is stored locally and is never synced online.'
-    'Kaizo / Ironmon Run Desk · Il software avvia solo file da te scelti; controlla licenze e regole della tua hack.' = "Kaizo / Ironmon Run Desk · The software only starts files you choose; check your hack’s licenses and rules."
-}
-foreach ($node in @($xaml.SelectNodes('//*[@Text]'))) {
-    $text = [string]$node.GetAttribute('Text')
-    if ($staticXamlTextTranslations.ContainsKey($text)) { $node.SetAttribute('Text', $staticXamlTextTranslations[$text]) }
-}
-$staticXamlContentTranslations = @{
-    '▶  Avvio & ROM' = '▶  Launch & ROM'; '◉  Tracker run' = '◉  Run tracker'; '▦  Team live / .sav' = '▦  Live team / .sav'; '▤  Archivio run' = '▤  Run archive'
-    'Sfoglia' = 'Browse'; '▶  AVVIA LA ROM' = '▶  LAUNCH ROM'; '＋ CREA E APRI TRACKER' = '＋ CREATE & OPEN TRACKER'
-    'Salva' = 'Save'; 'Chiudi come vittoria' = 'Finish as victory'; '+ tentativo' = '+ attempt'; '+ KO' = '+ faint'
-    '↻  LEGGI TEAM DAL .SAV' = '↻  READ TEAM FROM .SAV'; '◉  LEGGI LIVE mGBA' = '◉  READ LIVE FROM mGBA'
-}
-foreach ($node in @($xaml.SelectNodes('//*[@Content]'))) {
-    $content = [string]$node.GetAttribute('Content')
-    if ($staticXamlContentTranslations.ContainsKey($content)) { $node.SetAttribute('Content', $staticXamlContentTranslations[$content]) }
-}
-$staticXamlTooltipTranslations = @{
-    "Seleziona l'eseguibile del tuo emulatore" = 'Select your emulator executable'
-    'Seleziona il file .sav creato da VisualBoyAdvance-M' = 'Select the .sav file created by VisualBoyAdvance-M'
-}
-foreach ($node in @($xaml.SelectNodes('//*[@ToolTip]'))) {
-    $tooltip = [string]$node.GetAttribute('ToolTip')
-    if ($staticXamlTooltipTranslations.ContainsKey($tooltip)) { $node.SetAttribute('ToolTip', $staticXamlTooltipTranslations[$tooltip]) }
-}
-$staticXamlHeaderTranslations = @{ 'Pokémon' = 'Pokemon'; 'Livello' = 'Level'; 'PS' = 'HP'; 'Natura' = 'Nature'; 'Cromatico' = 'Shiny'; 'Modalità' = 'Mode'; 'Tentativi' = 'Attempts'; 'Stato' = 'Status'; 'Ultimo salvataggio' = 'Last saved' }
-foreach ($node in @($xaml.SelectNodes('//*[@Header]'))) {
-    $header = [string]$node.GetAttribute('Header')
-    if ($staticXamlHeaderTranslations.ContainsKey($header)) { $node.SetAttribute('Header', $staticXamlHeaderTranslations[$header]) }
+# Lo XAML è in italiano: con l'inglese scelto (TrackerLanguage.ps1) i testi si sostituiscono qui.
+if ($global:TrackerLanguage -eq 'en') {
+    $staticXamlTextTranslations = @{
+        'SALVATAGGIO LOCALE' = 'LOCAL STORAGE'
+        'Launcher per la tua ROM + tracker classico di run' = 'Launcher for your ROM + classic run tracker'
+        'MODALITÀ' = 'MODE'; 'NESSUNA ROM INCLUSA' = 'NO ROM INCLUDED'
+        "Usa una Rossofuoco che possiedi legalmente. Le patch di Poly sono incluse: la ROM della Kaizo si crea sul tuo PC e non viene mai inviata." = "Use a Fire Red you legally own. Poly's patches are included: the Kaizo ROM is built on your PC and never sent anywhere."
+        'Pronto a partire' = 'Ready to begin'; 'Imposta una volta i percorsi; restano solo sul tuo PC.' = 'Set the paths once; they stay on your PC only.'
+        'Libreria locale' = 'Local library'; 'EMULATORE (.exe)' = 'EMULATOR (.exe)'; 'POKÉMON ROSSOFUOCO USA 1.0 (.gba)' = 'POKÉMON FIRE RED USA 1.0 (.gba)'; 'SETTIMANA DELLA KAIZO' = 'KAIZO WEEK'
+        'Inizia una run' = 'START A RUN'; 'NOME DELLA RUN' = 'RUN NAME'; 'Nuova run' = 'New run'; 'ALLENATORE' = 'TRAINER'; 'STARTER / POKÉMON CHIAVE' = 'STARTER / KEY POKÉMON'
+        'Tracker classico' = 'Classic tracker'; 'Crea o seleziona una run per iniziare.' = 'Create or select a run to begin.'
+        'Contatori' = 'Counters'; 'TENTATIVO' = 'ATTEMPT'; 'DECESSI' = 'FAINTS'; 'Note della run' = 'Run notes'
+        "Aggiorna i progressi, poi salva. L'archivio registra data e risultati." = 'Update your progress, then save. The archive records dates and results.'
+        'Badge' = 'Badges'; 'Traguardi' = 'Milestones'; 'Team dal .sav o da mGBA' = 'Team from .sav or mGBA'
+        'Per ROM senza salvataggi, carica il bridge mGBA e usa la lettura live locale.' = 'For ROMs without saves, load the mGBA bridge and use local live reading.'
+        'Fonte locale' = 'Local source'; 'Scegli un .sav oppure carica il bridge mGBA, poi usa il pulsante corrispondente.' = 'Choose a .sav or load the mGBA bridge, then use the matching button.'
+        'Archivio delle run' = 'Run archive'; 'Tutto è salvato in locale; non viene sincronizzato online.' = 'Everything is stored locally and is never synced online.'
+        'Kaizo / Ironmon Run Desk · Il software avvia solo file da te scelti; controlla licenze e regole della tua hack.' = "Kaizo / Ironmon Run Desk · The software only starts files you choose; check your hack’s licenses and rules."
+    }
+    foreach ($node in @($xaml.SelectNodes('//*[@Text]'))) {
+        $text = [string]$node.GetAttribute('Text')
+        if ($staticXamlTextTranslations.ContainsKey($text)) { $node.SetAttribute('Text', $staticXamlTextTranslations[$text]) }
+    }
+    $staticXamlContentTranslations = @{
+        '▶  Avvio & ROM' = '▶  Launch & ROM'; '◉  Tracker run' = '◉  Run tracker'; '▦  Team live / .sav' = '▦  Live team / .sav'; '▤  Archivio run' = '▤  Run archive'
+        'Sfoglia' = 'Browse'; 'Scarica mGBA' = 'Download mGBA'; '▶  AVVIA LA ROM' = '▶  LAUNCH ROM'; '＋ CREA E APRI TRACKER' = '＋ CREATE & OPEN TRACKER'
+        'Salva' = 'Save'; 'Chiudi come vittoria' = 'Finish as victory'; '+ tentativo' = '+ attempt'; '+ KO' = '+ faint'
+        '↻  LEGGI TEAM DAL .SAV' = '↻  READ TEAM FROM .SAV'; '◉  LEGGI LIVE mGBA' = '◉  READ LIVE FROM mGBA'
+    }
+    foreach ($node in @($xaml.SelectNodes('//*[@Content]'))) {
+        $content = [string]$node.GetAttribute('Content')
+        if ($staticXamlContentTranslations.ContainsKey($content)) { $node.SetAttribute('Content', $staticXamlContentTranslations[$content]) }
+    }
+    $staticXamlTooltipTranslations = @{
+        "Seleziona l'eseguibile del tuo emulatore" = 'Select your emulator executable'
+        'Seleziona il file .sav creato da VisualBoyAdvance-M' = 'Select the .sav file created by VisualBoyAdvance-M'
+        'Apre la pagina ufficiale di mGBA: serve per il tracker in diretta' = 'Opens the official mGBA page: needed for the live tracker'
+        'La tua Pokémon Rossofuoco USA 1.0 originale: la ROM della Kaizo si crea da questa, solo sul tuo PC' = 'Your original Pokémon Fire Red USA 1.0: the Kaizo ROM is built from it, only on your PC'
+        "La patch di Poly da giocare: ogni settimana ha la sua ROM e il suo salvataggio" = "The Poly patch to play: each week has its own ROM and save"
+    }
+    foreach ($node in @($xaml.SelectNodes('//*[@ToolTip]'))) {
+        $tooltip = [string]$node.GetAttribute('ToolTip')
+        if ($staticXamlTooltipTranslations.ContainsKey($tooltip)) { $node.SetAttribute('ToolTip', $staticXamlTooltipTranslations[$tooltip]) }
+    }
+    $staticXamlHeaderTranslations = @{ 'Pokémon' = 'Pokemon'; 'Livello' = 'Level'; 'PS' = 'HP'; 'Natura' = 'Nature'; 'Cromatico' = 'Shiny'; 'Modalità' = 'Mode'; 'Tentativi' = 'Attempts'; 'Stato' = 'Status'; 'Ultimo salvataggio' = 'Last saved' }
+    foreach ($node in @($xaml.SelectNodes('//*[@Header]'))) {
+        $header = [string]$node.GetAttribute('Header')
+        if ($staticXamlHeaderTranslations.ContainsKey($header)) { $node.SetAttribute('Header', $staticXamlHeaderTranslations[$header]) }
+    }
 }
 
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [Windows.Markup.XamlReader]::Load($reader)
 $controls = @{}
 @('LaunchTab','TrackerTab','TeamTab','HistoryTab','ModeBox','PickEmulator','GetMgba','PickFireRed','WeekBox','PickSaveFromTeam','EmulatorPath','FireRedPath','SavePathFromTeam','StartGame','LaunchStatus','RunName','TrainerName','StarterName','NewRun','LaunchPanel','TrackerPanel','TeamPanel','HistoryPanel','TrackerTitle','TrackerSubtitle','SaveRun','FinishRun','ReadParty','ReadLiveParty','TeamStatus','TeamGrid','AttemptValue','DeathsValue','PbValue','AttemptPlus','DeathsPlus','PbPlus','NotesBox','BadgeList','MilestoneList','HistoryGrid') | ForEach-Object { $controls[$_] = $window.FindName($_) }
+
+# Scelta della lingua in alto a destra: cambiandola il launcher si riapre nella lingua nuova.
+$languageBox = New-TrackerLanguageBox -ScriptPath $PSCommandPath -Window $window
+$languageBox.Margin = '0,0,12,0'; $languageBox.Foreground = '#172032'
+$window.FindName('HeaderRight').Children.Insert(0, $languageBox)
 
 $controls.EmulatorPath.Text = [string]$settings.EmulatorPath
 $controls.FireRedPath.Text = [string]$settings.FireRedPath
@@ -335,7 +350,7 @@ function Add-TrackChecks {
     $Target.Children.Clear()
     foreach ($value in $Values) {
         $check = New-Object System.Windows.Controls.CheckBox
-        $check.Content = $value; $check.Tag = $value; $check.IsChecked = $Checked -contains $value
+        $check.Content = if ($global:TrackerLanguage -eq 'it' -and $italianTrackNames.ContainsKey($value)) { $italianTrackNames[$value] } else { $value }; $check.Tag = $value; $check.IsChecked = $Checked -contains $value
         $check.Add_Checked({ $script:activeRun.Dirty = $true })
         $check.Add_Unchecked({ $script:activeRun.Dirty = $true })
         [void]$Target.Children.Add($check)
@@ -350,7 +365,7 @@ function Get-Checked {
 function Update-TrackerView {
     if ($null -eq $script:activeRun) { return }
     $controls.TrackerTitle.Text = "$($script:activeRun.Name) · $($script:activeRun.Mode)"
-    $controls.TrackerSubtitle.Text = "Trainer: $($script:activeRun.Trainer)    ·    Starter: $($script:activeRun.Starter)"
+    $controls.TrackerSubtitle.Text = (L 'Allenatore' 'Trainer') + ": $($script:activeRun.Trainer)    ·    Starter: $($script:activeRun.Starter)"
     $controls.AttemptValue.Text = [string]$script:activeRun.Attempts
     $controls.DeathsValue.Text = [string]$script:activeRun.Deaths
     $controls.PbValue.Text = [string]$script:activeRun.Pb
@@ -360,11 +375,11 @@ function Update-TrackerView {
 }
 
 function Update-History {
-    $controls.HistoryGrid.ItemsSource = @($savedRuns | Sort-Object Updated -Descending)
+    $controls.HistoryGrid.ItemsSource = @($savedRuns | Sort-Object Updated -Descending | Select-Object Name, Mode, Starter, Attempts, @{ n = 'Status'; e = { if ($_.Status -eq 'Victory') { L 'Vittoria' 'Victory' } else { L 'In corso' 'In progress' } } }, Updated)
 }
 
 function Save-ActiveRun {
-    if ($null -eq $script:activeRun) { [System.Windows.MessageBox]::Show('Create a run first.', 'Run Desk') | Out-Null; return }
+    if ($null -eq $script:activeRun) { [System.Windows.MessageBox]::Show((L 'Crea prima una run.' 'Create a run first.'), 'Run Desk') | Out-Null; return }
     $script:activeRun.Badges = @(Get-Checked $controls.BadgeList)
     $script:activeRun.Milestones = @(Get-Checked $controls.MilestoneList)
     $script:activeRun.Notes = $controls.NotesBox.Text
@@ -372,7 +387,7 @@ function Save-ActiveRun {
     $existing = @($savedRuns | Where-Object { $_.Id -ne $script:activeRun.Id })
     $script:savedRuns = @($existing + $script:activeRun)
     Save-JsonFile $runsPath $script:savedRuns
-    $controls.LaunchStatus.Text = "Run saved at $($script:activeRun.Updated)."
+    $controls.LaunchStatus.Text = (L 'Run salvata alle' 'Run saved at') + " $($script:activeRun.Updated)."
 }
 
 function Set-SavePath {
@@ -408,14 +423,14 @@ function Read-PartyFromSave {
     $savePath = $controls.SavePathFromTeam.Text
     if (-not (Test-Path -LiteralPath $savePath)) {
         $controls.TeamStatus.Foreground = '#FFB6B6'
-        $controls.TeamStatus.Text = 'Select a valid .sav file first.'
+        $controls.TeamStatus.Text = L 'Scegli prima un file .sav valido.' 'Select a valid .sav file first.'
         return
     }
     try {
         $party = @(Get-FireRedParty -Path $savePath)
         $controls.TeamGrid.ItemsSource = $party
         $controls.TeamStatus.Foreground = '#7AF4E8'
-        $controls.TeamStatus.Text = "Team updated: $($party.Count) Pokémon read at $(Get-Date -Format 'HH:mm:ss'). If you have just obtained a Pokémon, save in-game and click Read team again."
+        $controls.TeamStatus.Text = L "Team aggiornato: $($party.Count) Pokémon letti alle $(Get-Date -Format 'HH:mm:ss'). Se hai appena preso un Pokémon, salva nel gioco e premi di nuovo Leggi team." "Team updated: $($party.Count) Pokémon read at $(Get-Date -Format 'HH:mm:ss'). If you have just obtained a Pokémon, save in-game and click Read team again."
         if ($script:activeRun -and [string]::IsNullOrWhiteSpace($script:activeRun.Starter) -and $party.Count -gt 0) {
             $script:activeRun.Starter = $party[0].Pokemon
             Update-TrackerView
@@ -423,7 +438,7 @@ function Read-PartyFromSave {
     } catch {
         $controls.TeamGrid.ItemsSource = @()
         $controls.TeamStatus.Foreground = '#FFB6B6'
-        $controls.TeamStatus.Text = "Read failed: $($_.Exception.Message)"
+        $controls.TeamStatus.Text = (L 'Lettura non riuscita:' 'Read failed:') + " $($_.Exception.Message)"
     }
 }
 
@@ -431,7 +446,7 @@ function Read-PartyFromLiveBridge {
     $livePath = Join-Path $appRoot 'vbam-live.txt'
     if (-not (Test-Path -LiteralPath $livePath)) {
         $controls.TeamStatus.Foreground = '#FFB6B6'
-        $controls.TeamStatus.Text = 'No live data received. Start the overlay, load mGBA-KaizoBridge.lua, then wait one second.'
+        $controls.TeamStatus.Text = L 'Nessun dato live ricevuto. Avvia l''overlay, carica mGBA-KaizoBridge.lua e aspetta un secondo.' 'No live data received. Start the overlay, load mGBA-KaizoBridge.lua, then wait one second.'
         return
     }
     try {
@@ -441,23 +456,23 @@ function Read-PartyFromLiveBridge {
             if ($pair.Count -eq 2) { $data[$pair[0]] = $pair[1] }
         }
         if (-not $data.ContainsKey('player') -or [string]::IsNullOrWhiteSpace($data.player)) {
-            $detail = if ($data.ContainsKey('diagnostic')) { $data.diagnostic } else { 'The bridge did not find a valid player Pokémon.' }
+            $detail = if ($data.ContainsKey('diagnostic')) { $data.diagnostic } else { L 'Il bridge non ha trovato un tuo Pokémon valido.' 'The bridge did not find a valid player Pokémon.' }
             throw $detail
         }
         $parts = $data.player -split ',', 14
-        if ($parts.Count -lt 14) { throw 'The bridge sent incomplete live data.' }
+        if ($parts.Count -lt 14) { throw (L 'Il bridge ha inviato dati live incompleti.' 'The bridge sent incomplete live data.') }
         $natureIndex = [int]$parts[10]
         $liveParty = @([pscustomobject]@{
             Slot = 1
             Pokemon = $parts[0]
             Livello = [int]$parts[2]
             HP = "$($parts[3]) / $($parts[4])"
-            Natura = if ($natureIndex -ge 0 -and $natureIndex -lt $natureNames.Count) { $natureNames[$natureIndex] } else { '—' }
-            Cromatico = if ([int]$parts[11] -eq 1) { 'Yes' } else { 'No' }
+            Natura = if ($natureIndex -ge 0 -and $natureIndex -lt $natureNames.Count) { Get-TrackerNatureName $natureIndex $natureNames[$natureIndex] } else { '—' }
+            Cromatico = if ([int]$parts[11] -eq 1) { L 'Sì' 'Yes' } else { 'No' }
         })
         $controls.TeamGrid.ItemsSource = $liveParty
         $controls.TeamStatus.Foreground = '#7AF4E8'
-        $controls.TeamStatus.Text = "Live team updated from mGBA at $(Get-Date -Format 'HH:mm:ss')."
+        $controls.TeamStatus.Text = (L 'Team live aggiornato da mGBA alle' 'Live team updated from mGBA at') + " $(Get-Date -Format 'HH:mm:ss')."
         if ($script:activeRun -and [string]::IsNullOrWhiteSpace($script:activeRun.Starter)) {
             $script:activeRun.Starter = $liveParty[0].Pokemon
             Update-TrackerView
@@ -465,7 +480,7 @@ function Read-PartyFromLiveBridge {
     } catch {
         $controls.TeamGrid.ItemsSource = @()
         $controls.TeamStatus.Foreground = '#FFB6B6'
-        $controls.TeamStatus.Text = "Live read failed: $($_.Exception.Message)"
+        $controls.TeamStatus.Text = (L 'Lettura live non riuscita:' 'Live read failed:') + " $($_.Exception.Message)"
     }
 }
 
@@ -474,14 +489,14 @@ $controls.TrackerTab.Add_Click({ Set-Tab 'Tracker' })
 $controls.TeamTab.Add_Click({ Set-Tab 'Team' })
 $controls.HistoryTab.Add_Click({ Set-Tab 'History' })
 $controls.PickEmulator.Add_Click({
-    $dialog = New-Object Microsoft.Win32.OpenFileDialog; $dialog.Filter = 'Windows executables (*.exe)|*.exe|All files (*.*)|*.*'
+    $dialog = New-Object Microsoft.Win32.OpenFileDialog; $dialog.Filter = L 'Programmi (*.exe)|*.exe|Tutti i file (*.*)|*.*' 'Windows executables (*.exe)|*.exe|All files (*.*)|*.*'
     if ($dialog.ShowDialog()) { $controls.EmulatorPath.Text = $dialog.FileName; $settings.EmulatorPath = $dialog.FileName; Save-JsonFile $settingsPath $settings }
 })
 $controls.PickFireRed.Add_Click({
-    $dialog = New-Object Microsoft.Win32.OpenFileDialog; $dialog.Title = 'Scegli la tua Pokémon Rossofuoco USA 1.0'; $dialog.Filter = 'GBA ROMs (*.gba)|*.gba|All files (*.*)|*.*'
+    $dialog = New-Object Microsoft.Win32.OpenFileDialog; $dialog.Title = L 'Scegli la tua Pokémon Rossofuoco USA 1.0' 'Choose your Pokémon Fire Red USA 1.0'; $dialog.Filter = L 'ROM GBA (*.gba)|*.gba|Tutti i file (*.*)|*.*' 'GBA ROMs (*.gba)|*.gba|All files (*.*)|*.*'
     if (-not $dialog.ShowDialog()) { return }
     if ((Get-KaizoSha256 ([IO.File]::ReadAllBytes($dialog.FileName))) -ne $KaizoFireRedSha256) {
-        [System.Windows.MessageBox]::Show('Questa non è Pokémon Rossofuoco USA 1.0 (BPRE) originale e non modificata.', 'Run Desk') | Out-Null; return
+        [System.Windows.MessageBox]::Show((L 'Questa non è Pokémon Rossofuoco USA 1.0 (BPRE) originale e non modificata.' 'This is not an original, unmodified Pokémon Fire Red USA 1.0 (BPRE).'), 'Run Desk') | Out-Null; return
     }
     $controls.FireRedPath.Text = $dialog.FileName; $settings.FireRedPath = $dialog.FileName; Save-JsonFile $settingsPath $settings
 })
@@ -489,10 +504,10 @@ $controls.GetMgba.Add_Click({ Start-Process 'https://mgba.io/downloads.html' })
 $controls.WeekBox.Add_SelectionChanged({
     if ($script:weekListBusy -or $null -eq $controls.WeekBox.SelectedItem) { return }
     Select-Week $controls.WeekBox.SelectedItem.Week
-    $controls.LaunchStatus.Text = "Settimana del $($controls.WeekBox.SelectedItem.Label): la sua ROM si crea o si aggiorna con AVVIA LA ROM."
+    $controls.LaunchStatus.Text = L "Settimana del $($controls.WeekBox.SelectedItem.Label): la sua ROM si crea o si aggiorna con AVVIA LA ROM." "Week of $($controls.WeekBox.SelectedItem.Label): its ROM is built or updated by LAUNCH ROM."
 })
 $pickSave = {
-    $dialog = New-Object Microsoft.Win32.OpenFileDialog; $dialog.Filter = 'GBA saves (*.sav)|*.sav|All files (*.*)|*.*'
+    $dialog = New-Object Microsoft.Win32.OpenFileDialog; $dialog.Filter = L 'Salvataggi GBA (*.sav)|*.sav|Tutti i file (*.*)|*.*' 'GBA saves (*.sav)|*.sav|All files (*.*)|*.*'
     if ($dialog.ShowDialog()) { Set-SavePath $dialog.FileName }
 }
 $controls.PickSaveFromTeam.Add_Click($pickSave)
@@ -500,21 +515,21 @@ $controls.ReadParty.Add_Click({ Read-PartyFromSave })
 $controls.ReadLiveParty.Add_Click({ Read-PartyFromLiveBridge })
 $controls.StartGame.Add_Click({
     $emulator = $controls.EmulatorPath.Text; $fireRed = $controls.FireRedPath.Text
-    if (-not (Test-Path -LiteralPath $emulator)) { [System.Windows.MessageBox]::Show("Select a valid emulator (.exe).", 'Run Desk') | Out-Null; return }
-    if (-not (Test-Path -LiteralPath $fireRed)) { [System.Windows.MessageBox]::Show('Scegli la tua Pokémon Rossofuoco USA 1.0 (.gba).', 'Run Desk') | Out-Null; return }
-    if (-not $settings.Week) { [System.Windows.MessageBox]::Show("Nessuna patch nella cartella settimane: $weeksPath", 'Run Desk') | Out-Null; return }
+    if (-not (Test-Path -LiteralPath $emulator)) { [System.Windows.MessageBox]::Show((L 'Scegli un emulatore valido (.exe).' 'Select a valid emulator (.exe).'), 'Run Desk') | Out-Null; return }
+    if (-not (Test-Path -LiteralPath $fireRed)) { [System.Windows.MessageBox]::Show((L 'Scegli la tua Pokémon Rossofuoco USA 1.0 (.gba).' 'Choose your Pokémon Fire Red USA 1.0 (.gba).'), 'Run Desk') | Out-Null; return }
+    if (-not $settings.Week) { [System.Windows.MessageBox]::Show((L 'Nessuna patch nella cartella settimane:' 'No patch in the weeks folder:') + " $weeksPath", 'Run Desk') | Out-Null; return }
     # La ROM della settimana si rifà dalla patch (con le nostre modifiche più recenti) insieme alla mappa per il bridge.
     $rom = Get-WeekRomPath $settings.Week
     try {
         $window.Cursor = [System.Windows.Input.Cursors]::Wait
         $null = New-KaizoWeekRom -FireRedPath $fireRed -WeeksDir $weeksPath -Week $settings.Week -OutputPath $rom -MapPath $bridgeMapPath -LegacyRomPath $legacyRomPath
-    } catch { [System.Windows.MessageBox]::Show("ROM della settimana non creata: $($_.Exception.Message)", 'Run Desk') | Out-Null; return }
+    } catch { [System.Windows.MessageBox]::Show((L 'ROM della settimana non creata:' 'Week ROM not built:') + " $($_.Exception.Message)", 'Run Desk') | Out-Null; return }
     finally { $window.Cursor = $null }
-    try { Start-Process -FilePath $emulator -ArgumentList ('"' + $rom + '"'); $controls.LaunchStatus.Text = "Emulator started: $rom" }
-    catch { [System.Windows.MessageBox]::Show("Unable to start the emulator: $($_.Exception.Message)", 'Run Desk') | Out-Null }
+    try { Start-Process -FilePath $emulator -ArgumentList ('"' + $rom + '"'); $controls.LaunchStatus.Text = (L 'Emulatore avviato:' 'Emulator started:') + " $rom" }
+    catch { [System.Windows.MessageBox]::Show((L 'Impossibile avviare l''emulatore:' 'Unable to start the emulator:') + " $($_.Exception.Message)", 'Run Desk') | Out-Null }
 })
 $controls.NewRun.Add_Click({
-    $name = $controls.RunName.Text.Trim(); if (-not $name) { $name = 'New run' }
+    $name = $controls.RunName.Text.Trim(); if (-not $name) { $name = L 'Nuova run' 'New run' }
     $script:activeRun = [pscustomobject]@{ Id = [guid]::NewGuid().ToString(); Name = $name; Mode = Selected-Mode; Trainer = $controls.TrainerName.Text.Trim(); Starter = $controls.StarterName.Text.Trim(); Attempts = 1; Deaths = 0; Pb = 0; Badges = @(); Milestones = @(); Notes = ''; Status = 'In progress'; Updated = Get-Date -Format 'yyyy-MM-dd HH:mm'; Dirty = $true }
     Update-TrackerView; Set-Tab 'Tracker'
 })
@@ -522,7 +537,7 @@ $controls.AttemptPlus.Add_Click({ if ($script:activeRun) { $script:activeRun.Att
 $controls.DeathsPlus.Add_Click({ if ($script:activeRun) { $script:activeRun.Deaths++; $controls.DeathsValue.Text = [string]$script:activeRun.Deaths } })
 $controls.PbPlus.Add_Click({ if ($script:activeRun) { $script:activeRun.Pb++; $controls.PbValue.Text = [string]$script:activeRun.Pb } })
 $controls.SaveRun.Add_Click({ Save-ActiveRun })
-$controls.FinishRun.Add_Click({ if ($script:activeRun) { $script:activeRun.Status = 'Victory'; Save-ActiveRun; [System.Windows.MessageBox]::Show('Run archived as a victory!', 'Run Desk') | Out-Null } })
+$controls.FinishRun.Add_Click({ if ($script:activeRun) { $script:activeRun.Status = 'Victory'; Save-ActiveRun; [System.Windows.MessageBox]::Show((L 'Run archiviata come vittoria!' 'Run archived as a victory!'), 'Run Desk') | Out-Null } })
 $window.Add_Closing({ if ($script:activeRun -and $script:activeRun.Dirty) { Save-ActiveRun } })
 
 Update-WeekList

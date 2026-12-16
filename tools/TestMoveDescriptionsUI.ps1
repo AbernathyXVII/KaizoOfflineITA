@@ -1,6 +1,7 @@
 ﻿Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 $ErrorActionPreference = 'Stop'
 $root = Join-Path $PSScriptRoot '..'
+. (Join-Path $PSScriptRoot '..\TrackerLanguage.ps1'); $global:TrackerLanguage = 'en'   # la prova controlla i testi in inglese
 $tokens = $null; $errors = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $root 'LiveOverlay.ps1'), [ref]$tokens, [ref]$errors)
 if ($errors.Count) { throw $errors[0] }
@@ -78,5 +79,10 @@ Set-MoveRow 1 '11:29:30:VISE GRIP:0' -DefenderTypes 'Water|Ground'
 if ($controls.MoveType1.Text -ne 'NORMAL' -or $controls.MoveData1.Text -ne '55 / 100%') { throw "VISE GRIP not recognized: $($controls.MoveType1.Text)" }
 Set-MoveRow 2 '849:1:1:ALL-OUT PUMMELING:1' -DefenderTypes 'Water|Ground'
 if ($controls.Move2.Text -ne 'ALL-OUT PUMMELING' -or $controls.MoveType2.Text -ne '—') { throw 'Unknown move broke its row' }
+# In italiano nome tradotto, ma tipo, classe e potenza presi dal nome della ROM.
+$global:TrackerLanguage = 'it'
+Set-MoveRow 1 '11:29:30:VISE GRIP:0' -DefenderTypes 'Water|Ground'
+if ($controls.Move1.Text -ne 'PRESA' -or $controls.MoveType1.Text -ne 'NORMALE' -or $controls.MoveClass1.Text -ne 'FISICA' -or $controls.MoveData1.Text -ne '55 / 100%') { throw "Italian row wrong: $($controls.Move1.Text) $($controls.MoveType1.Text) $($controls.MoveClass1.Text) $($controls.MoveData1.Text)" }
+$global:TrackerLanguage = 'en'
 $window.Close()
 Write-Output 'Move descriptions: modern and unknown move names, player/enemy clicks, refresh, replacement, clearing, missing data and responsive scrolling OK'

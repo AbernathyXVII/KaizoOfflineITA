@@ -69,6 +69,12 @@ try {
     if ($logLines.Count -ne 2 -or $logLines[0] -notlike '*Sconfitto GASTRODON*' -or $logLines[1] -notlike '*SCEPTILE Lv 16 è esausto') { throw "Wrong log lines: $($logLines -join ' | ')" }
     & $click $logPanel.Children[0].Children[0]
     if ($menu.Visibility -ne 'Visible') { throw 'The back button did not return to the menu' }
+    $learned = Format-TrackerRunEvent 'learn' @('SCEPTILE', 'TACKLE', 'POUND') 'testo vecchio'
+    if ($learned -ne 'SCEPTILE impara AZIONE al posto di BOTTA') { throw "Log line not in Italian: $learned" }
+    $global:TrackerLanguage = 'en'
+    $defeat = Format-TrackerRunEvent 'defeat' @('GASTRODON', '15', 'ROUTE 3', 'SCEPTILE', '30', '41', 'TACKLE|20|35;POUND|5|35') ''
+    $global:TrackerLanguage = 'it'
+    if ($defeat -ne 'Defeated GASTRODON Lv 15 at ROUTE 3. SCEPTILE: HP 30/41, PP TACKLE 20/35, POUND 5/35') { throw "Log line not in English: $defeat" }
 
     & $click $save
     $saved = @(Get-ChildItem -LiteralPath (Join-Path $appData 'tentativi-salvati') -Filter 'tentativo-2-*.txt')

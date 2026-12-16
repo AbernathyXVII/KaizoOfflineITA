@@ -53,7 +53,7 @@ function New-TrackerExtrasList([object[]]$Columns) {
 }
 
 function New-TrackerExtrasMegaView($State) {
-    $root = New-TrackerExtrasRoot 'MEGAPIETRE' 'Catalogo StartAB: seleziona un PokéMarket o cerca un Pokémon. Disponibilità in partita da verificare.'
+    $root = New-TrackerExtrasRoot (L 'MEGAPIETRE' 'MEGA STONES') (L 'Catalogo StartAB: seleziona un PokéMarket o cerca un Pokémon. Disponibilità in partita da verificare.' 'StartAB catalogue: pick a Poké Mart or search for a Pokémon. In-game availability not verified.') 
     $toolbar = [System.Windows.Controls.StackPanel]::new()
     $toolbar.Orientation = [System.Windows.Controls.Orientation]::Horizontal
     $toolbar.Margin = [System.Windows.Thickness]::new(0,0,0,10)
@@ -62,19 +62,19 @@ function New-TrackerExtrasMegaView($State) {
     $town.Margin = [System.Windows.Thickness]::new(0,0,12,0)
     $town.DisplayMemberPath = 'Label'
     $labels = @{pewter='Plumbeopoli';cerulean='Celestopoli';vermilion='Aranciopoli';lavender='Lavandonia';saffron='Zafferanopoli'}
-    $cities = @([pscustomobject]@{Label='Tutte le città';Id='';Items=@()}) + @($State.Data.mega | ForEach-Object {
-        [pscustomobject]@{Label=$labels[[string]$_.id];Id=[string]$_.id;Items=@($_.items)}
+    $cities = @([pscustomobject]@{Label=(L 'Tutte le città' 'All cities');Id='';Items=@()}) + @($State.Data.mega | ForEach-Object {
+        [pscustomobject]@{Label=(L $labels[[string]$_.id] ([string]$_.name));Id=[string]$_.id;Items=@($_.items)}
     })
     $town.ItemsSource = $cities
     $town.SelectedIndex = 0
     [void]$toolbar.Children.Add($town)
     $search = [System.Windows.Controls.TextBox]::new()
     $search.Width = 280
-    $search.ToolTip = 'Cerca un Pokémon o una Megapietra'
+    $search.ToolTip = L 'Cerca un Pokémon o una Megapietra' 'Search for a Pokémon or a Mega Stone'
     [void]$toolbar.Children.Add($search)
     [System.Windows.Controls.DockPanel]::SetDock($toolbar, [System.Windows.Controls.Dock]::Top)
     [void]$root.Children.Add($toolbar)
-    $list = New-TrackerExtrasList @(@('CITTÀ','City',180),@('POKÉMON','Pokemon',210),@('MEGAPIETRA','Stone',220))
+    $list = New-TrackerExtrasList @(@((L 'CITTÀ' 'CITY'),'City',180),@('POKÉMON','Pokemon',210),@((L 'MEGAPIETRA' 'MEGA STONE'),'Stone',220))
     # Una linea sotto l'ultima megapietra di ogni città, per separarla dalla città sotto.
     $list.ItemContainerStyle = [System.Windows.Markup.XamlReader]::Parse('<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="ListViewItem"><Style.Triggers><DataTrigger Binding="{Binding GroupEnd}" Value="True"><Setter Property="BorderBrush" Value="#91A0B7"/><Setter Property="BorderThickness" Value="0,0,0,2"/><Setter Property="Margin" Value="1,1,1,0"/></DataTrigger></Style.Triggers></Style>')
     [void]$root.Children.Add($list)
@@ -84,8 +84,9 @@ function New-TrackerExtrasMegaView($State) {
         $rows = @(foreach ($city in $cities) {
             if (-not $city.Id -or ($current.Id -and $city.Id -ne $current.Id)) { continue }
             foreach ($item in $city.Items) {
-                if ($query -and ([string]$item.name).IndexOf($query,[System.StringComparison]::OrdinalIgnoreCase) -lt 0 -and ([string]$item.pokemon).IndexOf($query,[System.StringComparison]::OrdinalIgnoreCase) -lt 0) { continue }
-                [pscustomobject]@{City=$city.Label;Pokemon=[string]$item.pokemon;Stone=[string]$item.name;GroupEnd=$false}
+                $stone = Get-TrackerItemName ([string]$item.name)
+                if ($query -and $stone.IndexOf($query,[System.StringComparison]::OrdinalIgnoreCase) -lt 0 -and ([string]$item.pokemon).IndexOf($query,[System.StringComparison]::OrdinalIgnoreCase) -lt 0) { continue }
+                [pscustomobject]@{City=$city.Label;Pokemon=[string]$item.pokemon;Stone=$stone;GroupEnd=$false}
             }
         })
         for ($i = 0; $i -lt $rows.Count - 1; $i++) { $rows[$i].GroupEnd = $rows[$i].City -ne $rows[$i + 1].City }
@@ -98,7 +99,7 @@ function New-TrackerExtrasMegaView($State) {
 }
 
 function New-TrackerExtrasEvolutionView($State) {
-    $root = New-TrackerExtrasRoot 'EVOLUZIONI' 'Catalogo StartAB degli strumenti evolutivi. La disponibilità nella ROM attiva va verificata.'
+    $root = New-TrackerExtrasRoot (L 'EVOLUZIONI' 'EVOLUTIONS') (L 'Catalogo StartAB degli strumenti evolutivi. La disponibilità nella ROM attiva va verificata.' 'StartAB catalogue of evolution items. Availability in the current ROM not verified.') 
     $toolbar = [System.Windows.Controls.StackPanel]::new()
     $toolbar.Orientation = [System.Windows.Controls.Orientation]::Horizontal
     $toolbar.Margin = [System.Windows.Thickness]::new(0,0,0,10)
@@ -106,17 +107,19 @@ function New-TrackerExtrasEvolutionView($State) {
     $item.Width = 235
     $item.Margin = [System.Windows.Thickness]::new(0,0,12,0)
     $item.DisplayMemberPath = 'name'
-    $items = @([pscustomobject]@{name='Tutti gli strumenti';id='';species=@()}) + @($State.Data.evolution)
+    $items = @([pscustomobject]@{name=(L 'Tutti gli strumenti' 'All items');id='';species=@()}) + @($State.Data.evolution | ForEach-Object {
+        [pscustomobject]@{name=(Get-TrackerItemName ([string]$_.name));id=$_.id;species=$_.species}
+    })
     $item.ItemsSource = $items
     $item.SelectedIndex = 0
     [void]$toolbar.Children.Add($item)
     $search = [System.Windows.Controls.TextBox]::new()
     $search.Width = 280
-    $search.ToolTip = 'Cerca uno strumento o un Pokémon'
+    $search.ToolTip = L 'Cerca uno strumento o un Pokémon' 'Search for an item or a Pokémon'
     [void]$toolbar.Children.Add($search)
     [System.Windows.Controls.DockPanel]::SetDock($toolbar, [System.Windows.Controls.Dock]::Top)
     [void]$root.Children.Add($toolbar)
-    $list = New-TrackerExtrasList @(@('STRUMENTO','Item',210),@('POKÉMON','Pokemon',210),@('EVOLVE IN','Evolution',210))
+    $list = New-TrackerExtrasList @(@((L 'STRUMENTO' 'ITEM'),'Item',210),@('POKÉMON','Pokemon',210),@((L 'EVOLVE IN' 'EVOLVES INTO'),'Evolution',210))
     [void]$root.Children.Add($list)
     $refresh = {
         $query = $search.Text.Trim()
@@ -146,11 +149,11 @@ function Get-TrackerExtrasMultiplier([int]$Bst) {
 }
 
 function New-TrackerExtrasPointsView($State) {
-    $root = New-TrackerExtrasRoot 'PUNTI' 'Inserisci il BST della specie, non la somma delle statistiche al livello attuale.'
+    $root = New-TrackerExtrasRoot (L 'PUNTI' 'POINTS') (L 'Inserisci il BST della specie, non la somma delle statistiche al livello attuale.' "Enter the species' BST, not the sum of the stats at the current level.") 
     $bar = [System.Windows.Controls.StackPanel]::new()
     $bar.Orientation = [System.Windows.Controls.Orientation]::Horizontal
     $bar.Margin = [System.Windows.Thickness]::new(0,0,0,10)
-    $label = New-TrackerExtrasText 'BST della specie:' 14
+    $label = New-TrackerExtrasText (L 'BST della specie:' 'Species BST:') 14
     $label.VerticalAlignment = [System.Windows.VerticalAlignment]::Center
     $label.Margin = [System.Windows.Thickness]::new(0,0,10,0)
     [void]$bar.Children.Add($label)
@@ -164,25 +167,31 @@ function New-TrackerExtrasPointsView($State) {
     [void]$bar.Children.Add($mult)
     [System.Windows.Controls.DockPanel]::SetDock($bar, [System.Windows.Controls.Dock]::Top)
     [void]$root.Children.Add($bar)
-    $bands = New-TrackerExtrasText '180–420 ×2   |   421–479 ×1,5   |   480–579 ×1   |   580–600 ×0,75   |   601+ ×0,5' 12 '#89A8DD'
+    $bands = New-TrackerExtrasText (L '180–420 ×2   |   421–479 ×1,5   |   480–579 ×1   |   580–600 ×0,75   |   601+ ×0,5' '180–420 ×2   |   421–479 ×1.5   |   480–579 ×1   |   580–600 ×0.75   |   601+ ×0.5') 12 '#89A8DD'
     $bands.Margin = [System.Windows.Thickness]::new(0,0,0,10)
     [System.Windows.Controls.DockPanel]::SetDock($bands, [System.Windows.Controls.Dock]::Top)
     [void]$root.Children.Add($bands)
-    $list = New-TrackerExtrasList @(@('TAPPA','Event',260),@('BASE','Base',90),@('PUNTI','Points',100),@('FC','Fc',100))
+    $list = New-TrackerExtrasList @(@((L 'TAPPA' 'MILESTONE'),'Event',260),@('BASE','Base',90),@((L 'PUNTI' 'POINTS'),'Points',100),@('FC','Fc',100))
+    # Nomi delle tappe: il catalogo di StartAB li ha in italiano.
+    $eventsEn = @{ 'Rivale'='Rival'; 'Laghetto'='Pond'; 'Bosco Smeraldo'='Viridian Forest'; 'Monte Luna'='Mt. Moon'; 'RivalePonte Pepita'='Rival Nugget Bridge'
+        'MN Anna'='S.S. Anne'; 'Tunnel Roccioso'='Rock Tunnel'; 'Torre Lavandonia'='Pokémon Tower'; 'Zona Safari'='Safari Zone'; 'Villa Pokemon'='Pokémon Mansion'
+        'Silph SPA'='Silph Co.'; 'Rivale pre-Via Vittoria'='Rival before Victory Road'; 'Via Vittoria'='Victory Road'; 'Campione'='Champion' }
     [void]$root.Children.Add($list)
     $refresh = {
         $number = 0
         $valid = [int]::TryParse($bst.Text, [ref]$number) -and $number -gt 0 -and $number -le 9999
         $factor = if ($valid) { Get-TrackerExtrasMultiplier $number } else { $null }
         $State.BaseBst = if ($valid) { $number } else { 0 }
-        $mult.Text = if ($valid) { 'Moltiplicatore: ×' + $factor } else { 'Inserisci il BST' }
+        $mult.Text = if ($valid) { (L 'Moltiplicatore: ×' 'Multiplier: ×') + $factor } else { L 'Inserisci il BST' 'Enter the BST' }
         $rows = foreach ($entry in $State.Data.events) {
             $points = if ($valid) { [string][int][Math]::Floor(([int]$entry.base * $factor) + 0.5) } else { '—' }
             $fc = '—'
             if ($null -ne $entry.PSObject.Properties['fc']) {
                 $fc = if ($valid) { [string][int][Math]::Floor((([int]$entry.base + [int]$entry.fc) * $factor) + 0.5) } else { '—' }
             }
-            [pscustomobject]@{Event=[string]$entry.name;Base=[string]$entry.base;Points=$points;Fc=$fc}
+            $event = [string]$entry.name -replace '\s+', ' '
+            $english = $eventsEn[$event]
+            [pscustomobject]@{Event=$(if ($english) { L $event $english } else { $event });Base=[string]$entry.base;Points=$points;Fc=$fc}
         }
         $list.ItemsSource = @($rows)
     }.GetNewClosure()
@@ -193,17 +202,23 @@ function New-TrackerExtrasPointsView($State) {
 }
 
 function New-TrackerExtrasGuideView($State) {
-    $root = New-TrackerExtrasRoot 'GUIDA RAPIDA' 'Indicazioni sintetiche della Season 4; la guida ufficiale contiene tutti i dettagli.'
+    $root = New-TrackerExtrasRoot (L 'GUIDA RAPIDA' 'QUICK GUIDE') (L 'Indicazioni sintetiche della Season 4; la guida ufficiale contiene tutti i dettagli.' 'Short notes on Season 4; the official guide has all the details.')
     $scroll = [System.Windows.Controls.ScrollViewer]::new()
     $scroll.VerticalScrollBarVisibility = [System.Windows.Controls.ScrollBarVisibility]::Auto
     $stack = [System.Windows.Controls.StackPanel]::new()
-    $sections = @(
+    $sections = if ($global:TrackerLanguage -eq 'en') { @(
+        @('Ranking and points','Milestone points depend on the species BST. The Points panel shows the bands and works out the values.'),
+        @('Mega Evolution','The Mega panel lists the stones by city. According to the StartAB guide, the points multiplier uses the BST of the base form even after Mega Evolution.'),
+        @('Evolutions','The Evolutions panel links the items to the species in the StartAB catalogue. Check in the game for any differences in the patch.'),
+        @('Coverage and heals','Coverage compares the types of your moves. The Heals panel shows what is known about healing items.'),
+        @('Route and choices','The official guide covers the milestones of the run, the choices before some areas and the Campers.')
+    ) } else { @(
         @('Classifica e punti','I punti delle tappe dipendono dal BST della specie. Il pannello Punti mostra le fasce e consente di calcolare i valori.'),
         @('Megaevoluzione','Il pannello Mega elenca le pietre per città. Secondo la guida StartAB, il moltiplicatore dei punti usa il BST della forma base anche dopo la megaevoluzione.'),
         @('Evoluzioni','Il pannello Evoluzioni collega gli strumenti alle specie presenti nel catalogo StartAB. Controlla nel gioco eventuali differenze della patch.'),
-        @('Copertura e cure','Coverage confronta i tipi delle mosse. Il pannello Cure mostra le informazioni disponibili sugli oggetti curativi.'),
+        @('Copertura e cure','Il pannello Copertura confronta i tipi delle mosse. Il pannello Cure mostra le informazioni disponibili sugli oggetti curativi.'),
         @('Percorso e scelte','La guida ufficiale presenta le tappe della run, le scelte prima di alcune aree e i Camper.')
-    )
+    ) }
     foreach ($section in $sections) {
         $heading = New-TrackerExtrasText $section[0] 15 '#FFCF4A'
         $heading.FontWeight = [System.Windows.FontWeights]::Bold
@@ -265,13 +280,14 @@ function New-TrackerExtrasPanel {
     $content.Visibility = [System.Windows.Visibility]::Collapsed
     $state = [pscustomobject]@{Navigation=$nav;Content=$content;Buttons=@{};Providers=@{};Data=$data;OnMon=$OnMon;ActiveView='tracker';BaseBst=0;PointsBstControl=$null}
     foreach ($entry in @(
-        @('tracker','MON'),@('guide','GUIDA'),@('pokedex','POKÉDEX'),@('eggs','UOVA'),@('evo','EVOLUZIONI'),
-        @('mega','MEGA'),@('points','PUNTI'),@('eggBag','BORSA UOVA'),@('clipboard','COVERAGE'),@('heals','CURE'),@('history','STORICO'),@('runEnd','FINE RUN')
+        @('tracker','MON'),@('guide',(L 'GUIDA' 'GUIDE')),@('pokedex','POKÉDEX'),@('eggs',(L 'UOVA' 'EGGS')),@('evo',(L 'EVOLUZIONI' 'EVOLUTIONS')),
+        @('mega','MEGA'),@('points',(L 'PUNTI' 'POINTS')),@('eggBag',(L 'BORSA UOVA' 'EGG BAG')),@('clipboard',(L 'COPERTURA' 'COVERAGE')),@('heals',(L 'CURE' 'HEALS')),
+        @('history',(L 'STORICO' 'HISTORY')),@('runEnd',(L 'FINE RUN' 'RUN END'))
     )) {
         $button = [System.Windows.Controls.Button]::new()
         $button.Tag = $entry[0]
         $button.Content = $entry[1]
-        $button.ToolTip = 'Dati non ancora disponibili'
+        $button.ToolTip = L 'Dati non ancora disponibili' 'Data not available yet'
         $button.IsEnabled = $entry[0] -eq 'tracker'
         $button.FontSize = 10
         $button.Margin = [System.Windows.Thickness]::new(0,0,4,4)

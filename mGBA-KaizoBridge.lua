@@ -9,6 +9,83 @@ local CONFIG_PATH = (os.getenv("LOCALAPPDATA") or ".") .. "\\KaizoIronmonRunDesk
 local BATTLE_CONFIG_PATH = (os.getenv("LOCALAPPDATA") or ".") .. "\\KaizoIronmonRunDesk\\battle-address.txt"
 local OPTIONS_CACHE_PATH = (os.getenv("LOCALAPPDATA") or ".") .. "\\KaizoIronmonRunDesk\\poly-tutorial-preference.txt"
 local MAP_PATH = (os.getenv("LOCALAPPDATA") or ".") .. "\\KaizoIronmonRunDesk\\KaizoOfflineITA-map.lua"
+-- Lingua scelta nel tracker (language.txt: "en", altrimenti italiano), riletta al massimo ogni 2 secondi:
+-- si può cambiare con la run avviata, senza ricaricare lo script. Una sola tabella: il file è al limite di 200 local.
+local tracker_language = {}
+do
+    local path = (os.getenv("LOCALAPPDATA") or ".") .. "\\KaizoIronmonRunDesk\\language.txt"
+    local state = { checked = -10, english = false }
+    function tracker_language.english()
+        local now = os.time()
+        if now - state.checked >= 2 then
+            state.checked = now
+            local file = io.open(path, "r")
+            state.english = file ~= nil and ((file:read("*l") or ""):match("^%s*en") ~= nil)
+            if file then file:close() end
+        end
+        return state.english
+    end
+    -- Gli avvisi per il tracker (diagnostic=) sono scritti in italiano; in inglese se ne sostituiscono i pezzi fissi,
+    -- nomi e numeri restano. I pezzi più lunghi vengono prima dei più corti.
+    local DIAGNOSTIC_EN = {
+        { "Indirizzi BPRE non trovati; scansione EWRAM non ancora eseguita.", "BPRE addresses not found; EWRAM scan not run yet." },
+        { "Squadra calibrata dal nome ", "Party calibrated from the name " },
+        { " non trovato come PartyPokemon verificabile", " not found as a verifiable PartyPokemon" },
+        { "; copie viste: ", "; copies seen: " },
+        { "mGBA readRange non ha restituito dati EWRAM al blocco 0x", "mGBA readRange returned no EWRAM data at block 0x" },
+        { "mGBA ha letto solo ", "mGBA read only " },
+        { " byte al blocco EWRAM 0x", " bytes at EWRAM block 0x" },
+        { "Tabella lotta calibrata: ", "Battle table calibrated: " },
+        { "Coppia battaglia Skrelp/Dragalge non trovata", "Skrelp/Dragalge battle pair not found" },
+        { "Lettura tabella lotta calibrata.", "Calibrated battle table read." },
+        { "BattlePokemon non ancora cercati.", "BattlePokemon not searched yet." },
+        { "Impossibile leggere EWRAM per cercare la battaglia.", "Unable to read EWRAM to look for the battle." },
+        { "BattlePokemon trovati a 0x", "BattlePokemon found at 0x" },
+        { "Nessuna coppia BattlePokemon valida: probabilmente non sei in battaglia.", "No valid BattlePokemon pair: you are probably not in a battle." },
+        { "Fuori battaglia: ordine mosse riletto dalla squadra.", "Out of battle: move order read again from the party." },
+        { "Fuori battaglia: squadra trovata, ordine mosse aggiornato.", "Out of battle: party found, move order updated." },
+        { "Fuori battaglia: flag Poly inattivo, ultimo tuo Pokémon mantenuto.", "Out of battle: Poly flag off, your last Pokémon kept." },
+        { "Fuori battaglia: flag Poly inattivo, avversario rimosso.", "Out of battle: Poly flag off, opponent removed." },
+        { "Fuori battaglia: ultimo tuo Pokémon verificato mantenuto.", "Out of battle: your last verified Pokémon kept." },
+        { "Transizione battaglia: BattleMon del nemico rilevato subito.", "Battle transition: opponent BattleMon detected at once." },
+        { "Avversario sconfitto: dati della battaglia rimossi.", "Opponent defeated: battle data cleared." },
+        { "Cambio avversario: BattleMon live preferito alla copia KO.", "Opponent switch: live BattleMon preferred to the fainted copy." },
+        { "Avversario attivo verificato dalle due copie live.", "Active opponent verified from both live copies." },
+        { "Mosse avversario incomplete: ", "Opponent moves incomplete: " },
+        { "Lettura diretta verificata: PS avversario aggiornati dalla RAM live.", "Direct read verified: opponent HP updated from live RAM." },
+        { "Lettura diretta verificata: alto = tuo Pokémon, basso = avversario.", "Direct read verified: high = your Pokémon, low = opponent." },
+        { "Lettura diretta: tuo Pokémon + record live completo dell'avversario.", "Direct read: your Pokémon + full live record of the opponent." },
+        { "Lettura diretta: tuo Pokémon + copia live dell'avversario.", "Direct read: your Pokémon + live copy of the opponent." },
+        { "Cattura rilevata: abilita' live trasferita al nuovo Pokémon.", "Capture detected: live ability moved to the new Pokémon." },
+        { "Cattura rilevata: copia residua dell'avversario rimossa.", "Capture detected: leftover opponent copy removed." },
+        { "Cattura rilevata: copia live residua dell'avversario rimossa.", "Capture detected: leftover live opponent copy removed." },
+        { "Lettura lotta legacy: rilevato solo il tuo Pokémon.", "Legacy battle read: only your Pokémon detected." },
+        { "Lettura copie live: dati del giocatore verificati.", "Live copies read: player data verified." },
+        { "Rilevato solo il buffer avversario.", "Only the opponent buffer detected." },
+        { "In attesa di una lotta: i buffer non sono attivi fuori battaglia.", "Waiting for a battle: the buffers are not active outside battles." },
+        { "Lettura live valida; previsione level-up non disponibile: ", "Valid live read; level-up forecast not available: " },
+        { "Lettura live valida; tabella level-up non disponibile: ", "Valid live read; level-up table not available: " },
+        { "Nuova run: in attesa del primo Pokémon.", "New run: waiting for the first Pokémon." },
+        { "Run resettata: il bridge ha riavviato l'emulatore.", "Run reset: the bridge restarted the emulator." },
+        { " a 0x", " at 0x" },
+    }
+    local function replace_plain(text, old, new)
+        local parts, at = {}, 1
+        while true do
+            local first, last = text:find(old, at, true)
+            if not first then break end
+            parts[#parts + 1] = text:sub(at, first - 1) .. new
+            at = last + 1
+        end
+        parts[#parts + 1] = text:sub(at)
+        return table.concat(parts)
+    end
+    function tracker_language.diagnostic(text)
+        if not tracker_language.english() then return text end
+        for _, pair in ipairs(DIAGNOSTIC_EN) do text = replace_plain(text, pair[1], pair[2]) end
+        return text
+    end
+end
 local BRIDGE_REVISION = "R93"
 local SCRIPT_BUFFER = console:createBuffer("Kaizo Bridge")
 SCRIPT_BUFFER:print("Bridge " .. BRIDGE_REVISION .. " caricato.\n")
@@ -2986,7 +3063,7 @@ local function write_snapshot()
                 .. tostring(schedule_value):gsub("[\r\n]", " ")
         end
         output:write("status=" .. (player and (source == "scanned" and "active_scanned" or "active") or "active_no_player") .. "\n")
-        output:write("diagnostic=" .. scan_diagnostic:gsub("[\r\n]", " ") .. "\n")
+        output:write("diagnostic=" .. tracker_language.diagnostic(scan_diagnostic):gsub("[\r\n]", " ") .. "\n")
         local preview_ok, preview = pcall(starter_preview, player, enemy)
         local saved_preview = battle_conditions.starter_recorder.mine()
         output:write("starterpreview=" .. (saved_preview ~= "" and saved_preview or (preview_ok and preview or "")) .. "\n")
@@ -3073,7 +3150,7 @@ local function write_reset_snapshot()
     output:write("bridge=mGBA\n")
     output:write("frame=" .. emu:currentFrame() .. "\n")
     output:write("status=reset\n")
-    output:write("diagnostic=Run resettata: il bridge ha riavviato l'emulatore.\n")
+    output:write("diagnostic=" .. tracker_language.diagnostic("Run resettata: il bridge ha riavviato l'emulatore.") .. "\n")
     output:write("player=\n")
     output:write("enemy=\n")
     output:write("nextmove=\n")
@@ -3241,7 +3318,8 @@ local function sample_high_party_transition()
 end
 
 -- Diario della run per il pannello FINE RUN: una riga JSON per evento in run-log.jsonl,
--- con il testo già pronto in italiano. Solo letture: niente scritture nella RAM del gioco.
+-- con il testo in italiano e i suoi pezzi in "args" (nomi come nella ROM), da cui l'overlay rifà
+-- la frase nella lingua scelta. Solo letture: niente scritture nella RAM del gioco.
 do
     local LOG_PATH = (os.getenv("LOCALAPPDATA") or ".") .. "\\KaizoIronmonRunDesk\\run-log.jsonl"
     local log = { last_producer = nil, wild = nil, prev = nil, battle = false, ko = nil, over = false,
@@ -3291,14 +3369,18 @@ do
     local function json_text(value)
         return (tostring(value):gsub('[%c"\\]', function(c) return string.format("\\u%04x", c:byte()) end))
     end
-    local function append(kind, text)
+    -- args: i pezzi variabili della frase, sempre stringhe ("" per quelli che mancano, così la lista non ha buchi).
+    local function s(value) return value == nil and "" or tostring(value) end
+    local function append(kind, text, args)
         local status = battle_conditions.history and battle_conditions.history:status()
         local run_id = status and status.runId
         if not run_id then return end
         local file = io.open(LOG_PATH, "ab")
         if not file then return end
-        file:write(string.format('{"version":1,"runId":"%s","ts":"%s","frame":%d,"kind":"%s","text":"%s"}\n',
-            json_text(run_id), os.date("!%Y-%m-%dT%H:%M:%SZ"), emu:currentFrame(), kind, json_text(text)))
+        local list = {}
+        for i, value in ipairs(args or {}) do list[i] = '"' .. json_text(value) .. '"' end
+        file:write(string.format('{"version":1,"runId":"%s","ts":"%s","frame":%d,"kind":"%s","text":"%s","args":[%s]}\n',
+            json_text(run_id), os.date("!%Y-%m-%dT%H:%M:%SZ"), emu:currentFrame(), kind, json_text(text), table.concat(list, ",")))
         file:close()
     end
     log.append = append
@@ -3337,11 +3419,12 @@ do
                 log.wild = is_wild(record)
             elseif command == "CMD_ITEM_GET" then
                 local id, count = unsigned32(u32(record + 0x1C)), unsigned32(u32(record + 0x20))
-                append("item", "Oggetto trovato: " .. item_name(id) .. (count > 1 and (" x" .. count) or "") .. where())
+                append("item", "Oggetto trovato: " .. item_name(id) .. (count > 1 and (" x" .. count) or "") .. where(), { item_name(id), s(count), s(place()) })
             elseif command == "CMD_BATTLE_END" then
                 local outcome = unsigned32(u32(record + 0x1C))
-                if outcome == 7 then append("capture", "Catturato " .. (log.last_enemy_text or "il Pokémon avversario") .. where())
-                elseif OUTCOMES[outcome] then append("battle_end", OUTCOMES[outcome]) end
+                local last = log.last_enemy or {}
+                if outcome == 7 then append("capture", "Catturato " .. (log.last_enemy_text or "il Pokémon avversario") .. where(), { s(last.name), s(last.level), s(place()) })
+                elseif OUTCOMES[outcome] then append("battle_end", OUTCOMES[outcome], { s(outcome) }) end
                 if outcome == 1 and live and battle_conditions.eggs then battle_conditions.eggs.on_win() end
             elseif command == "CMD_OPEN_MENU_EGG" and live and battle_conditions.eggs then
                 battle_conditions.eggs.on_open()
@@ -3381,13 +3464,14 @@ do
             log.over = true
             local ok, state = pcall(function() return emu:saveStateBuffer() end)
             log.frozen = ok and state or nil
-            append("over", "Fine della run")
+            append("over", "Fine della run", {})
         end
     end
     function log.player_ko(player, enemy)
         log.ko, log.over, log.baseline = emu:currentFrame(), false, nil
         append("ko", (player and (player.name .. " Lv " .. player.level) or "Il tuo Pokémon") .. " è esausto"
-            .. (enemy and (" contro " .. enemy.name .. " Lv " .. enemy.level) or "") .. where())
+            .. (enemy and (" contro " .. enemy.name .. " Lv " .. enemy.level) or "") .. where(),
+            { s(player and player.name), s(player and player.level), s(enemy and enemy.name), s(enemy and enemy.level), s(place()) })
     end
     -- Gioco fermo: a ogni frame torna allo stato della fine della run, senza audio
     -- (altrimenti ripeterebbe lo stesso pezzetto di suono).
@@ -3427,7 +3511,7 @@ do
         log.frozen = nil
         log.ko, log.over, log.baseline, log.prev, log.battle = nil, false, nil, nil, false
         log.last_producer, log.was_active = nil, true
-        append("retry", "Lotta ripresa dall'inizio")
+        append("retry", "Lotta ripresa dall'inizio", {})
         return true
     end
 
@@ -3449,6 +3533,15 @@ do
         return table.concat(parts, ", ")
     end
     local function mon_text(mon) return mon.name .. " Lv " .. mon.level end
+    -- PP per l'overlay: "NOME|pp|max;NOME|pp|max".
+    local function pp_args(mon)
+        local parts = {}
+        for entry in (mon.moves or ""):gmatch("[^;]+") do
+            local id, pp, max, name = entry:match("^(%d+):(%d*):(%d*):([^:]*):")
+            if tonumber(id) and tonumber(id) > 0 then parts[#parts + 1] = (name ~= "" and name or ("#" .. id)) .. "|" .. pp .. "|" .. max end
+        end
+        return table.concat(parts, ";")
+    end
 
     -- Ogni snapshot (15 frame): confronta con il precedente e scrive solo i cambiamenti.
     function log.tick(player, enemy, in_battle)
@@ -3459,9 +3552,10 @@ do
             if key ~= prev.enemy_key then
                 if not log.battle then
                     local who = log.wild == true and "Pokémon selvatico " or log.wild == false and "Lotta con un allenatore: " or "Lotta contro "
-                    append("battle", who .. mon_text(enemy) .. where())
+                    append("battle", who .. mon_text(enemy) .. where(),
+                        { log.wild == true and "1" or log.wild == false and "0" or "", s(enemy.name), s(enemy.level), s(place()) })
                 else
-                    append("enemy", "L'avversario manda in campo " .. mon_text(enemy))
+                    append("enemy", "L'avversario manda in campo " .. mon_text(enemy), { s(enemy.name), s(enemy.level) })
                 end
                 prev.enemy_key, prev.enemy_moves, prev.enemy_fainted = key, moves_of(enemy), false
             else
@@ -3469,17 +3563,21 @@ do
                 for id, move in pairs(now) do
                     local before = prev.enemy_moves[id]
                     if before and move.pp and before.pp and move.pp < before.pp then
-                        append("enemy_move", enemy.name .. " usa " .. move.name .. (player and (" contro " .. player.name) or ""))
+                        append("enemy_move", enemy.name .. " usa " .. move.name .. (player and (" contro " .. player.name) or ""),
+                            { s(enemy.name), s(move.name), s(player and player.name) })
                     end
                 end
                 prev.enemy_moves = now
             end
             log.battle = true
             log.last_enemy_text = mon_text(enemy)
+            log.last_enemy = { name = enemy.name, level = enemy.level }
             if enemy.hp == 0 and not prev.enemy_fainted then
                 prev.enemy_fainted = true
                 append("defeat", "Sconfitto " .. mon_text(enemy) .. where() .. (player and (". " .. player.name
-                    .. ": PS " .. player.hp .. "/" .. player.max_hp .. ", PP " .. pp_text(player)) or ""))
+                    .. ": PS " .. player.hp .. "/" .. player.max_hp .. ", PP " .. pp_text(player)) or ""),
+                    { s(enemy.name), s(enemy.level), s(place()), s(player and player.name), s(player and player.hp),
+                      s(player and player.max_hp), s(player and pp_args(player)) })
             end
         elseif not in_battle then
             log.battle, prev.enemy_key = false, nil
@@ -3490,19 +3588,19 @@ do
             local known = prev.known[pid]
             local now = moves_of(player)
             if prev.pid and prev.pid ~= pid then
-                append("mon", "In campo il tuo " .. mon_text(player))
+                append("mon", "In campo il tuo " .. mon_text(player), { s(player.name), s(player.level) })
             elseif prev.pid == pid then
-                if prev.name ~= player.name then append("evolve", prev.name .. " si evolve in " .. player.name) end
-                if player.level > prev.level then append("level", player.name .. " sale al livello " .. player.level) end
+                if prev.name ~= player.name then append("evolve", prev.name .. " si evolve in " .. player.name, { s(prev.name), s(player.name) }) end
+                if player.level > prev.level then append("level", player.name .. " sale al livello " .. player.level, { s(player.name), s(player.level) }) end
                 for id, move in pairs(now) do
                     local before = prev.moves and prev.moves[id]
                     if not known[id] and next(known) ~= nil then
                         local old
                         for old_id, old_move in pairs(prev.moves or {}) do if not now[old_id] then old = old_move.name end end
-                        append("learn", player.name .. " impara " .. move.name .. (old and (" al posto di " .. old) or ""))
+                        append("learn", player.name .. " impara " .. move.name .. (old and (" al posto di " .. old) or ""), { s(player.name), s(move.name), s(old) })
                     elseif in_battle and before and move.pp and before.pp and move.pp < before.pp then
                         append("move", player.name .. " usa " .. move.name .. (enemy and (" contro " .. enemy.name) or "")
-                            .. " (PP " .. move.pp .. "/" .. (move.max or "?") .. ")")
+                            .. " (PP " .. move.pp .. "/" .. (move.max or "?") .. ")", { s(player.name), s(move.name), s(enemy and enemy.name), s(move.pp), move.max and s(move.max) or "?" })
                     end
                 end
             end
@@ -3531,7 +3629,13 @@ end
     battle_conditions.eggs = eggs
     math.randomseed(os.time())
 
-    local function egg_name(kind) return "Uovo " .. (NAMES[kind] or ("#" .. tostring(kind))) end
+    local NAMES_EN = { [1] = "Normal", [2] = "Fighting", [3] = "Flying", [4] = "Poison", [5] = "Ground", [6] = "Rock",
+        [7] = "Bug", [8] = "Ghost", [9] = "Steel", [11] = "Fire", [12] = "Water", [13] = "Grass",
+        [14] = "Electric", [15] = "Psychic", [16] = "Ice", [17] = "Dragon", [18] = "Dark", [19] = "Fairy" }
+    local function T(it, en) return tracker_language.english() and en or it end
+    local function egg_name(kind)
+        return T("Uovo " .. (NAMES[kind] or ("#" .. tostring(kind))), (NAMES_EN[kind] or ("#" .. tostring(kind))) .. " Egg")
+    end
     local function count()
         local total = 0
         for _, n in pairs(eggs.bag) do total = total + n end
@@ -3576,18 +3680,21 @@ end
         if math.random(100) > DROP_PERCENT then return end
         local kind = TYPES[math.random(#TYPES)]
         if count() >= BAG_SLOTS then
-            eggs.note = "Hai trovato un " .. egg_name(kind) .. ", ma la borsa è piena (" .. BAG_SLOTS .. " uova): l'hai lasciato lì."
+            eggs.note = T("Hai trovato un " .. egg_name(kind) .. ", ma la borsa è piena (" .. BAG_SLOTS .. " uova): l'hai lasciato lì.",
+                "You found a " .. egg_name(kind) .. ", but the bag is full (" .. BAG_SLOTS .. " eggs): you left it there.")
+            battle_conditions.run_log.append("egg", eggs.note, { "full", tostring(kind), tostring(BAG_SLOTS) })
         else
             eggs.bag[kind] = (eggs.bag[kind] or 0) + 1
             save_bag()
-            eggs.note = "Hai trovato un " .. egg_name(kind) .. "!"
+            eggs.note = T("Hai trovato un " .. egg_name(kind) .. "!", "You found a " .. egg_name(kind) .. "!")
+            battle_conditions.run_log.append("egg", eggs.note, { "found", tostring(kind) })
         end
-        battle_conditions.run_log.append("egg", eggs.note)
     end
 
     function eggs.on_open()
         if not ROM_MAP.egg_mailbox then
-            eggs.note = "Non trovo la casella della schiusa in questa ROM: avviala dal launcher aggiornato."
+            eggs.note = T("Non trovo la casella della schiusa in questa ROM: avviala dal launcher aggiornato.",
+                "The hatching mailbox is not in this ROM: start it from the updated launcher.")
             return
         end
         eggs.open = { id = emu:currentFrame(), place = place(), lead = unsigned32(u32(POLY_HIGH_BUFFER)) }
@@ -3608,17 +3715,19 @@ end
     local function hatch(kind, open_id)
         if eggs.pending then return end
         if not (eggs.open and eggs.open.id == open_id and still_there()) then
-            eggs.note = "Per schiudere un uovo parla con l'addetto a destra nel Centro Pokémon di Smeraldopoli."
+            eggs.note = T("Per schiudere un uovo parla con l'addetto a destra nel Centro Pokémon di Smeraldopoli.",
+                "To hatch an egg, talk to the attendant on the right in the Viridian City Pokémon Center.")
         elseif (eggs.bag[kind] or 0) < 1 then
-            eggs.note = "Nella borsa non c'è un " .. egg_name(kind) .. "."
+            eggs.note = T("Nella borsa non c'è un " .. egg_name(kind) .. ".", "There is no " .. egg_name(kind) .. " in the bag.")
         else
             local ok, counter = pcall(send_hatch, kind)
             if ok and counter then
                 eggs.pending = { kind = kind, counter = counter, lead = eggs.open.lead, waited = 0 }
                 eggs.open = nil
-                eggs.note = "Schiusa dell'" .. egg_name(kind) .. " in corso..."
+                eggs.note = T("Schiusa dell'" .. egg_name(kind) .. " in corso...", "Hatching the " .. egg_name(kind) .. "...")
             else
-                eggs.note = "Schiusa non riuscita: " .. (ok and "il gioco ha ancora un comando da leggere." or tostring(counter))
+                eggs.note = T("Schiusa non riuscita: " .. (ok and "il gioco ha ancora un comando da leggere." or tostring(counter)),
+                    "Hatching failed: " .. (ok and "the game still has a command to read." or tostring(counter)))
             end
         end
     end
@@ -3635,7 +3744,7 @@ end
         if delete and (eggs.bag[delete] or 0) > 0 then
             eggs.bag[delete] = eggs.bag[delete] - 1
             save_bag()
-            eggs.note = egg_name(delete) .. " eliminato dalla borsa."
+            eggs.note = T(egg_name(delete) .. " eliminato dalla borsa.", egg_name(delete) .. " deleted from the bag.")
         elseif kind and NAMES[kind] then
             hatch(kind, open_id)
         end
@@ -3654,7 +3763,8 @@ end
                 -- Non letto in 10 secondi: lo ritiriamo, così non parte più tardi in un momento qualsiasi.
                 pcall(w8, box + 4, u8(box + 5))
                 eggs.pending = nil
-                eggs.note = "Il gioco non ha risposto: l'" .. egg_name(pending.kind) .. " è ancora nella borsa."
+                eggs.note = T("Il gioco non ha risposto: l'" .. egg_name(pending.kind) .. " è ancora nella borsa.",
+                    "The game did not answer: the " .. egg_name(pending.kind) .. " is still in the bag.")
             end
             return
         end
@@ -3665,10 +3775,12 @@ end
         if lead and lead.personality ~= pending.lead then
             eggs.bag[pending.kind] = math.max(0, (eggs.bag[pending.kind] or 0) - 1)
             save_bag()
-            eggs.note = "Dall'" .. egg_name(pending.kind) .. " è nato " .. lead.name .. " (Lv " .. lead.level .. ")!"
-            battle_conditions.run_log.append("hatch", eggs.note)
+            eggs.note = T("Dall'" .. egg_name(pending.kind) .. " è nato " .. lead.name .. " (Lv " .. lead.level .. ")!",
+                lead.name .. " (Lv " .. lead.level .. ") hatched from the " .. egg_name(pending.kind) .. "!")
+            battle_conditions.run_log.append("hatch", eggs.note, { tostring(pending.kind), tostring(lead.name), tostring(lead.level) })
         else
-            eggs.note = "Il gioco non ha schiuso l'" .. egg_name(pending.kind) .. ": è ancora nella borsa."
+            eggs.note = T("Il gioco non ha schiuso l'" .. egg_name(pending.kind) .. ": è ancora nella borsa.",
+                "The game did not hatch the " .. egg_name(pending.kind) .. ": it is still in the bag.")
         end
     end
 end)()

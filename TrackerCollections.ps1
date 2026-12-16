@@ -24,7 +24,7 @@ function Read-TrackerCollectionStore {
         $result.Eggs = @($validEggs.ToArray())
     } catch {
         $result.ReadOnly = $true
-        $result.Error = 'Il file delle collezioni locali non è leggibile: nessun dato verrà sovrascritto.'
+        $result.Error = L 'Il file delle collezioni locali non è leggibile: nessun dato verrà sovrascritto.' 'The local collections file cannot be read: no data will be overwritten.'
     }
     return $result
 }
@@ -63,7 +63,7 @@ function Set-TrackerCollectionEgg {
     param([hashtable]$Store, [string]$Path, [string]$Id, [string]$Name, [string]$Category, [string]$Notes)
     if ($Store.ReadOnly) { throw $Store.Error }
     $Name = $Name.Trim()
-    if ($Name.Length -lt 1 -or $Name.Length -gt 80 -or $Category -notin @('Normale','Speciale','Extra','Fusione') -or $Notes.Length -gt 2000) { throw 'Inserisci un nome valido e una categoria.' }
+    if ($Name.Length -lt 1 -or $Name.Length -gt 80 -or $Category -notin @('Normale','Speciale','Extra','Fusione') -or $Notes.Length -gt 2000) { throw (L 'Inserisci un nome valido e una categoria.' 'Enter a valid name and a category.') }
     $prior = @($Store.Eggs)
     if ([string]::IsNullOrWhiteSpace($Id)) {
         $Id = [guid]::NewGuid().ToString()
@@ -71,7 +71,7 @@ function Set-TrackerCollectionEgg {
         $Store.Eggs = @($prior) + @($record)
     } else {
         $found = @($prior | Where-Object { $_.Id -eq $Id })
-        if ($found.Count -ne 1) { throw 'Uovo non trovato' }
+        if ($found.Count -ne 1) { throw (L 'Uovo non trovato' 'Egg not found') }
         $replacement = [pscustomobject]@{ Id = $Id; Name = $Name; Category = $Category; Notes = $Notes; Quantity = [int]$found[0].Quantity }
         $Store.Eggs = @($prior | ForEach-Object { if ($_.Id -eq $Id) { $replacement } else { $_ } })
     }
@@ -101,12 +101,12 @@ function New-TrackerPokedexView {
     $root = [Windows.Controls.DockPanel]::new()
     $top = [Windows.Controls.StackPanel]::new()
     [Windows.Controls.DockPanel]::SetDock($top, 'Top')
-    [void]$top.Children.Add((New-TrackerCollectionText 'POKÉDEX · REGISTRAZIONE MANUALE' 16 '#FFCF4A'))
-    [void]$top.Children.Add((New-TrackerCollectionText 'Segna tu i Pokémon. La lista è locale e non sincronizza il Pokédex di StartAB.' 12))
+    [void]$top.Children.Add((New-TrackerCollectionText (L 'POKÉDEX · REGISTRAZIONE MANUALE' 'POKÉDEX · MANUAL RECORD') 16 '#FFCF4A'))
+    [void]$top.Children.Add((New-TrackerCollectionText (L 'Segna tu i Pokémon. La lista è locale e non sincronizza il Pokédex di StartAB.' "Mark the Pokémon yourself. The list is local and does not sync StartAB's Pokédex.") 12))
     if ($Store.Error) { [void]$top.Children.Add((New-TrackerCollectionText $Store.Error 12 '#FF9D69')) }
-    $search = [Windows.Controls.TextBox]::new(); $search.ToolTip = 'Cerca un nome o un ID della ROM'; $search.Margin = [Windows.Thickness]::new(0, 2, 0, 5)
+    $search = [Windows.Controls.TextBox]::new(); $search.ToolTip = L 'Cerca un nome o un ID della ROM' 'Search for a name or a ROM ID'; $search.Margin = [Windows.Thickness]::new(0, 2, 0, 5)
     [void]$top.Children.Add($search)
-    $filter = [Windows.Controls.CheckBox]::new(); $filter.Content = 'Mostra solo i registrati'; $filter.Margin = [Windows.Thickness]::new(0, 3, 0, 5); $filter.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#D4E5FF')
+    $filter = [Windows.Controls.CheckBox]::new(); $filter.Content = L 'Mostra solo i registrati' 'Show recorded only'; $filter.Margin = [Windows.Thickness]::new(0, 3, 0, 5); $filter.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#D4E5FF')
     [void]$top.Children.Add($filter)
     $counter = New-TrackerCollectionText '' 12
     [void]$top.Children.Add($counter)
@@ -137,7 +137,7 @@ function New-TrackerPokedexView {
             try { $box.IsChecked = $Store.Pokedex.ContainsKey([string]$entry.SpeciesId) } finally { $guard.Busy = $false }
             return
         }
-        $counter.Text = "Registrati manualmente: $($Store.Pokedex.Count) / $($Species.Count)"
+        $counter.Text = (L 'Registrati manualmente:' 'Recorded manually:') + " $($Store.Pokedex.Count) / $($Species.Count)"
         if ($filter.IsChecked -and -not $box.IsChecked -and $logic.Refresh) { & $logic.Refresh }
     }.GetNewClosure()
     $list.AddHandler([Windows.Controls.Primitives.ToggleButton]::CheckedEvent, $handler)
@@ -148,10 +148,10 @@ function New-TrackerPokedexView {
             $key = [string]$mon.id; $marked = $Store.Pokedex.ContainsKey($key)
             if ($filter.IsChecked -and -not $marked) { continue }
             if ($query -and [string]$mon.name -notlike "*$query*" -and $key -notlike "*$query*") { continue }
-            [pscustomobject]@{ SpeciesId = [int]$mon.id; Label = "$($mon.name)  ·  ID ROM $key"; Marked = $marked }
+            [pscustomobject]@{ SpeciesId = [int]$mon.id; Label = "$($mon.name)  ·  $(L 'ID ROM' 'ROM ID') $key"; Marked = $marked }
         }
         $list.ItemsSource = @($rows)
-        $counter.Text = "Registrati manualmente: $($Store.Pokedex.Count) / $($Species.Count)"
+        $counter.Text = (L 'Registrati manualmente:' 'Recorded manually:') + " $($Store.Pokedex.Count) / $($Species.Count)"
     }.GetNewClosure()
     $logic.Refresh = $refresh
     $search.Add_TextChanged({ & $refresh }.GetNewClosure())
@@ -165,8 +165,8 @@ function New-TrackerEggCatalogView {
     param([hashtable]$Store, [string]$Path)
     $root = [Windows.Controls.DockPanel]::new(); $top = [Windows.Controls.StackPanel]::new()
     [Windows.Controls.DockPanel]::SetDock($top, 'Top')
-    [void]$top.Children.Add((New-TrackerCollectionText 'UOVA · CATALOGO MANUALE' 16 '#FFCF4A'))
-    [void]$top.Children.Add((New-TrackerCollectionText 'Inserisci nomi e descrizioni che conosci. Il catalogo di StartAB cambia online e non è sincronizzato.' 12))
+    [void]$top.Children.Add((New-TrackerCollectionText (L 'UOVA · CATALOGO MANUALE' 'EGGS · MANUAL CATALOGUE') 16 '#FFCF4A'))
+    [void]$top.Children.Add((New-TrackerCollectionText (L 'Inserisci nomi e descrizioni che conosci. Il catalogo di StartAB cambia online e non è sincronizzato.' "Enter the names and descriptions you know. StartAB's catalogue changes online and is not synced.") 12))
     if ($Store.Error) { [void]$top.Children.Add((New-TrackerCollectionText $Store.Error 12 '#FF9D69')) }
     [void]$root.Children.Add($top)
     $grid = [Windows.Controls.Grid]::new()
@@ -174,32 +174,34 @@ function New-TrackerEggCatalogView {
     $list = [Windows.Controls.ListBox]::new(); $list.DisplayMemberPath = 'Display'; $list.Margin = [Windows.Thickness]::new(0, 0, 8, 0)
     [void]$grid.Children.Add($list)
     $form = [Windows.Controls.StackPanel]::new(); [Windows.Controls.Grid]::SetColumn($form, 1)
-    [void]$form.Children.Add((New-TrackerCollectionText 'Nome' 12))
+    [void]$form.Children.Add((New-TrackerCollectionText (L 'Nome' 'Name') 12))
     $nameBox = [Windows.Controls.TextBox]::new(); [void]$form.Children.Add($nameBox)
-    [void]$form.Children.Add((New-TrackerCollectionText 'Categoria' 12))
-    $category = [Windows.Controls.ComboBox]::new(); $category.ItemsSource = @('Normale','Speciale','Extra','Fusione'); $category.SelectedIndex = 0; [void]$form.Children.Add($category)
-    [void]$form.Children.Add((New-TrackerCollectionText 'Descrizione e possibili Pokémon (opzionale)' 12))
+    [void]$form.Children.Add((New-TrackerCollectionText (L 'Categoria' 'Category') 12))
+    $categoryNames = [ordered]@{ Normale = (L 'Normale' 'Normal'); Speciale = (L 'Speciale' 'Special'); Extra = 'Extra'; Fusione = (L 'Fusione' 'Fusion') }
+    $category = [Windows.Controls.ComboBox]::new(); $category.DisplayMemberPath = 'Label'; $category.SelectedValuePath = 'Value'
+    $category.ItemsSource = @($categoryNames.Keys | ForEach-Object { [pscustomobject]@{ Value = $_; Label = $categoryNames[$_] } }); $category.SelectedIndex = 0; [void]$form.Children.Add($category)
+    [void]$form.Children.Add((New-TrackerCollectionText (L 'Descrizione e possibili Pokémon (opzionale)' 'Description and possible Pokémon (optional)') 12))
     $notes = [Windows.Controls.TextBox]::new(); $notes.AcceptsReturn = $true; $notes.TextWrapping = 'Wrap'; $notes.MinHeight = 75; [void]$form.Children.Add($notes)
     $actions = [Windows.Controls.StackPanel]::new(); $actions.Orientation = 'Horizontal'
-    $newButton = New-TrackerCollectionButton 'Nuovo'; $saveButton = New-TrackerCollectionButton 'Salva'; $saveButton.IsEnabled = -not $Store.ReadOnly
+    $newButton = New-TrackerCollectionButton (L 'Nuovo' 'New'); $saveButton = New-TrackerCollectionButton (L 'Salva' 'Save'); $saveButton.IsEnabled = -not $Store.ReadOnly
     [void]$actions.Children.Add($newButton); [void]$actions.Children.Add($saveButton); [void]$form.Children.Add($actions)
     $status = New-TrackerCollectionText '' 12 '#FF9D69'; [void]$form.Children.Add($status); [void]$grid.Children.Add($form); [void]$root.Children.Add($grid)
     $refresh = {
-        $list.ItemsSource = @($Store.Eggs | Sort-Object Name | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Display = "$($_.Name)  ·  $($_.Category)" } })
+        $list.ItemsSource = @($Store.Eggs | Sort-Object Name | ForEach-Object { [pscustomobject]@{ Id = $_.Id; Display = "$($_.Name)  ·  $($categoryNames[[string]$_.Category])" } })
     }.GetNewClosure()
     $list.Add_SelectionChanged({
         if ($null -eq $list.SelectedItem) { return }
         $entry = @($Store.Eggs | Where-Object { $_.Id -eq $list.SelectedItem.Id })
         if ($entry.Count -ne 1) { return }
-        $nameBox.Text = [string]$entry[0].Name; $category.SelectedItem = [string]$entry[0].Category; $notes.Text = [string]$entry[0].Notes
+        $nameBox.Text = [string]$entry[0].Name; $category.SelectedValue = [string]$entry[0].Category; $notes.Text = [string]$entry[0].Notes
     }.GetNewClosure())
     $newButton.Add_Click({ $list.SelectedItem = $null; $nameBox.Text = ''; $category.SelectedIndex = 0; $notes.Text = ''; $status.Text = '' }.GetNewClosure())
     $saveButton.Add_Click({
         try {
             $id = if ($null -ne $list.SelectedItem) { [string]$list.SelectedItem.Id } else { '' }
-            $savedId = Set-TrackerCollectionEgg -Store $Store -Path $Path -Id $id -Name $nameBox.Text -Category ([string]$category.SelectedItem) -Notes $notes.Text
+            $savedId = Set-TrackerCollectionEgg -Store $Store -Path $Path -Id $id -Name $nameBox.Text -Category ([string]$category.SelectedValue) -Notes $notes.Text
             & $refresh; $list.SelectedItem = @($list.ItemsSource | Where-Object { $_.Id -eq $savedId }) | Select-Object -First 1
-            $status.Text = 'Salvato localmente.'
+            $status.Text = L 'Salvato localmente.' 'Saved locally.'
         } catch { $status.Text = $_.Exception.Message }
     }.GetNewClosure())
     & $refresh

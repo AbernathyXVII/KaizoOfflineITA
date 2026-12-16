@@ -2,6 +2,7 @@
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 . (Join-Path $root 'TrackerExtras.ps1')
+. (Join-Path $PSScriptRoot '..\TrackerLanguage.ps1'); $global:TrackerLanguage = 'it'   # la prova controlla i testi in italiano
 . (Join-Path $root 'TrackerHistoryView.ps1')
 $testRoot=Join-Path $root 'history-view-test-data'
 [void](New-Item -ItemType Directory -Force -Path $testRoot)

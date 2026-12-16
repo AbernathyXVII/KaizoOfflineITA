@@ -2,6 +2,7 @@
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 $root = Split-Path -Parent $PSScriptRoot
 . (Join-Path $root 'CoverageFeature.ps1')
+. (Join-Path $PSScriptRoot '..\TrackerLanguage.ps1'); $global:TrackerLanguage = 'it'   # la prova controlla i testi in italiano
 . (Join-Path $root 'MoveTypeData.ps1')
 . (Join-Path $root 'MoveCategoryData.ps1')
 $moveCategoryNames = @{ 'Fisica' = 'Physical'; 'Speciale' = 'Special'; 'Stato' = 'Status' }

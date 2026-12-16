@@ -26,7 +26,7 @@ try {
     if ($controls.EnemyName.Text -ne 'ARCHEOPS') { throw 'Enemy cleared without the one-second wait' }
     # Lotta finita: via subito.
     Write-Live $cloyster '' 1
-    if ($controls.EnemyName.Text -ne 'NO OPPONENT') { throw "Enemy still shown after the battle: $($controls.EnemyName.Text)" }
+    if ($controls.EnemyName.Text -ne 'NESSUN AVVERSARIO') { throw "Enemy still shown after the battle: $($controls.EnemyName.Text)" }
     Write-Output 'Battle over: the opponent clears at once, a missing opponent mid-battle keeps the one-second wait OK'
 } finally {
     Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
