@@ -16,7 +16,8 @@ function Assert-Throws($Block, [string]$Like, [string]$What) {
 }
 try {
     $list = Get-KaizoWeeks -WeeksDir $weeks
-    if (($list -join ',') -ne '2026-12-15,2026-12-05,2026-11-03') { throw "Lista settimane: $($list -join ',')" }
+    # Settimane nuove si aggiungono in cima: le tre di partenza devono esserci sempre, in fondo.
+    if (($list -join ',') -ne (($list | Sort-Object -Descending) -join ',') -or (($list | Select-Object -Last 3) -join ',') -ne '2026-12-15,2026-12-05,2026-11-03') { throw "Lista settimane: $($list -join ',')" }
     foreach ($week in $list) {
         $out = Join-Path $temp "KaizoOfflineITA-$week.gba"
         $null = New-KaizoWeekRom -FireRedPath $FireRed -WeeksDir $weeks -Week $week -OutputPath $out -MapPath $map
@@ -52,9 +53,9 @@ try {
     [IO.File]::WriteAllText("$temp\launcher.ps1", $source, (New-Object Text.UTF8Encoding($true)))
     . "$temp\launcher.ps1"
     $saved = Get-Content (Join-Path $appData 'settings.json') -Raw | ConvertFrom-Json
-    if (@($controls.WeekBox.Items).Count -ne 3 -or $controls.WeekBox.SelectedItem.Label -ne '15/12/2026' -or $saved.Week -ne '2026-12-15') { throw 'Lista del launcher o settimana di partenza sbagliata' }
-    $controls.WeekBox.SelectedIndex = 2
+    if (@($controls.WeekBox.Items).Count -ne $list.Count -or $controls.WeekBox.SelectedItem.Week -ne $list[0] -or $saved.Week -ne $list[0]) { throw 'Lista del launcher o settimana di partenza sbagliata' }
+    $controls.WeekBox.SelectedIndex = $list.Count - 1
     $saved = Get-Content (Join-Path $appData 'settings.json') -Raw | ConvertFrom-Json
     if ($saved.Week -ne '2026-11-03' -or $saved.SavePath -ne (Join-Path $appData 'KaizoOfflineITA-2026-11-03.sav') -or $controls.SavePathFromTeam.Text -ne $saved.SavePath) { throw "Scelta della settimana: $($saved.Week) · $($saved.SavePath)" }
-    'OK: il launcher mostra le tre settimane, parte dalla più recente e la scelta cambia il salvataggio'
+    "OK: il launcher mostra le $($list.Count) settimane, parte dalla più recente e la scelta cambia il salvataggio"
 } finally { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
