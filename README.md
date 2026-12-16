@@ -40,6 +40,13 @@ Nel launcher puoi anche, se vuoi:
 - **Windows blocca il launcher o mGBA.** Ripeti i passi 2 e 3 con lo ZIP sbloccato.
 - **Nel tracker mancano le immagini dei Pokémon.** Arrivano da internet la prima volta che servono, poi restano sul PC.
 
+**Hai un problema che qui non c'è? Scrivicelo: [➕ SEGNALA UN PROBLEMA](https://github.com/AbernathyXVII/KaizoOfflineITA/issues/new)**
+
+1. Apri il link. Se GitHub te lo chiede, accedi con il tuo account oppure creane uno gratis con `Sign up`.
+2. In `Title` scrivi il problema in poche parole, per esempio «Il tracker non mostra le mosse».
+3. Nel riquadro grande sotto racconta cosa stavi facendo, quale settimana della Kaizo giocavi e cosa è successo. Se puoi, trascinaci dentro uno screenshot.
+4. Premi il pulsante verde in basso per inviare. La segnalazione resta nella scheda `Issues` del repo, dove vedi anche le risposte.
+
 ## Lingua
 
 Launcher e tracker sono in italiano o in inglese: scegli `Italiano` o `English` in alto a destra, in uno dei due, e la finestra si riapre nella lingua scelta. La scelta vale per tutti e due e per il bridge in mGBA (avvisi e borsa uova), anche con la run già avviata, ed è salvata in `%LOCALAPPDATA%\KaizoIronmonRunDesk\language.txt`. La prima volta è italiano.
