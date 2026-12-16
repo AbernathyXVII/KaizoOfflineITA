@@ -2808,7 +2808,9 @@ do
         if seed == 0 or seed ~= poly_run_seed() then clear(); return "" end
         local species = {u16(ptr + 0x31F4), u16(ptr + 0x31F6), u16(ptr + 0x31F8)}
         local selected, rival, confirmed = u16(ptr + 0x31FC), u16(ptr + 0x31FE), u16(ptr + 0x3200)
-        if selected > 2 or rival > 3 or confirmed ~= 255 then clear(); return "" end
+        -- Il valore dell'altro starter non ha un massimo fisso: il 16/12 (Palkia, Rayquaza,
+        -- Giratina) valeva 4. Serve solo a confrontare il salvataggio con il pacchetto OAK.
+        if selected > 2 or confirmed ~= 255 then clear(); return "" end
         for i = 1, 3 do
             if species[i] < 1 or species[i] > 1572 then clear(); return "" end
         end
@@ -2905,7 +2907,8 @@ end
         if seed==0 or seed~=poly_run_seed() then return end
         local selected, other, confirmed=u16(ptr+0x31FC),u16(ptr+0x31FE),u16(ptr+0x3200)
         local species={u16(ptr+0x31F4),u16(ptr+0x31F6),u16(ptr+0x31F8)}
-        if selected>2 or other>3 then return end
+        -- Niente massimo per other (16/12: valeva 4): basta che coincida con il pacchetto OAK.
+        if selected>2 then return end
         for i=1,3 do if species[i]<1 or species[i]>POLY_SPECIES_COUNT then return end end
         local raw=emu:readRange(POLY_TRACKER_LEAD_BASE,POLY_TRACKER_LEAD_SIZE)
         if type(raw)~='string' or #raw<POLY_TRACKER_LEAD_SIZE then return end
