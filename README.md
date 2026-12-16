@@ -8,7 +8,7 @@ Cosa c'è in più, cosa cambia e cosa manca rispetto al gioco sul sito di Poly: 
 
 1. Estrai o copia tutti i file nella stessa cartella.
 2. Fai doppio clic su `Avvia-Run-Desk.cmd`.
-3. Scegli l'eseguibile del tuo emulatore e la tua Pokémon Rossofuoco USA 1.0: non serve altro.
+3. Scegli la tua Pokémon Rossofuoco USA 1.0: non serve altro. L'emulatore, mGBA, è già nella cartella `mgba`.
 4. In `Team dal .sav` il salvataggio della settimana scelta è già impostato: premi `Leggi team`.
 5. Crea una run e usa il tracker per badge, traguardi, tentativi, KO, PB e note.
 
@@ -17,7 +17,7 @@ Cosa c'è in più, cosa cambia e cosa manca rispetto al gioco sul sito di Poly: 
 Il launcher non contiene ROM. Contiene le patch `.mxp` di StartAB, una per settimana, nella cartella `settimane`: la ROM viene creata sul tuo PC dalla tua Rossofuoco.
 
 1. Procurati la tua copia di **Pokémon Rossofuoco USA 1.0** (`BPRE`, SHA-256 `3d0c79f1…a8ac`).
-2. Premi `Scarica mGBA` per aprire la pagina ufficiale dell'emulatore (serve per il tracker in diretta), poi `Sfoglia` per sceglierne l'eseguibile.
+2. In `EMULATORE` il launcher usa da solo mGBA 0.10.5 della cartella `mgba` (serve per il tracker in diretta). È in modalità portatile: le sue impostazioni restano in quella cartella. Premi `Sfoglia` solo se vuoi usare un altro emulatore, oppure `Scarica mGBA` per la pagina ufficiale.
 3. In `POKÉMON ROSSOFUOCO USA 1.0` premi `Sfoglia` e scegli la tua Rossofuoco. Il launcher rifiuta una ROM diversa o modificata.
 4. Scegli la settimana e premi `AVVIA LA ROM`. Il launcher applica la patch di quella settimana e le modifiche di KaizoOfflineITA (scouting a 8, 11 e 42, saggi rimossi, schermata «Save failed» bloccata), crea la ROM da giocare, per esempio `KaizoOfflineITA-2026-12-15.gba`, in `%LOCALAPPDATA%\KaizoIronmonRunDesk` e la apre. I tuoi file originali non vengono modificati.
 
@@ -66,4 +66,4 @@ Il bridge scrive solo in `%LOCALAPPDATA%\KaizoIronmonRunDesk` (`vbam-live.txt`, 
 
 La configurazione e l'archivio sono salvati solo in `%LOCALAPPDATA%\KaizoIronmonRunDesk`.
 
-Questo progetto non include ROM, BIOS, emulatori o patch. Rispetta le licenze dei contenuti che usi e le regole della challenge.
+Questo progetto non include ROM né BIOS. Include le patch di Poly nella cartella `settimane` e mGBA 0.10.5 per Windows, non modificato, nella cartella `mgba`: mGBA ha licenza MPL 2.0 (autori e licenze in `mgba/README.html`, `mgba/LICENSE.txt` e `mgba/licenses`) e il suo codice sorgente è su https://github.com/mgba-emu/mgba. Rispetta le licenze dei contenuti che usi e le regole della challenge.

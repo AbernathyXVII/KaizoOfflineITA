@@ -1,5 +1,5 @@
 ﻿# Kaizo / Ironmon Run Desk — local Windows launcher and run tracker.
-# It never bundles, uploads, or distributes ROMs, BIOS files, or emulators.
+# It bundles mGBA 0.10.5 (mgba/, MPL 2.0) and Poly's weekly patches; it never bundles or uploads ROMs or BIOS files.
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 . (Join-Path $PSScriptRoot 'KaizoRomBuilder.ps1')
@@ -121,6 +121,9 @@ function Get-FireRedParty {
 $settings = Read-JsonFile $settingsPath ([pscustomobject]@{ EmulatorPath = ''; FireRedPath = ''; SavePath = ''; Week = '' })
 # Un settings.json scritto senza qualche voce: assegnarla dopo darebbe errore, quindi la aggiungiamo vuota.
 foreach ($name in 'EmulatorPath', 'FireRedPath', 'SavePath', 'Week') { if (-not $settings.PSObject.Properties[$name]) { $settings | Add-Member -NotePropertyName $name -NotePropertyValue '' } }
+# Senza un emulatore scelto (o se non esiste più) si usa l'mGBA del pacchetto.
+$bundledMgba = Join-Path $PSScriptRoot 'mgba\mGBA.exe'
+if (-not ($settings.EmulatorPath -and (Test-Path -LiteralPath $settings.EmulatorPath)) -and (Test-Path -LiteralPath $bundledMgba)) { $settings.EmulatorPath = $bundledMgba }
 $savedRuns = @(Read-JsonFile $runsPath @())
 $badges = @('Boulder', 'Cascade', 'Thunder', 'Rainbow', 'Soul', 'Marsh', 'Volcano', 'Earth')
 $milestones = @('Starter chosen', 'Rival 1', 'Mt. Moon', 'Lt. Surge', 'Game Corner', 'Koga', 'Silph Co.', 'Sabrina', 'Blaine', 'Victory Road', 'Elite Four', 'Champion')

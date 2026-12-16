@@ -13,3 +13,7 @@
 *.zip
 *.7z
 __pycache__/
+# mGBA del pacchetto in modalità portatile: le impostazioni di chi lo usa restano fuori
+mgba/config.ini
+mgba/qt.ini
+mgba/*.sqlite3
