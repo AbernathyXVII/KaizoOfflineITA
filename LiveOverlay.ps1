@@ -490,6 +490,29 @@ function Set-PokemonTypes {
     }
 }
 
+# Le immagini mancanti si scaricano in sottofondo: un download lento non deve fermare il tracker
+# (16/12: 12 s per lo sprite di Lickitung, con avversario e moltiplicatori fermi a inizio lotta).
+# Risponde 'ready' (il file c'è), 'pending' (download in corso) o 'failed'.
+$spriteDownloads = @{}
+function Get-SpriteFile([string]$Path, [string]$Url) {
+    if (Test-Path -LiteralPath $Path) { return 'ready' }
+    $download = $script:spriteDownloads[$Path]
+    if ($null -eq $download) {
+        Remove-Item -LiteralPath "$Path.download" -Force -ErrorAction SilentlyContinue
+        $client = New-Object System.Net.WebClient
+        $client.Headers['User-Agent'] = 'KaizoLiveTracker/1.0'
+        $script:spriteDownloads[$Path] = @{ Client = $client; Task = $client.DownloadFileTaskAsync($Url, "$Path.download") }
+        return 'pending'
+    }
+    if (-not $download.Task.IsCompleted) { return 'pending' }
+    $download.Client.Dispose(); $script:spriteDownloads.Remove($Path)
+    if ($download.Task.Status -eq 'RanToCompletion') {
+        try { Move-Item -LiteralPath "$Path.download" -Destination $Path -Force; return 'ready' } catch {}
+    }
+    Remove-Item -LiteralPath "$Path.download" -Force -ErrorAction SilentlyContinue
+    return 'failed'
+}
+
 function Set-PokemonSprite {
     param(
         [string]$PokemonName,
@@ -521,22 +544,15 @@ function Set-PokemonSprite {
     $spritePath = $null
     foreach ($candidate in $candidates) {
         $cachePath = Join-Path $spriteCachePath $candidate.File
-        if (-not (Test-Path -LiteralPath $cachePath)) {
-            $downloadPath = "$cachePath.download"
-            $webClient = $null
-            try {
-                Remove-Item -LiteralPath $downloadPath -Force -ErrorAction SilentlyContinue
-                $webClient = New-Object System.Net.WebClient
-                $webClient.Headers['User-Agent'] = 'KaizoLiveTracker/1.0'
-                $webClient.DownloadFile($candidate.Url, $downloadPath)
-                Move-Item -LiteralPath $downloadPath -Destination $cachePath -Force
-            } catch {
-                Remove-Item -LiteralPath $downloadPath -Force -ErrorAction SilentlyContinue
-            } finally {
-                if ($null -ne $webClient) { $webClient.Dispose() }
-            }
+        $state = Get-SpriteFile $cachePath $candidate.Url
+        if ($state -eq 'pending') {
+            # Senza sprite per ora; il prossimo aggiornamento (250 ms) riguarda se il download è finito.
+            $control.Tag = "pending:$spriteKey"
+            $control.Source = $null
+            $control.Visibility = 'Collapsed'
+            return
         }
-        if (Test-Path -LiteralPath $cachePath) {
+        if ($state -eq 'ready') {
             $spritePath = $cachePath
             break
         }
@@ -867,19 +883,8 @@ $opponentPartyShown = $null
 function Get-PokeBallImages {
     if ($null -ne $script:pokeBallImages -or [DateTime]::UtcNow -lt $script:pokeBallRetryUtc) { return $script:pokeBallImages }
     $path = Join-Path $spriteCachePath 'item-poke-ball.png'
-    if (-not (Test-Path -LiteralPath $path)) {
-        $webClient = $null
-        try {
-            $webClient = New-Object System.Net.WebClient
-            $webClient.Headers['User-Agent'] = 'KaizoLiveTracker/1.0'
-            $webClient.DownloadFile('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png', "$path.download")
-            Move-Item -LiteralPath "$path.download" -Destination $path -Force
-        } catch {
-            Remove-Item -LiteralPath "$path.download" -Force -ErrorAction SilentlyContinue
-        } finally {
-            if ($null -ne $webClient) { $webClient.Dispose() }
-        }
-    }
+    # Finché il download è in corso restano i pallini disegnati; la riga si ridisegna quando arriva.
+    if ((Get-SpriteFile $path 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png') -eq 'pending') { return $null }
     try {
         $live = [System.Windows.Media.Imaging.BitmapImage]::new()
         $live.BeginInit()
