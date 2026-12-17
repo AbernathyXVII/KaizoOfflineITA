@@ -996,10 +996,10 @@ function Update-Overlay {
         # Borsa uova: si apre da sola quando parli con l'addetto e, se è a schermo, si ridisegna quando cambia qualcosa.
         if ($data.ContainsKey('eggmenu')) {
             $bagStamp = if ([IO.File]::Exists($eggBagPath)) { [IO.File]::GetLastWriteTimeUtc($eggBagPath).Ticks } else { 0 }
-            $eggKey = "$($data.eggmenu)|$($data.eggnote)|$bagStamp"
+            $eggKey = "$($data.eggmenu)|$($data.eggmenukind)|$($data.eggnote)|$bagStamp"
             if ($eggKey -ne $eggState.Key) {
                 $opened = $data.eggmenu -and $data.eggmenu -ne $eggState.Menu
-                $eggState.Key = $eggKey; $eggState.Menu = [string]$data.eggmenu; $eggState.Note = [string]$data.eggnote
+                $eggState.Key = $eggKey; $eggState.Menu = [string]$data.eggmenu; $eggState.MenuKind = [string]$data.eggmenukind; $eggState.Note = [string]$data.eggnote
                 if ($opened -or $script:trackerExtras.ActiveView -eq 'eggBag') { Show-TrackerExtrasView -State $script:trackerExtras -Key 'eggBag' }
             }
         }
@@ -1186,10 +1186,10 @@ Register-TrackerExtrasProvider -State $script:trackerExtras -Key 'heals' -Provid
 Register-TrackerCollections -State $script:trackerExtras -DataDirectory $PSScriptRoot -StorePath (Join-Path $appRoot 'tracker-collections.json')
 $eggBagPath = Join-Path $appRoot 'egg-bag.txt'
 $eggRequestPath = Join-Path $appRoot 'egg-request.txt'
-$eggState = @{ Key = ''; Menu = ''; Note = '' }
+$eggState = @{ Key = ''; Menu = ''; MenuKind = ''; Note = '' }
 Register-TrackerExtrasProvider -State $script:trackerExtras -Key 'eggBag' -Provider ({
     param($State)
-    New-TrackerEggBagView -BagPath $eggBagPath -RequestPath $eggRequestPath -Menu $eggState.Menu -Note $eggState.Note
+    New-TrackerEggBagView -BagPath $eggBagPath -RequestPath $eggRequestPath -Menu $eggState.Menu -MenuKind $eggState.MenuKind -Note $eggState.Note
 }.GetNewClosure())
 $historyPath = Join-Path $appRoot 'run-history.jsonl'
 Register-TrackerExtrasProvider -State $script:trackerExtras -Key 'history' -Provider ({

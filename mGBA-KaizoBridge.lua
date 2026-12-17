@@ -28,45 +28,45 @@ do
     -- Gli avvisi per il tracker (diagnostic=) sono scritti in italiano; in inglese se ne sostituiscono i pezzi fissi,
     -- nomi e numeri restano. I pezzi più lunghi vengono prima dei più corti.
     local DIAGNOSTIC_EN = {
-        { "Indirizzi BPRE non trovati; scansione EWRAM non ancora eseguita.", "BPRE addresses not found; EWRAM scan not run yet." },
-        { "Squadra calibrata dal nome ", "Party calibrated from the name " },
-        { " non trovato come PartyPokemon verificabile", " not found as a verifiable PartyPokemon" },
-        { "; copie viste: ", "; copies seen: " },
-        { "mGBA readRange non ha restituito dati EWRAM al blocco 0x", "mGBA readRange returned no EWRAM data at block 0x" },
-        { "mGBA ha letto solo ", "mGBA read only " },
-        { " byte al blocco EWRAM 0x", " bytes at EWRAM block 0x" },
-        { "Tabella lotta calibrata: ", "Battle table calibrated: " },
-        { "Coppia battaglia Skrelp/Dragalge non trovata", "Skrelp/Dragalge battle pair not found" },
-        { "Lettura tabella lotta calibrata.", "Calibrated battle table read." },
-        { "BattlePokemon non ancora cercati.", "BattlePokemon not searched yet." },
-        { "Impossibile leggere EWRAM per cercare la battaglia.", "Unable to read EWRAM to look for the battle." },
-        { "BattlePokemon trovati a 0x", "BattlePokemon found at 0x" },
-        { "Nessuna coppia BattlePokemon valida: probabilmente non sei in battaglia.", "No valid BattlePokemon pair: you are probably not in a battle." },
-        { "Fuori battaglia: ordine mosse riletto dalla squadra.", "Out of battle: move order read again from the party." },
-        { "Fuori battaglia: squadra trovata, ordine mosse aggiornato.", "Out of battle: party found, move order updated." },
-        { "Fuori battaglia: flag Poly inattivo, ultimo tuo Pokémon mantenuto.", "Out of battle: Poly flag off, your last Pokémon kept." },
-        { "Fuori battaglia: flag Poly inattivo, avversario rimosso.", "Out of battle: Poly flag off, opponent removed." },
-        { "Fuori battaglia: ultimo tuo Pokémon verificato mantenuto.", "Out of battle: your last verified Pokémon kept." },
-        { "Transizione battaglia: BattleMon del nemico rilevato subito.", "Battle transition: opponent BattleMon detected at once." },
-        { "Avversario sconfitto: dati della battaglia rimossi.", "Opponent defeated: battle data cleared." },
-        { "Cambio avversario: BattleMon live preferito alla copia KO.", "Opponent switch: live BattleMon preferred to the fainted copy." },
-        { "Avversario attivo verificato dalle due copie live.", "Active opponent verified from both live copies." },
-        { "Mosse avversario incomplete: ", "Opponent moves incomplete: " },
-        { "Lettura diretta verificata: PS avversario aggiornati dalla RAM live.", "Direct read verified: opponent HP updated from live RAM." },
-        { "Lettura diretta verificata: alto = tuo Pokémon, basso = avversario.", "Direct read verified: high = your Pokémon, low = opponent." },
-        { "Lettura diretta: tuo Pokémon + record live completo dell'avversario.", "Direct read: your Pokémon + full live record of the opponent." },
-        { "Lettura diretta: tuo Pokémon + copia live dell'avversario.", "Direct read: your Pokémon + live copy of the opponent." },
-        { "Cattura rilevata: abilita' live trasferita al nuovo Pokémon.", "Capture detected: live ability moved to the new Pokémon." },
-        { "Cattura rilevata: copia residua dell'avversario rimossa.", "Capture detected: leftover opponent copy removed." },
-        { "Cattura rilevata: copia live residua dell'avversario rimossa.", "Capture detected: leftover live opponent copy removed." },
-        { "Lettura lotta legacy: rilevato solo il tuo Pokémon.", "Legacy battle read: only your Pokémon detected." },
-        { "Lettura copie live: dati del giocatore verificati.", "Live copies read: player data verified." },
-        { "Rilevato solo il buffer avversario.", "Only the opponent buffer detected." },
-        { "In attesa di una lotta: i buffer non sono attivi fuori battaglia.", "Waiting for a battle: the buffers are not active outside battles." },
-        { "Lettura live valida; previsione level-up non disponibile: ", "Valid live read; level-up forecast not available: " },
-        { "Lettura live valida; tabella level-up non disponibile: ", "Valid live read; level-up table not available: " },
-        { "Nuova run: in attesa del primo Pokémon.", "New run: waiting for the first Pokémon." },
-        { "Run resettata: il bridge ha riavviato l'emulatore.", "Run reset: the bridge restarted the emulator." },
+        { "Indirizzi BPRE non trovati; scansione EWRAM non ancora eseguita.", "BPRE addresses not found; EWRAM scan not run yet." },
+        { "Squadra calibrata dal nome ", "Party calibrated from the name " },
+        { " non trovato come PartyPokemon verificabile", " not found as a verifiable PartyPokemon" },
+        { "; copie viste: ", "; copies seen: " },
+        { "mGBA readRange non ha restituito dati EWRAM al blocco 0x", "mGBA readRange returned no EWRAM data at block 0x" },
+        { "mGBA ha letto solo ", "mGBA read only " },
+        { " byte al blocco EWRAM 0x", " bytes at EWRAM block 0x" },
+        { "Tabella lotta calibrata: ", "Battle table calibrated: " },
+        { "Coppia battaglia Skrelp/Dragalge non trovata", "Skrelp/Dragalge battle pair not found" },
+        { "Lettura tabella lotta calibrata.", "Calibrated battle table read." },
+        { "BattlePokemon non ancora cercati.", "BattlePokemon not searched yet." },
+        { "Impossibile leggere EWRAM per cercare la battaglia.", "Unable to read EWRAM to look for the battle." },
+        { "BattlePokemon trovati a 0x", "BattlePokemon found at 0x" },
+        { "Nessuna coppia BattlePokemon valida: probabilmente non sei in battaglia.", "No valid BattlePokemon pair: you are probably not in a battle." },
+        { "Fuori battaglia: ordine mosse riletto dalla squadra.", "Out of battle: move order read again from the party." },
+        { "Fuori battaglia: squadra trovata, ordine mosse aggiornato.", "Out of battle: party found, move order updated." },
+        { "Fuori battaglia: flag Poly inattivo, ultimo tuo Pokémon mantenuto.", "Out of battle: Poly flag off, your last Pokémon kept." },
+        { "Fuori battaglia: flag Poly inattivo, avversario rimosso.", "Out of battle: Poly flag off, opponent removed." },
+        { "Fuori battaglia: ultimo tuo Pokémon verificato mantenuto.", "Out of battle: your last verified Pokémon kept." },
+        { "Transizione battaglia: BattleMon del nemico rilevato subito.", "Battle transition: opponent BattleMon detected at once." },
+        { "Avversario sconfitto: dati della battaglia rimossi.", "Opponent defeated: battle data cleared." },
+        { "Cambio avversario: BattleMon live preferito alla copia KO.", "Opponent switch: live BattleMon preferred to the fainted copy." },
+        { "Avversario attivo verificato dalle due copie live.", "Active opponent verified from both live copies." },
+        { "Mosse avversario incomplete: ", "Opponent moves incomplete: " },
+        { "Lettura diretta verificata: PS avversario aggiornati dalla RAM live.", "Direct read verified: opponent HP updated from live RAM." },
+        { "Lettura diretta verificata: alto = tuo Pokémon, basso = avversario.", "Direct read verified: high = your Pokémon, low = opponent." },
+        { "Lettura diretta: tuo Pokémon + record live completo dell'avversario.", "Direct read: your Pokémon + full live record of the opponent." },
+        { "Lettura diretta: tuo Pokémon + copia live dell'avversario.", "Direct read: your Pokémon + live copy of the opponent." },
+        { "Cattura rilevata: abilita' live trasferita al nuovo Pokémon.", "Capture detected: live ability moved to the new Pokémon." },
+        { "Cattura rilevata: copia residua dell'avversario rimossa.", "Capture detected: leftover opponent copy removed." },
+        { "Cattura rilevata: copia live residua dell'avversario rimossa.", "Capture detected: leftover live opponent copy removed." },
+        { "Lettura lotta legacy: rilevato solo il tuo Pokémon.", "Legacy battle read: only your Pokémon detected." },
+        { "Lettura copie live: dati del giocatore verificati.", "Live copies read: player data verified." },
+        { "Rilevato solo il buffer avversario.", "Only the opponent buffer detected." },
+        { "In attesa di una lotta: i buffer non sono attivi fuori battaglia.", "Waiting for a battle: the buffers are not active outside battles." },
+        { "Lettura live valida; previsione level-up non disponibile: ", "Valid live read; level-up forecast not available: " },
+        { "Lettura live valida; tabella level-up non disponibile: ", "Valid live read; level-up table not available: " },
+        { "Nuova run: in attesa del primo Pokémon.", "New run: waiting for the first Pokémon." },
+        { "Run resettata: il bridge ha riavviato l'emulatore.", "Run reset: the bridge restarted the emulator." },
         { " a 0x", " at 0x" },
     }
     local function replace_plain(text, old, new)
@@ -3119,9 +3119,11 @@ local function write_snapshot()
         output:write("runover=" .. (battle_conditions.run_log.over and "1" or "0") .. "\n")
         -- 1 se c'è uno stato salvato all'inizio di questa lotta: "Riprova la lotta" è possibile.
         output:write("retry=" .. (battle_conditions.run_log.battle_state and "1" or "0") .. "\n")
-        -- Borsa uova: eggmenu è l'id della richiesta dell'addetto ancora valida (vuoto se non sei lì), eggnote l'ultimo avviso.
+        -- Borsa uova: eggmenu è l'id della richiesta dell'addetto ancora valida (vuoto se non sei lì), eggmenukind l'addetto
+        -- ("egg" a destra, "fusion" a sinistra), eggnote l'ultimo avviso.
         local eggs = battle_conditions.eggs
         output:write("eggmenu=" .. (eggs and eggs.open and eggs.open.id or "") .. "\n")
+        output:write("eggmenukind=" .. (eggs and eggs.open and eggs.open.menu or "") .. "\n")
         output:write("eggnote=" .. (eggs and eggs.note or ""):gsub("[\r\n]", " ") .. "\n")
         -- La presenza del campo vuoto distingue il tipo live sconosciuto da
         -- snapshot di vecchi bridge, senza indovinare i tipi dalla specie.
@@ -3457,7 +3459,9 @@ do
                 elseif OUTCOMES[outcome] then append("battle_end", OUTCOMES[outcome], { s(outcome) }) end
                 if outcome == 1 and live and battle_conditions.eggs then battle_conditions.eggs.on_win() end
             elseif command == "CMD_OPEN_MENU_EGG" and live and battle_conditions.eggs then
-                battle_conditions.eggs.on_open()
+                battle_conditions.eggs.on_open("egg")
+            elseif command == "CMD_OPEN_MENU_FUSION" and live and battle_conditions.eggs then
+                battle_conditions.eggs.on_open("fusion")
             end
             log.last_producer = (log.last_producer + 1) % 8
         end
@@ -3640,52 +3644,94 @@ do
     end
 end
 
--- Uova come sul sito, ma in locale. Dopo ogni lotta vinta c'è il 10% di trovare un uovo normale (uno dei 18 tipi di
--- Pokémon), che resta nella borsa anche fra una run e l'altra: egg-bag.txt, scritto solo da qui.
--- L'addetto a destra nel Centro Pokémon di Smeraldopoli manda CMD_OPEN_MENU_EGG (solo se in questa run non hai
--- ancora schiuso un uovo): l'overlay apre la borsa e, scelto l'uovo, rispondiamo come il sito con
--- "CMD_HATCH_EGG;<tipo>$" nella sua casella. Il gioco sostituisce il primo Pokémon della squadra con quello
--- dell'uovo, al livello 8. Le uova speciali e le fusioni non ci sono: non sono state provate.
+-- Uova come sul sito, ma in locale (catalogo della Season 4 letto sul sito il 17/12/2026). Dopo ogni lotta vinta c'è il
+-- 10% di trovare un uovo: una volta su dieci è un uovo extra (sul sito arrivano dalle missioni, che offline non ci sono),
+-- altrimenti uno a caso, tutti con la stessa probabilità, fra le uova normali, speciali e fusioni che sul sito escono in
+-- run. La borsa ha i tre scomparti del sito (16 normali e fusioni, 6 speciali, 6 extra) e resta fra una run e l'altra:
+-- egg-bag.txt, scritto solo da qui. Nel Centro Pokémon di Smeraldopoli l'addetto a destra manda CMD_OPEN_MENU_EGG (uova
+-- normali, speciali ed extra) e quello a sinistra CMD_OPEN_MENU_FUSION (fusioni), solo se in questa run non hai ancora
+-- schiuso. L'overlay apre la borsa e, scelto l'uovo, rispondiamo come il sito con "CMD_HATCH_EGG;<tipo>$" o
+-- "CMD_HATCH_FUSION;<tipo>|<tipo>$" nella sua casella. La schiusa è riuscita quando il gioco segna l'uovo della run come
+-- usato (VAR_4041 per le uova, VAR_4092 per le fusioni): Trick e Draft fanno scegliere nel gioco prima del Pokémon.
 ;(function()
     local DIR = (os.getenv("LOCALAPPDATA") or ".") .. "\\KaizoIronmonRunDesk\\"
     local BAG_PATH, REQUEST_PATH = DIR .. "egg-bag.txt", DIR .. "egg-request.txt"
-    local DROP_PERCENT, BAG_SLOTS, MAGIC = 10, 16, 0xCD1234AB
-    -- Il tipo dell'uovo è il tipo dei suoi Pokémon, nell'ordine della ROM (il 10 è il tipo ???, senza uovo).
+    local DROP_PERCENT, EXTRA_PERCENT, MAGIC = 10, 10, 0xCD1234AB
+    local SLOTS = { normal = 16, special = 6, extra = 6 }
+    local BOX_NAMES = { normal = { "normali", "normal" }, special = { "speciali", "special" }, extra = { "extra", "extra" } }
+    -- VarGet della ROM (uguale nelle tre settimane): salvataggio + (var − 0x272F) × 2.
+    local VAR_EGG, VAR_FUSION = 0x3224, 0x32C6
+    -- Il tipo dell'uovo normale è il tipo dei suoi Pokémon, nell'ordine della ROM (il 10 è il tipo ???, senza uovo).
+    -- Sul sito l'uovo Folletto (19) non c'è più: non esce, ma quello già nella borsa si schiude.
     local NAMES = { [1] = "Normale", [2] = "Lotta", [3] = "Volante", [4] = "Veleno", [5] = "Terra", [6] = "Roccia",
         [7] = "Coleottero", [8] = "Spettro", [9] = "Acciaio", [11] = "Fuoco", [12] = "Acqua", [13] = "Erba",
         [14] = "Elettro", [15] = "Psico", [16] = "Ghiaccio", [17] = "Drago", [18] = "Buio", [19] = "Folletto" }
-    local TYPES = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19 }
+    local NAMES_EN = { [1] = "Normal", [2] = "Fighting", [3] = "Flying", [4] = "Poison", [5] = "Ground", [6] = "Rock",
+        [7] = "Bug", [8] = "Ghost", [9] = "Steel", [11] = "Fire", [12] = "Water", [13] = "Grass",
+        [14] = "Electric", [15] = "Psychic", [16] = "Ice", [17] = "Dragon", [18] = "Dark", [19] = "Fairy" }
+    local SPECIAL = { [20] = "Ban", [21] = "Easy", [22] = "Tera", [23] = "Trick", [24] = "Zeta", [25] = "Sole",
+        [26] = "Sketch", [27] = "Birthday", [28] = "Medagliere", [29] = "Future", [30] = "Mega", [31] = "Reroll",
+        [38] = "Diglett", [39] = "Draft" }
+    local EXTRA = { [32] = "Rotom", [33] = "Weather", [34] = "Archeo", [35] = "One", [36] = "Pil", [37] = "God", [40] = "Matrix" }
+    -- Le fusioni del sito, con i tipi nell'ordine del nome ("Veleno Erba" = 4|13).
+    -- shortcut: senza Lotta Volante (2|3), che il sito elenca ma la tabella delle fusioni della patch del 15/12 non ha:
+    -- se una patch nuova la aggiunge, va rimessa qui.
+    local FUSIONS = { {4,13},{3,11},{3,7},{4,7},{1,3},{4,5},{4,3},{13,7},{12,2},{12,4},{6,5},{12,15},{9,14},{12,16},
+        {4,8},{15,13},{15,16},{12,3},{12,6},{6,3},{16,3},{3,14},{12,14},{15,3},{13,3},{12,5},{3,18},{15,1},{9,7},{5,3},
+        {9,5},{6,7},{2,7},{16,18},{6,11},{16,5},{9,3},{11,18},{11,2},{12,13},{13,18},{12,7},{13,2},{5,7},{8,7},{8,18},
+        {9,6},{15,2},{12,18},{5,11},{6,15},{15,5},{6,13},{9,15},{5,13},{12,9},{12,1},{8,3},{4,18},{9,2},{4,2},{16,13},
+        {16,8},{8,14},{5,18},{2,18},{12,8},{14,7},{9,13},{8,11},{5,14},{5,8},{9,18},{11,7},{1,13},{5,17},{3,17},{12,17} }
+    -- DROPS: le uova che escono in run; EXTRAS: le uova extra; ORDER: l'ordine delle righe nella borsa.
+    local DROPS, EXTRAS, ORDER = {}, {}, {}
+    for t = 1, 19 do if NAMES[t] then ORDER[#ORDER + 1] = tostring(t); if t ~= 19 then DROPS[#DROPS + 1] = tostring(t) end end end
+    for _, f in ipairs(FUSIONS) do ORDER[#ORDER + 1] = f[1] .. "-" .. f[2]; DROPS[#DROPS + 1] = f[1] .. "-" .. f[2] end
+    for t = 20, 40 do
+        if SPECIAL[t] then ORDER[#ORDER + 1] = tostring(t); DROPS[#DROPS + 1] = tostring(t) end
+        if EXTRA[t] then ORDER[#ORDER + 1] = tostring(t); EXTRAS[#EXTRAS + 1] = tostring(t) end
+    end
     local eggs = { bag = {}, open = nil, pending = nil, note = "" }
     battle_conditions.eggs = eggs
     math.randomseed(os.time())
 
-    local NAMES_EN = { [1] = "Normal", [2] = "Fighting", [3] = "Flying", [4] = "Poison", [5] = "Ground", [6] = "Rock",
-        [7] = "Bug", [8] = "Ghost", [9] = "Steel", [11] = "Fire", [12] = "Water", [13] = "Grass",
-        [14] = "Electric", [15] = "Psychic", [16] = "Ice", [17] = "Dragon", [18] = "Dark", [19] = "Fairy" }
     local function T(it, en) return tracker_language.english() and en or it end
-    local function egg_name(kind)
-        return T("Uovo " .. (NAMES[kind] or ("#" .. tostring(kind))), (NAMES_EN[kind] or ("#" .. tostring(kind))) .. " Egg")
+    -- Di un uovo nella borsa: scomparto, addetto che lo schiude, nome e comando per il gioco (nil se la chiave non vale).
+    local function info(key)
+        local a, b = key:match("^(%d+)%-(%d+)$")
+        a, b = tonumber(a), tonumber(b)
+        if a and NAMES[a] and NAMES[b] and a ~= b then
+            return { box = "normal", menu = "fusion", it = NAMES[a] .. " " .. NAMES[b], en = NAMES_EN[a] .. " " .. NAMES_EN[b],
+                command = "CMD_HATCH_FUSION;" .. a .. "|" .. b .. "$" }
+        end
+        local t = tonumber(key:match("^(%d+)$"))
+        local name = t and (SPECIAL[t] or EXTRA[t])
+        if name then return { box = SPECIAL[t] and "special" or "extra", menu = "egg", it = name, en = name, command = "CMD_HATCH_EGG;" .. t .. "$" } end
+        if t and NAMES[t] then return { box = "normal", menu = "egg", it = NAMES[t], en = NAMES_EN[t], command = "CMD_HATCH_EGG;" .. t .. "$" } end
     end
-    local function count()
+    local function egg_name(key)
+        local egg = info(key)
+        return T("Uovo " .. egg.it, egg.en .. " Egg")
+    end
+    local function count(box)
         local total = 0
-        for _, n in pairs(eggs.bag) do total = total + n end
+        for key, n in pairs(eggs.bag) do if info(key).box == box then total = total + n end end
         return total
     end
     -- Un .tmp rimasto senza il file vero: il salvataggio si è interrotto fra la cancellazione e il rinomina.
+    -- La versione 1 aveva solo le uova normali, con le stesse righe "<tipo>=<quante>".
     local function load_bag()
         local file = io.open(BAG_PATH, "r") or io.open(BAG_PATH .. ".tmp", "r")
         if not file then return end
         for line in file:lines() do
-            local kind, n = line:match("^(%d+)=(%d+)$")
-            kind, n = tonumber(kind), tonumber(n)
-            if kind and NAMES[kind] and n > 0 then eggs.bag[kind] = n end
+            local key, n = line:match("^([%d%-]+)=(%d+)$")
+            n = tonumber(n)
+            if key and info(key) and n > 0 then eggs.bag[key] = n end
         end
         file:close()
     end
     local function save_bag()
-        local lines = { "version=1" }
-        for _, kind in ipairs(TYPES) do
-            if (eggs.bag[kind] or 0) > 0 then lines[#lines + 1] = kind .. "=" .. eggs.bag[kind] end
+        local lines = { "version=2" }
+        for _, key in ipairs(ORDER) do
+            if (eggs.bag[key] or 0) > 0 then lines[#lines + 1] = key .. "=" .. eggs.bag[key] end
         end
         local file = io.open(BAG_PATH .. ".tmp", "w")
         if not file then return end
@@ -3695,6 +3741,12 @@ end
         os.rename(BAG_PATH .. ".tmp", BAG_PATH)
     end
     load_bag()
+    -- Una chiave che non è in ORDER (una fusione scritta al contrario a mano) non andrebbe più salvata: la rimettiamo in fila.
+    for key in pairs(eggs.bag) do
+        local known = false
+        for _, k in ipairs(ORDER) do if k == key then known = true end end
+        if not known then ORDER[#ORDER + 1] = key end
+    end
 
     -- La mappa in cui sei (i primi campi di gMapHeader): se cambia, sei uscito dal Centro Pokémon.
     local function place()
@@ -3705,83 +3757,95 @@ end
         return open ~= nil and not game_reports_active_battle() and place() == open.place
             and unsigned32(u32(POLY_HIGH_BUFFER)) == open.lead
     end
+    local function var(offset) return u16(unsigned32(u32(ROM_MAP.saveblock1_ptr)) + offset) end
 
     function eggs.on_win()
         if math.random(100) > DROP_PERCENT then return end
-        local kind = TYPES[math.random(#TYPES)]
-        if count() >= BAG_SLOTS then
-            eggs.note = T("Hai trovato un " .. egg_name(kind) .. ", ma la borsa è piena (" .. BAG_SLOTS .. " uova): l'hai lasciato lì.",
-                "You found a " .. egg_name(kind) .. ", but the bag is full (" .. BAG_SLOTS .. " eggs): you left it there.")
-            battle_conditions.run_log.append("egg", eggs.note, { "full", tostring(kind), tostring(BAG_SLOTS) })
+        local key = math.random(100) <= EXTRA_PERCENT and EXTRAS[math.random(#EXTRAS)] or DROPS[math.random(#DROPS)]
+        local box = info(key).box
+        if count(box) >= SLOTS[box] then
+            eggs.note = T("Hai trovato un " .. egg_name(key) .. ", ma le uova " .. BOX_NAMES[box][1] .. " sono già " .. SLOTS[box] .. ": l'hai lasciato lì.",
+                "You found a " .. egg_name(key) .. ", but you already have " .. SLOTS[box] .. " " .. BOX_NAMES[box][2] .. " eggs: you left it there.")
+            battle_conditions.run_log.append("egg", eggs.note, { "full", key, tostring(SLOTS[box]) })
         else
-            eggs.bag[kind] = (eggs.bag[kind] or 0) + 1
+            eggs.bag[key] = (eggs.bag[key] or 0) + 1
             save_bag()
-            eggs.note = T("Hai trovato un " .. egg_name(kind) .. "!", "You found a " .. egg_name(kind) .. "!")
-            battle_conditions.run_log.append("egg", eggs.note, { "found", tostring(kind) })
+            eggs.note = T("Hai trovato un " .. egg_name(key) .. "!", "You found a " .. egg_name(key) .. "!")
+            battle_conditions.run_log.append("egg", eggs.note, { "found", key })
         end
     end
 
-    function eggs.on_open()
+    -- menu: "egg" per l'addetto a destra, "fusion" per quello a sinistra.
+    function eggs.on_open(menu)
         if not ROM_MAP.egg_mailbox then
             eggs.note = T("Non trovo la casella della schiusa in questa ROM: avviala dal launcher aggiornato.",
                 "The hatching mailbox is not in this ROM: start it from the updated launcher.")
             return
         end
-        eggs.open = { id = emu:currentFrame(), place = place(), lead = unsigned32(u32(POLY_HIGH_BUFFER)) }
+        eggs.open = { id = emu:currentFrame(), place = place(), lead = unsigned32(u32(POLY_HIGH_BUFFER)), menu = menu }
     end
 
     -- Testo e magic prima, contatore per ultimo: il gioco legge il comando solo quando il contatore cambia.
-    local function send_hatch(kind)
+    local function send(command)
         local box = ROM_MAP.egg_mailbox
         local ack = u8(box + 5)
         if u8(box + 4) ~= ack then return nil end
-        local text = "CMD_HATCH_EGG;" .. kind .. "$\0"
+        local text = command .. "\0"
         for i = 1, #text do w8(box + 7 + i, text:byte(i)) end
         w32(box, MAGIC)
         w8(box + 4, (ack + 1) % 256)
         return (ack + 1) % 256
     end
 
-    local function hatch(kind, open_id)
+    local function hatch(key, open_id)
+        local egg = info(key)
         if eggs.pending then return end
         if not (eggs.open and eggs.open.id == open_id and still_there()) then
-            eggs.note = T("Per schiudere un uovo parla con l'addetto a destra nel Centro Pokémon di Smeraldopoli.",
-                "To hatch an egg, talk to the attendant on the right in the Viridian City Pokémon Center.")
-        elseif (eggs.bag[kind] or 0) < 1 then
-            eggs.note = T("Nella borsa non c'è un " .. egg_name(kind) .. ".", "There is no " .. egg_name(kind) .. " in the bag.")
+            eggs.note = T("Per schiudere parla con un addetto del Centro Pokémon di Smeraldopoli: a destra uova normali, speciali ed extra, a sinistra le fusioni.",
+                "To hatch, talk to an attendant in the Viridian City Pokémon Center: normal, special and extra eggs on the right, fusions on the left.")
+        elseif egg.menu ~= eggs.open.menu then
+            eggs.note = egg.menu == "fusion"
+                and T("Le fusioni si schiudono dall'addetto a sinistra.", "Fusions hatch at the attendant on the left.")
+                or T("Questo uovo si schiude dall'addetto a destra.", "This egg hatches at the attendant on the right.")
+        elseif (eggs.bag[key] or 0) < 1 then
+            eggs.note = T("Nella borsa non c'è un " .. egg_name(key) .. ".", "There is no " .. egg_name(key) .. " in the bag.")
         else
-            local ok, counter = pcall(send_hatch, kind)
-            if ok and counter then
-                eggs.pending = { kind = kind, counter = counter, lead = eggs.open.lead, waited = 0 }
+            local slot = egg.menu == "fusion" and VAR_FUSION or VAR_EGG
+            local ok, before = pcall(var, slot)
+            local sent
+            if ok then ok, sent = pcall(send, egg.command) end
+            if ok and sent then
+                eggs.pending = { key = key, counter = sent, lead = eggs.open.lead, slot = slot, before = before, waited = 0 }
                 eggs.open = nil
-                eggs.note = T("Schiusa dell'" .. egg_name(kind) .. " in corso...", "Hatching the " .. egg_name(kind) .. "...")
+                eggs.note = T("Schiusa dell'" .. egg_name(key) .. " in corso...", "Hatching the " .. egg_name(key) .. "...")
             else
-                eggs.note = T("Schiusa non riuscita: " .. (ok and "il gioco ha ancora un comando da leggere." or tostring(counter)),
-                    "Hatching failed: " .. (ok and "the game still has a command to read." or tostring(counter)))
+                local why = ok and T("il gioco ha ancora un comando da leggere.", "the game still has a command to read.") or tostring(sent or before)
+                eggs.note = T("Schiusa non riuscita: ", "Hatching failed: ") .. why
             end
         end
     end
 
-    -- Richieste dell'overlay (egg-request.txt, monouso): "hatch=<tipo>" con "open=<id del menu>", oppure "delete=<tipo>".
+    -- Richieste dell'overlay (egg-request.txt, monouso): "hatch=<uovo>" con "open=<id del menu>", oppure "delete=<uovo>".
+    -- L'uovo è il tipo ("22") o, per le fusioni, i due tipi ("4-13").
     function eggs.service()
         local file = io.open(REQUEST_PATH, "r")
         if not file then return end
         local text = file:read("*a") or ""
         file:close()
         os.remove(REQUEST_PATH)
-        local delete = tonumber(text:match("delete=(%d+)"))
-        local kind, open_id = tonumber(text:match("hatch=(%d+)")), tonumber(text:match("open=(%d+)"))
-        if delete and (eggs.bag[delete] or 0) > 0 then
+        local delete = text:match("delete=([%d%-]+)")
+        local key, open_id = text:match("hatch=([%d%-]+)"), tonumber(text:match("open=(%d+)"))
+        if delete and info(delete) and (eggs.bag[delete] or 0) > 0 then
             eggs.bag[delete] = eggs.bag[delete] - 1
             save_bag()
             eggs.note = T(egg_name(delete) .. " eliminato dalla borsa.", egg_name(delete) .. " deleted from the bag.")
-        elseif kind and NAMES[kind] then
-            hatch(kind, open_id)
+        elseif key and info(key) then
+            hatch(key, open_id)
         end
     end
 
-    -- A ogni frame: il menu resta aperto solo finché sei lì; la schiusa si conferma quando il gioco ha letto
-    -- il comando (contatore di risposta uguale al nostro) e il primo Pokémon della squadra è cambiato.
+    -- A ogni frame: il menu resta aperto solo finché sei lì; la schiusa si conferma quando il gioco ha letto il comando
+    -- (contatore di risposta uguale al nostro) e ha segnato l'uovo della run come usato.
     function eggs.frame()
         if eggs.open and not still_there() then eggs.open = nil end
         local pending = eggs.pending
@@ -3793,24 +3857,32 @@ end
                 -- Non letto in 10 secondi: lo ritiriamo, così non parte più tardi in un momento qualsiasi.
                 pcall(w8, box + 4, u8(box + 5))
                 eggs.pending = nil
-                eggs.note = T("Il gioco non ha risposto: l'" .. egg_name(pending.kind) .. " è ancora nella borsa.",
-                    "The game did not answer: the " .. egg_name(pending.kind) .. " is still in the bag.")
+                eggs.note = T("Il gioco non ha risposto: l'" .. egg_name(pending.key) .. " è ancora nella borsa.",
+                    "The game did not answer: the " .. egg_name(pending.key) .. " is still in the bag.")
             end
             return
         end
         pending.acked = pending.acked or pending.waited
         if pending.waited - pending.acked < 30 then return end
         eggs.pending = nil
-        local lead = read_mon(POLY_HIGH_BUFFER)
-        if lead and lead.personality ~= pending.lead then
-            eggs.bag[pending.kind] = math.max(0, (eggs.bag[pending.kind] or 0) - 1)
+        local ok, now = pcall(var, pending.slot)
+        if ok and now ~= pending.before then
+            eggs.bag[pending.key] = math.max(0, (eggs.bag[pending.key] or 0) - 1)
             save_bag()
-            eggs.note = T("Dall'" .. egg_name(pending.kind) .. " è nato " .. lead.name .. " (Lv " .. lead.level .. ")!",
-                lead.name .. " (Lv " .. lead.level .. ") hatched from the " .. egg_name(pending.kind) .. "!")
-            battle_conditions.run_log.append("hatch", eggs.note, { tostring(pending.kind), tostring(lead.name), tostring(lead.level) })
+            local lead = read_mon(POLY_HIGH_BUFFER)
+            if lead and lead.personality ~= pending.lead then
+                eggs.note = T("Dall'" .. egg_name(pending.key) .. " è nato " .. lead.name .. " (Lv " .. lead.level .. ")!",
+                    lead.name .. " (Lv " .. lead.level .. ") hatched from the " .. egg_name(pending.key) .. "!")
+                battle_conditions.run_log.append("hatch", eggs.note, { pending.key, tostring(lead.name), tostring(lead.level) })
+            else
+                -- Trick e Draft: il Pokémon arriva dopo la scelta nel gioco.
+                eggs.note = T("Hai schiuso l'" .. egg_name(pending.key) .. ": il resto si sceglie nel gioco.",
+                    "You hatched the " .. egg_name(pending.key) .. ": the rest is chosen in the game.")
+                battle_conditions.run_log.append("hatch", eggs.note, { pending.key })
+            end
         else
-            eggs.note = T("Il gioco non ha schiuso l'" .. egg_name(pending.kind) .. ": è ancora nella borsa.",
-                "The game did not hatch the " .. egg_name(pending.kind) .. ": it is still in the bag.")
+            eggs.note = T("Il gioco non ha schiuso l'" .. egg_name(pending.key) .. ": è ancora nella borsa.",
+                "The game did not hatch the " .. egg_name(pending.key) .. ": it is still in the bag.")
         end
     end
 end)()

@@ -59,12 +59,17 @@ function Format-TrackerRunEvent([string]$Kind, [string[]]$Parts, [string]$Text) 
         'learn' { return $p[0] + (L ' impara ' ' learns ') + (Get-TrackerMoveName $p[1]) + $(if ($p[2]) { (L ' al posto di ' ' in place of ') + (Get-TrackerMoveName $p[2]) } else { '' }) }
         'move' { return $p[0] + (L ' usa ' ' uses ') + (Get-TrackerMoveName $p[1]) + (& $against $p[2]) + " (PP $($p[3])/$($p[4]))" }
         'egg' {
-            $egg = L "Uovo $($script:TrackerEggNames[[int]$p[1]])" "$($script:TrackerEggNamesEn[[int]$p[1]]) Egg"
-            if ($p[0] -eq 'full') { return L "Hai trovato un $egg, ma la borsa è piena ($($p[2]) uova): l'hai lasciato lì." "You found a $egg, but the bag is full ($($p[2]) eggs): you left it there." }
+            $egg = Get-TrackerEggName $p[1]
+            if ($p[0] -eq 'full') {
+                $box = switch ((Get-TrackerEggInfo $p[1]).Box) { 'special' { L 'speciali' 'special' } 'extra' { L 'extra' 'extra' } default { L 'normali' 'normal' } }
+                return L "Hai trovato un $egg, ma le uova $box sono già $($p[2]): l'hai lasciato lì." "You found a $egg, but you already have $($p[2]) $box eggs: you left it there."
+            }
             return L "Hai trovato un $egg!" "You found a $egg!"
         }
         'hatch' {
-            $egg = L "Uovo $($script:TrackerEggNames[[int]$p[0]])" "$($script:TrackerEggNamesEn[[int]$p[0]]) Egg"
+            $egg = Get-TrackerEggName $p[0]
+            # Senza Pokémon: Trick e Draft fanno scegliere nel gioco.
+            if (-not $p[1]) { return L "Hai schiuso l'${egg}: il resto si sceglie nel gioco." "You hatched the ${egg}: the rest is chosen in the game." }
             return L "Dall'$egg è nato $($p[1]) (Lv $($p[2]))!" "$($p[1]) (Lv $($p[2])) hatched from the $egg!"
         }
     }

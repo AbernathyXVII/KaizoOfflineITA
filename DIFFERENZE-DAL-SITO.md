@@ -49,11 +49,18 @@ Lo storico conta le run fatte. Tutto resta sul PC.
 **Uova.** Sul sito le uova si vincono a fine tentativo e le gestisce il sito. Offline le gestisce il bridge, tutto sul PC:
 
 - dopo ogni lotta vinta, anche contro un Pokémon selvatico, c'è il 10% di trovare un uovo;
-- escono solo le 18 uova normali, una per tipo, scelte a caso;
-- la borsa tiene 16 uova e le conserva anche dopo un reset;
-- si schiudono dall'addetto a destra nel Centro Pokémon di Smeraldopoli, una per run come sul sito: il primo Pokémon della squadra viene sostituito da quello nato, al livello 8.
+- escono le uova normali, le uova speciali e le fusioni del catalogo del sito, tutte con la stessa probabilità;
+- una volta su dieci esce invece un uovo extra: sul sito si ottengono con le missioni, che offline non ci sono;
+- la borsa ha i tre scomparti del sito (16 normali e fusioni, 6 speciali, 6 extra) e conserva le uova anche dopo un reset;
+- si schiudono nel Centro Pokémon di Smeraldopoli: dall'addetto a destra le uova normali, speciali ed extra, da quello a sinistra le fusioni. In ogni run il gioco lascia schiudere un uovo e una fusione.
 
-La percentuale non è quella del sito, che non la mostra: l'hai scelta tu.
+Le probabilità non sono quelle del sito, che non le mostra: le hai scelte tu.
+
+Le differenze del catalogo:
+
+- l'uovo Folletto non c'è più, come sul sito: non esce, ma quello già nella borsa si schiude ancora;
+- la fusione Lotta Volante non esce: il sito la elenca, ma la patch del 15/12 non ha i suoi Pokémon;
+- gli effetti delle uova speciali ed extra li decide la ROM. Sono stati provati uno per uno fuori dal gioco, ma non tutti in una run vera. L'uovo Easy il gioco non lo schiude più quando l'avventura è avanti (nella prova, con il primo Pokémon al livello 24): in quel caso resta nella borsa.
 
 **Pokédex e catalogo uova nel tracker.** Sono registri che compili tu e restano sul PC: non si sincronizzano con StartAB.
 
@@ -63,6 +70,4 @@ La percentuale non è quella del sito, che non la mostra: l'hai scelta tu.
 
 **Account e classifica.** Non ci sono l'accesso con Twitch, l'invio dei tentativi, i punti in classifica e il tracker per abbonati del sito. Niente viene mandato a StartAB.
 
-**Uova speciali, uova extra e fusioni.** Sul sito ci sono anche le uova speciali, le uova extra e le fusioni, all'addetto di sinistra del Centro Pokémon. Offline mancano: non sono state provate. Le ricerche sulle uova sono in [egg-local-research.md](egg-local-research.md).
-
-**Le altre risposte del sito.** Tutto quello che la ROM chiede al sito resta senza risposta. Oltre alle fusioni c'è, per esempio, la richiesta di salvataggio forzato. I salvataggi normali del gioco invece funzionano.
+**Le altre risposte del sito.** Tutto quello che la ROM chiede al sito resta senza risposta. C'è, per esempio, la richiesta di salvataggio forzato. I salvataggi normali del gioco invece funzionano.
