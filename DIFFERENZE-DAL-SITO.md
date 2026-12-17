@@ -52,7 +52,8 @@ Lo storico conta le run fatte. Tutto resta sul PC.
 - escono le uova normali, le uova speciali e le fusioni del catalogo del sito, tutte con la stessa probabilità;
 - una volta su dieci esce invece un uovo extra: sul sito si ottengono con le missioni, che offline non ci sono;
 - la borsa ha i tre scomparti del sito (16 normali e fusioni, 6 speciali, 6 extra) e conserva le uova anche dopo un reset;
-- si schiudono nel Centro Pokémon di Smeraldopoli: dall'addetto a destra le uova normali, speciali ed extra, da quello a sinistra le fusioni. In ogni run il gioco lascia schiudere un uovo e una fusione.
+- si schiudono nel Centro Pokémon di Smeraldopoli: dall'addetto a destra le uova normali, speciali ed extra, da quello a sinistra le fusioni. In ogni run il gioco lascia schiudere un uovo e una fusione;
+- dopo il messaggio dell'addetto, sul sito l'uovo si sceglie in una griglia che il sito disegna sopra il gioco, con una fila per scomparto. Offline la griglia non c'è: si apre da sola la scheda `BORSA UOVA` del tracker, con gli stessi tre scomparti nello stesso ordine.
 
 Le probabilità non sono quelle del sito, che non le mostra: le hai scelte tu.
 
@@ -70,4 +71,8 @@ Le differenze del catalogo:
 
 **Account e classifica.** Non ci sono l'accesso con Twitch, l'invio dei tentativi, i punti in classifica e il tracker per abbonati del sito. Niente viene mandato a StartAB.
 
+**Tornei e altri eventi.** Sul sito, oltre alla Season 4, ci sono altri eventi, come il Wonka Tournament. Offline ci sono solo le patch della Season 4.
+
 **Le altre risposte del sito.** Tutto quello che la ROM chiede al sito resta senza risposta. C'è, per esempio, la richiesta di salvataggio forzato. I salvataggi normali del gioco invece funzionano.
+
+**Gli altri comandi del sito.** Oltre ai due per schiudere le uova, che offline manda il bridge, il sito può mandare alla ROM un comando per il suo tracker e altri 17, con nomi come Pokémon in regalo, soldi, strumenti, medaglie, Master Ball, vittoria automatica e invincibilità. Offline non li manda nessuno, ma non si perde niente: nelle patch del 3/11, del 5/12 e del 15/12 quei 17 comandi nel gioco non fanno nulla, rimandano solo un messaggio al sito.
