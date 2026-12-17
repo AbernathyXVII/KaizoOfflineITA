@@ -1,5 +1,5 @@
-﻿# Aggancia la finestra del tracker a quella di mGBA: la segue quando si sposta, si riduce a icona
-# e torna con lei, e le due finestre vengono portate in primo piano insieme.
+﻿# Aggancia la finestra del tracker a quella di mGBA: la segue quando si sposta; se una delle due
+# si riduce a icona o torna, l'altra fa lo stesso; le due finestre vengono portate in primo piano insieme.
 
 Add-Type -TypeDefinition @'
 using System;
@@ -25,6 +25,8 @@ public static class MgbaDockNative {
     [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    // Async: se mGBA è bloccata, il tracker non resta in attesa.
+    [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr h, int cmd);
 
     const uint NOSIZE = 0x1, NOMOVE = 0x2, NOZORDER = 0x4, NOACTIVATE = 0x10;
 
@@ -70,27 +72,55 @@ public static class MgbaDockNative {
 }
 '@
 
+# Ridotte a icona o no: la finestra che è cambiata dall'ultima volta trascina l'altra.
+# $State.MgbaMin e $State.MeMin sono gli stati visti l'ultima volta; $null = mGBA appena trovata, e allora comanda mGBA.
+# Restituisce cosa fare: MinimizeMe, RestoreMe, MinimizeMgba, RestoreMgba oppure ''.
+function Get-MgbaDockStep {
+    param([hashtable]$State, [bool]$MgbaMin, [bool]$MeMin)
+    # mGBA è un altro processo e cambia stato un attimo dopo il comando: si aspetta che lo faccia, al massimo un secondo.
+    if ($null -ne $State.Expect) {
+        $State.Wait -= 1
+        if ($MgbaMin -ne $State.Expect -and $State.Wait -gt 0) { return '' }
+        $State.Expect = $null; $State.MgbaMin = $MgbaMin
+    }
+    if ($MgbaMin -ne $State.MgbaMin) {
+        $State.MgbaMin = $MgbaMin; $State.MeMin = $MgbaMin
+        if ($MeMin -eq $MgbaMin) { return '' }
+        if ($MgbaMin) { return 'MinimizeMe' } else { return 'RestoreMe' }
+    }
+    if ($MeMin -ne $State.MeMin) {
+        $State.MeMin = $MeMin
+        if ($MeMin -eq $MgbaMin) { return '' }
+        $State.Expect = $MeMin; $State.Wait = 20
+        if ($MeMin) { return 'MinimizeMgba' } else { return 'RestoreMgba' }
+    }
+    return ''
+}
+
 function Start-MgbaDock {
     param([System.Windows.Window]$Window, [System.Windows.Controls.CheckBox]$Toggle)
-    $state = @{ Me = [IntPtr]::Zero; Mgba = [IntPtr]::Zero; Search = 0; LastFg = [IntPtr]::Zero; HiddenByDock = $false }
+    $state = @{ Me = [IntPtr]::Zero; Mgba = [IntPtr]::Zero; Search = 0; LastFg = [IntPtr]::Zero; MgbaMin = $null; MeMin = $null; Expect = $null; Wait = 0 }
+    # Dentro una GetNewClosure le funzioni dello script non si vedono: si passa la funzione come variabile.
+    $step = ${function:Get-MgbaDockStep}
     $dockTimer = New-Object Windows.Threading.DispatcherTimer
     $dockTimer.Interval = [TimeSpan]::FromMilliseconds(50)
     $dockTimer.Add_Tick({
-        if (-not $Toggle.IsChecked) { return }
+        if (-not $Toggle.IsChecked) { $state.MgbaMin = $null; $state.Expect = $null; return }
         if ($state.Me -eq [IntPtr]::Zero) { $state.Me = (New-Object System.Windows.Interop.WindowInteropHelper($Window)).Handle; if ($state.Me -eq [IntPtr]::Zero) { return } }
         if (-not [MgbaDockNative]::IsWindow($state.Mgba)) {
-            $state.Mgba = [IntPtr]::Zero
+            $state.Mgba = [IntPtr]::Zero; $state.MgbaMin = $null; $state.Expect = $null
             # Cercare i processi costa: una volta al secondo basta.
             if (($state.Search++ % 20) -ne 0) { return }
             $state.Mgba = [MgbaDockNative]::Find()
             if ($state.Mgba -eq [IntPtr]::Zero) { return }
         }
-        if ([MgbaDockNative]::IsIconic($state.Mgba)) {
-            if ($Window.WindowState -ne 'Minimized') { $Window.WindowState = 'Minimized'; $state.HiddenByDock = $true }
-            return
+        switch (& $step $state ([MgbaDockNative]::IsIconic($state.Mgba)) ($Window.WindowState -eq 'Minimized')) {
+            'MinimizeMe' { $Window.WindowState = 'Minimized' }
+            'RestoreMe' { $Window.WindowState = 'Normal' }
+            'MinimizeMgba' { [void][MgbaDockNative]::ShowWindowAsync($state.Mgba, 6) }   # SW_MINIMIZE
+            'RestoreMgba' { [void][MgbaDockNative]::ShowWindowAsync($state.Mgba, 9) }    # SW_RESTORE
         }
-        if ($state.HiddenByDock) { $Window.WindowState = 'Normal'; $state.HiddenByDock = $false }
-        if ($Window.WindowState -ne 'Normal') { return }
+        if ($Window.WindowState -ne 'Normal' -or [MgbaDockNative]::IsIconic($state.Mgba)) { return }
         [MgbaDockNative]::Dock($state.Me, $state.Mgba)
         $fg = [MgbaDockNative]::GetForegroundWindow()
         if ($fg -ne $state.LastFg) {
