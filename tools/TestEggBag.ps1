@@ -36,10 +36,12 @@ try {
     function Get-Buttons { @(Find-Buttons $script:trackerExtras.Content.Child) }
     function Find-Buttons($node) {
         if ($node -is [Windows.Controls.Button]) { return $node }
+        if ($node -is [Windows.Controls.ScrollViewer]) { Find-Buttons $node.Content }
         if ($node -is [Windows.Controls.Panel]) { foreach ($child in $node.Children) { Find-Buttons $child } }
     }
     function Get-Texts($node) {
         if ($node -is [Windows.Controls.TextBlock]) { return $node.Text }
+        if ($node -is [Windows.Controls.ScrollViewer]) { Get-Texts $node.Content }
         if ($node -is [Windows.Controls.Panel]) { foreach ($child in $node.Children) { Get-Texts $child } }
     }
     function Click($button) { $button.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)) }
@@ -58,7 +60,11 @@ try {
     $texts = @(Get-Texts $script:trackerExtras.Content.Child)
     $rows = @($texts | Where-Object { $_ -match '  ×\d+$' })
     if (($rows -join ' | ') -ne 'Uovo Tera  ×1 | Uovo Normale  ×1 | Uovo Fuoco  ×2 | Uovo Veleno Erba  ×1 | Uovo Matrix  ×2') { throw "Righe della borsa: $($rows -join ' | ')" }
-    foreach ($title in 'Uova speciali  1 / 6', 'Uova normali e fusioni  4 / 16', 'Uova extra  2 / 6') { if ($texts -notcontains $title) { throw "Manca il titolo '$title': $($texts -join ' | ')" } }
+    # Scomparti nell'ordine del sito, le normali divise in singole e fusioni, una linea fra uno scomparto e l'altro.
+    $layout = @($texts | Where-Object { $_ -match '^Uov[oa] |^(Singole|Fusioni)$' -and $_ -notmatch '^Uova speciali ed' }) -join ' | '
+    if ($layout -ne 'Uova speciali  1 / 6 | Uovo Tera  ×1 | Uova normali  4 / 16 | Singole | Uovo Normale  ×1 | Uovo Fuoco  ×2 | Fusioni | Uovo Veleno Erba  ×1 | Uova extra  2 / 6 | Uovo Matrix  ×2') { throw "Scomparti: $layout" }
+    $lines = @($script:trackerExtras.Content.Child.Children | Where-Object { $_ -is [Windows.Controls.ScrollViewer] } | ForEach-Object { $_.Content.Children } | Where-Object { $_ -is [Windows.Controls.Border] })
+    if ($lines.Count -ne 2) { throw "Linee fra gli scomparti: $($lines.Count)" }
     $buttons = Get-Buttons
     if ($buttons.Count -ne 10 -or @($buttons | Where-Object { $_.Content -eq 'Schiudi' -and $_.IsEnabled }).Count) { throw 'Schiudi attivo lontano dall''addetto' }
     Click (Get-Hatch 'Uovo Normale  ×1').Delete
@@ -102,13 +108,14 @@ try {
     [IO.File]::WriteAllText($eggBagPath, "version=2`n1=1`n11=1`n")
     Write-Live '' 'Dall''Uovo Fuoco è nato HEATMOR (Lv 8)!' ''
     $texts = @(Get-Texts $script:trackerExtras.Content.Child)
-    if ($texts -notcontains 'Uovo Fuoco  ×1' -or $texts -notcontains 'Dall''Uovo Fuoco è nato HEATMOR (Lv 8)!' -or $texts -contains 'Uova speciali  1 / 6') { throw "Scheda non ridisegnata: $($texts -join ' | ')" }
+    if ($texts -notcontains 'Uovo Fuoco  ×1' -or $texts -notcontains 'Dall''Uovo Fuoco è nato HEATMOR (Lv 8)!' -or $texts -contains 'Uova speciali  1 / 6' -or $texts -notcontains 'Uova speciali  0 / 6' -or $texts -contains 'Fusioni') { throw "Scheda non ridisegnata: $($texts -join ' | ')" }
     Show-TrackerExtrasView -State $script:trackerExtras -Key 'tracker'
     Write-Live '' 'Hai trovato un Uovo Acqua!' ''
     if ($script:trackerExtras.ActiveView -ne 'tracker') { throw 'La borsa si è riaperta senza l''addetto' }
     [IO.File]::WriteAllText($eggBagPath, "")
     Show-TrackerExtrasView -State $script:trackerExtras -Key 'eggBag'
-    if (@(Get-Texts $script:trackerExtras.Content.Child) -notcontains 'La borsa è vuota.') { throw 'Borsa vuota non indicata' }
+    $texts = @(Get-Texts $script:trackerExtras.Content.Child)
+    if (@($texts | Where-Object { $_ -eq 'Nessun uovo.' }).Count -ne 3 -or $texts -notcontains 'Uova normali  0 / 16' -or $texts -notcontains 'Uova extra  0 / 6') { throw "Borsa vuota non indicata: $($texts -join ' | ')" }
 
     # Diario della run: nomi delle uova nuove e righe vecchie (versione 1) ancora leggibili.
     $cases = @(
