@@ -34,6 +34,13 @@ Nel launcher puoi anche, se vuoi:
 - in `Team dal .sav` premere `Leggi team` per leggere la squadra dall'ultimo salvataggio: il salvataggio della settimana scelta è già impostato;
 - creare una run e segnare badge, traguardi, tentativi, KO, PB e note.
 
+### Una versione vecchia
+
+Le versioni della recomp sono nella pagina [Release](https://github.com/AbernathyXVII/KaizoOfflineITA/releases), ognuna con la descrizione di cosa è cambiato. Per scaricarne una, apri la sua Release e in `Assets` scegli `Source code (zip)`: nonostante il nome, è il pacchetto completo di quella versione, come lo ZIP in cima a questa pagina. Poi segui gli stessi passi della prima volta.
+
+- Fino alla v1.18 nello ZIP non ci sono le patch di Poly, e fino alla v1.19 non c'è mGBA.
+- **Attenzione alla borsa uova.** Tutte le versioni usano la stessa borsa sul PC. Quelle dalla v1.17 alla v1.30 conoscono solo le uova singole: appena la borsa cambia (un uovo trovato, schiuso o eliminato), la riscrivono senza le uova speciali, le extra e le fusioni, che vanno perse. Le versioni prima della v1.17 non hanno le uova e la borsa non la toccano.
+
 ### Se qualcosa non va
 
 - **Hai chiuso il tracker.** Premi di nuovo `▶ AVVIA LA ROM`: se mGBA è già aperto con quella ROM si riapre solo il tracker, e il gioco resta com'è.
