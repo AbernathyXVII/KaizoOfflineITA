@@ -2,7 +2,8 @@
 # ("13", "22") o, per le fusioni, i due tipi ("4-13"). Tre scomparti come sul sito: 16 normali e fusioni, 6 speciali, 6 extra.
 # L'overlay non scrive la borsa: chiede al bridge di schiudere o eliminare un uovo con egg-request.txt.
 # Schiudere si può solo davanti agli addetti del Centro Pokémon di Smeraldopoli (eggmenu ed eggmenukind nel file live):
-# a destra uova normali, speciali ed extra, a sinistra le fusioni.
+# a destra uova normali, speciali ed extra; a sinistra la macchina che fonde due uova singole ("fuse=<tipo>-<tipo>") e le
+# fusioni trovate prima che ci fosse la macchina.
 
 # Hashtable, non [ordered]: con chiavi intere un [ordered] le leggerebbe come posizioni.
 $script:TrackerEggNames = @{ 1 = 'Normale'; 2 = 'Lotta'; 3 = 'Volante'; 4 = 'Veleno'; 5 = 'Terra'; 6 = 'Roccia'; 7 = 'Coleottero'
@@ -33,6 +34,14 @@ function Get-TrackerEggInfo([string]$Key) {
     if ($script:TrackerEggExtra.Contains($t)) { return @{ Box = 'extra'; Menu = 'egg'; It = $script:TrackerEggExtra[$t]; En = $script:TrackerEggExtra[$t] } }
     if ($script:TrackerEggNames.Contains($t)) { return @{ Box = 'normal'; Menu = 'egg'; It = $script:TrackerEggNames[$t]; En = $script:TrackerEggNamesEn[$t] } }
     return $null
+}
+
+# I tipi che si fondono con un uovo singolo nella macchina dell'addetto a sinistra, dalla tabella delle fusioni.
+function Get-TrackerEggPartners([string]$Kind) {
+    foreach ($pair in $script:TrackerEggFusions) {
+        $a, $b = $pair -split '-'
+        if ($a -eq $Kind) { $b } elseif ($b -eq $Kind) { $a }
+    }
 }
 
 function Get-TrackerEggName([string]$Key) {
@@ -88,9 +97,9 @@ function New-TrackerEggBagView {
     $scroll.Content = $body
     [void]$root.Children.Add($scroll)
     $where = switch ($(if ($Menu) { $MenuKind } else { '' })) {
-        'fusion' { L 'Sei dall''addetto a sinistra: scegli la fusione da schiudere. Il primo Pokémon della squadra verrà sostituito da quello nato.' 'You are at the attendant on the left: choose the fusion to hatch. The first Pokémon in your party will be replaced by the one that hatches.' }
+        'fusion' { L 'Sei dall''addetto a sinistra: con Scegli metti un uovo singolo nella macchina, poi con Fondi scegli il secondo fra quelli che si fondono con lui. Il primo Pokémon della squadra verrà sostituito da quello nato.' 'You are at the attendant on the left: use Choose to put a single-type egg in the machine, then use Fuse to pick a second egg that fuses with it. The first Pokémon in your party will be replaced by the one that hatches.' }
         'egg' { L 'Sei dall''addetto a destra: scegli l''uovo singolo, speciale o extra da schiudere.' 'You are at the attendant on the right: choose the single-type, special or extra egg to hatch.' }
-        default { L 'Per schiudere parla con un addetto del Centro Pokémon di Smeraldopoli: a destra uova singole, speciali ed extra, a sinistra le fusioni.' 'To hatch, talk to an attendant in the Viridian City Pokémon Center: single-type, special and extra eggs on the right, fusions on the left.' }
+        default { L 'Per schiudere parla con un addetto del Centro Pokémon di Smeraldopoli: a destra uova singole, speciali ed extra, a sinistra la macchina che fonde due uova singole.' 'To hatch, talk to an attendant in the Viridian City Pokémon Center: single-type, special and extra eggs on the right, the machine that fuses two single-type eggs on the left.' }
     }
     $hint = New-TrackerExtrasText $where 12 $(if ($Menu) { '#D8F46B' } else { '#91A0B7' })
     $hint.Margin = [Windows.Thickness]::new(0,0,0,8)
@@ -101,6 +110,40 @@ function New-TrackerEggBagView {
         [void]$body.Children.Add($noteText)
     }
     $status = New-TrackerExtrasText '' 11 '#FF9D69'
+    # Macchina delle fusioni (addetto a sinistra), come sul sito: Scegli mette il primo uovo singolo nella macchina e Fondi
+    # resta acceso solo sulle uova che si fondono con lui. La scelta dura finché la scheda non si ridisegna.
+    $fusing = [bool]$Menu -and $MenuKind -eq 'fusion'
+    $pick = @{ First = '' }
+    $machine = [Collections.Generic.List[object]]::new()
+    $partners = @{}; $partnerNames = @{}; $names = @{}
+    foreach ($egg in $bag) {
+        $names[$egg.Kind] = Get-TrackerEggName $egg.Kind
+        if ($egg.Box -ne 'normal' -or $egg.Menu -ne 'egg') { continue }
+        $partners[$egg.Kind] = @(Get-TrackerEggPartners $egg.Kind)
+        $partnerNames[$egg.Kind] = @($partners[$egg.Kind] | ForEach-Object { $info = Get-TrackerEggInfo $_; L $info.It $info.En }) -join ', '
+    }
+    $refreshMachine = {
+        $first = $pick.First
+        foreach ($row in $machine) {
+            $button = $row.Button
+            if (-not $first) {
+                $button.Content = L 'Scegli' 'Choose'
+                $button.IsEnabled = @($partners[$row.Kind] | Where-Object { $names.ContainsKey($_) }).Count -gt 0
+                $button.ToolTip = if ($button.IsEnabled) { L "Metti l'$($row.Name) nella macchina delle fusioni" "Put the $($row.Name) in the fusion machine" }
+                    else { L "Nella borsa non c'è un uovo che si fonde con l'$($row.Name)" "There is no egg in the bag that fuses with the $($row.Name)" }
+            } elseif ($row.Kind -eq $first) {
+                $button.Content = L 'Annulla' 'Cancel'
+                $button.IsEnabled = $true
+                $button.ToolTip = L "Togli l'$($row.Name) dalla macchina" "Take the $($row.Name) out of the machine"
+            } else {
+                $button.Content = L 'Fondi' 'Fuse'
+                $button.IsEnabled = $partners[$first] -contains $row.Kind
+                $button.ToolTip = if ($button.IsEnabled) { L "Fondi l'$($names[$first]) con l'$($row.Name)" "Fuse the $($names[$first]) with the $($row.Name)" }
+                    else { L "L'$($row.Name) non si fonde con l'$($names[$first])" "The $($row.Name) does not fuse with the $($names[$first])" }
+            }
+        }
+        $hint.Text = if ($first) { L "Nella macchina c'è l'$($names[$first]), che si fonde con: $($partnerNames[$first]). Scegli il secondo uovo con Fondi." "The $($names[$first]) is in the machine; it fuses with: $($partnerNames[$first]). Choose the second egg with Fuse." } else { $where }
+    }.GetNewClosure()
     # I tre scomparti del sito, sempre tutti e separati da una linea come le città nella scheda MEGA. Le uova normali sono
     # divise in singole e fusioni, che si schiudono da addetti diversi.
     $boxes = @(
@@ -140,7 +183,7 @@ function New-TrackerEggBagView {
                 $hatch.IsEnabled = [bool]$Menu -and $egg.Menu -eq $MenuKind
                 $hatch.ToolTip = if ($hatch.IsEnabled) { L "Schiudi l'$name" "Hatch the $name" }
                     elseif ($fusion) { L 'Solo dall''addetto a sinistra del Centro Pokémon di Smeraldopoli' 'Only at the attendant on the left in the Viridian City Pokémon Center' }
-                    else { L 'Solo dall''addetto a destra del Centro Pokémon di Smeraldopoli' 'Only at the attendant on the right in the Viridian City Pokémon Center' }
+                    else { L 'Solo dall''addetto a destra del Centro Pokémon di Smeraldopoli, oppure fuso con un altro uovo da quello a sinistra' 'Only at the attendant on the right in the Viridian City Pokémon Center, or fused with another egg at the one on the left' }
                 [Windows.Controls.ToolTipService]::SetShowOnDisabled($hatch, $true)
                 $delete = [Windows.Controls.Button]::new(); $delete.Content = L 'Elimina' 'Delete'; $delete.Padding = [Windows.Thickness]::new(10,2,10,2); $delete.Margin = [Windows.Thickness]::new(6,0,0,0)
                 $delete.ToolTip = L "Togli un $name dalla borsa" "Remove one $name from the bag"
@@ -159,11 +202,27 @@ function New-TrackerEggBagView {
                 # Le uova normali e le fusioni sostituiscono il primo Pokémon; per speciali ed extra decide il gioco.
                 $question = if ($egg.Box -eq 'normal') { L "Schiudere l'${name}? Il primo Pokémon della squadra verrà sostituito da quello nato." "Hatch the ${name}? The first Pokémon in your party will be replaced by the one that hatches." }
                     else { L "Schiudere l'${name}? L'effetto lo decide il gioco: di solito il primo Pokémon della squadra viene sostituito." "Hatch the ${name}? The game decides the effect: usually the first Pokémon in your party is replaced." }
-                $hatch.Add_Click(({ param($sender) & $ask $sender $question "hatch=$kind`nopen=$Menu`n" }).GetNewClosure())
+                if ($fusing -and $egg.Box -eq 'normal' -and -not $fusion) {
+                    # Nella macchina il primo pulsante è Scegli, Annulla o Fondi, secondo l'uovo già scelto.
+                    $machine.Add(@{ Kind = $kind; Name = $name; Button = $hatch })
+                    $hatch.Add_Click(({
+                        param($sender)
+                        $first = $pick.First
+                        if (-not $first -or $first -eq $kind) {
+                            $pick.First = if ($first) { '' } else { $kind }
+                            & $refreshMachine
+                            return
+                        }
+                        & $ask $sender (L "Fondere l'$($names[$first]) e l'${name}? Si consumano tutte e due e il primo Pokémon della squadra verrà sostituito da quello nato." "Fuse the $($names[$first]) and the ${name}? Both are used up, and the first Pokémon in your party will be replaced by the one that hatches.") "fuse=$first-$kind`nopen=$Menu`n"
+                    }).GetNewClosure())
+                } else {
+                    $hatch.Add_Click(({ param($sender) & $ask $sender $question "hatch=$kind`nopen=$Menu`n" }).GetNewClosure())
+                }
                 $delete.Add_Click(({ param($sender) & $ask $sender (L "Eliminare un $name dalla borsa? Non si può annullare." "Delete one $name from the bag? This cannot be undone.") "delete=$kind`n" }).GetNewClosure())
             }
         }
     }
+    if ($fusing) { & $refreshMachine }
     $status.Margin = [Windows.Thickness]::new(0,8,0,0)
     [void]$body.Children.Add($status)
     return $root

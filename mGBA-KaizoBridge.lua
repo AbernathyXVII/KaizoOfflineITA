@@ -3646,11 +3646,12 @@ end
 
 -- Uova come sul sito, ma in locale (catalogo della Season 4 letto sul sito il 17/12/2026). Dopo ogni lotta vinta c'è il
 -- 10% di trovare un uovo: una volta su dieci è un uovo extra (sul sito arrivano dalle missioni, che offline non ci sono),
--- altrimenti uno a caso, tutti con la stessa probabilità, fra le uova normali, speciali e fusioni che sul sito escono in
--- run. La borsa ha i tre scomparti del sito (16 normali e fusioni, 6 speciali, 6 extra) e resta fra una run e l'altra:
+-- altrimenti uno a caso, tutti con la stessa probabilità, fra le uova normali e speciali. Le fusioni non escono: come sul
+-- sito si fanno nella macchina dell'addetto a sinistra con due uova normali di tipi che si fondono, che si consumano.
+-- La borsa ha i tre scomparti del sito (16 normali, 6 speciali, 6 extra) e resta fra una run e l'altra:
 -- egg-bag.txt, scritto solo da qui. Nel Centro Pokémon di Smeraldopoli l'addetto a destra manda CMD_OPEN_MENU_EGG (uova
 -- normali, speciali ed extra) e quello a sinistra CMD_OPEN_MENU_FUSION (fusioni), solo se in questa run non hai ancora
--- schiuso. L'overlay apre la borsa e, scelto l'uovo, rispondiamo come il sito con "CMD_HATCH_EGG;<tipo>$" o
+-- schiuso. L'overlay apre la borsa e, scelte le uova, rispondiamo come il sito con "CMD_HATCH_EGG;<tipo>$" o
 -- "CMD_HATCH_FUSION;<tipo>|<tipo>$" nella sua casella. La schiusa è riuscita quando il gioco segna l'uovo della run come
 -- usato (VAR_4041 per le uova, VAR_4092 per le fusioni): Trick e Draft fanno scegliere nel gioco prima del Pokémon.
 ;(function()
@@ -3684,7 +3685,8 @@ end
     -- DROPS: le uova che escono in run; EXTRAS: le uova extra; ORDER: l'ordine delle righe nella borsa.
     local DROPS, EXTRAS, ORDER = {}, {}, {}
     for t = 1, 19 do if NAMES[t] then ORDER[#ORDER + 1] = tostring(t); if t ~= 19 then DROPS[#DROPS + 1] = tostring(t) end end end
-    for _, f in ipairs(FUSIONS) do ORDER[#ORDER + 1] = f[1] .. "-" .. f[2]; DROPS[#DROPS + 1] = f[1] .. "-" .. f[2] end
+    -- Le fusioni non escono più, ma quelle trovate prima della macchina restano nella borsa e si schiudono ancora.
+    for _, f in ipairs(FUSIONS) do ORDER[#ORDER + 1] = f[1] .. "-" .. f[2] end
     for t = 20, 40 do
         if SPECIAL[t] then ORDER[#ORDER + 1] = tostring(t); DROPS[#DROPS + 1] = tostring(t) end
         if EXTRA[t] then ORDER[#ORDER + 1] = tostring(t); EXTRAS[#EXTRAS + 1] = tostring(t) end
@@ -3715,6 +3717,20 @@ end
         local total = 0
         for key, n in pairs(eggs.bag) do if info(key).box == box then total = total + n end end
         return total
+    end
+    -- La fusione di due uova singole, nell'ordine del sito ("4-13" anche per 13 e 4); nil se i due tipi non si fondono.
+    local function fusion_of(a, b)
+        for _, f in ipairs(FUSIONS) do
+            if (f[1] == a and f[2] == b) or (f[1] == b and f[2] == a) then return f[1] .. "-" .. f[2] end
+        end
+    end
+    -- Le uova che la schiusa consuma: l'uovo scelto o, nella macchina delle fusioni, le due uova singole.
+    local function still_in_bag(parts)
+        if #parts == 2 then
+            return T("l'" .. egg_name(parts[1]) .. " e l'" .. egg_name(parts[2]) .. " sono ancora nella borsa.",
+                "the " .. egg_name(parts[1]) .. " and the " .. egg_name(parts[2]) .. " are still in the bag.")
+        end
+        return T("l'" .. egg_name(parts[1]) .. " è ancora nella borsa.", "the " .. egg_name(parts[1]) .. " is still in the bag.")
     end
     -- Un .tmp rimasto senza il file vero: il salvataggio si è interrotto fra la cancellazione e il rinomina.
     -- La versione 1 aveva solo le uova normali, con le stesse righe "<tipo>=<quante>".
@@ -3797,8 +3813,12 @@ end
         return (ack + 1) % 256
     end
 
-    local function hatch(key, open_id)
+    -- parts: le uova della borsa da consumare (di solito l'uovo stesso; nella macchina delle fusioni le due singole).
+    local function hatch(key, open_id, parts)
         local egg = info(key)
+        parts = parts or { key }
+        local missing
+        for _, part in ipairs(parts) do if (eggs.bag[part] or 0) < 1 then missing = part end end
         if eggs.pending then return end
         if not (eggs.open and eggs.open.id == open_id and still_there()) then
             eggs.note = T("Per schiudere parla con un addetto del Centro Pokémon di Smeraldopoli: a destra uova normali, speciali ed extra, a sinistra le fusioni.",
@@ -3807,17 +3827,20 @@ end
             eggs.note = egg.menu == "fusion"
                 and T("Le fusioni si schiudono dall'addetto a sinistra.", "Fusions hatch at the attendant on the left.")
                 or T("Questo uovo si schiude dall'addetto a destra.", "This egg hatches at the attendant on the right.")
-        elseif (eggs.bag[key] or 0) < 1 then
-            eggs.note = T("Nella borsa non c'è un " .. egg_name(key) .. ".", "There is no " .. egg_name(key) .. " in the bag.")
+        elseif missing then
+            eggs.note = T("Nella borsa non c'è un " .. egg_name(missing) .. ".", "There is no " .. egg_name(missing) .. " in the bag.")
         else
             local slot = egg.menu == "fusion" and VAR_FUSION or VAR_EGG
             local ok, before = pcall(var, slot)
             local sent
             if ok then ok, sent = pcall(send, egg.command) end
             if ok and sent then
-                eggs.pending = { key = key, counter = sent, lead = eggs.open.lead, slot = slot, before = before, waited = 0 }
+                eggs.pending = { key = key, parts = parts, counter = sent, lead = eggs.open.lead, slot = slot, before = before, waited = 0 }
                 eggs.open = nil
-                eggs.note = T("Schiusa dell'" .. egg_name(key) .. " in corso...", "Hatching the " .. egg_name(key) .. "...")
+                eggs.note = #parts == 2
+                    and T("Fusione dell'" .. egg_name(parts[1]) .. " e dell'" .. egg_name(parts[2]) .. " in corso...",
+                        "Fusing the " .. egg_name(parts[1]) .. " and the " .. egg_name(parts[2]) .. "...")
+                    or T("Schiusa dell'" .. egg_name(key) .. " in corso...", "Hatching the " .. egg_name(key) .. "...")
             else
                 local why = ok and T("il gioco ha ancora un comando da leggere.", "the game still has a command to read.") or tostring(sent or before)
                 eggs.note = T("Schiusa non riuscita: ", "Hatching failed: ") .. why
@@ -3825,7 +3848,8 @@ end
         end
     end
 
-    -- Richieste dell'overlay (egg-request.txt, monouso): "hatch=<uovo>" con "open=<id del menu>", oppure "delete=<uovo>".
+    -- Richieste dell'overlay (egg-request.txt, monouso): "hatch=<uovo>" o "fuse=<tipo>-<tipo>" (le due uova singole della
+    -- macchina delle fusioni) con "open=<id del menu>", oppure "delete=<uovo>".
     -- L'uovo è il tipo ("22") o, per le fusioni, i due tipi ("4-13").
     function eggs.service()
         local file = io.open(REQUEST_PATH, "r")
@@ -3835,12 +3859,22 @@ end
         os.remove(REQUEST_PATH)
         local delete = text:match("delete=([%d%-]+)")
         local key, open_id = text:match("hatch=([%d%-]+)"), tonumber(text:match("open=(%d+)"))
+        local fuse_a, fuse_b = text:match("fuse=(%d+)%-(%d+)")
         if delete and info(delete) and (eggs.bag[delete] or 0) > 0 then
             eggs.bag[delete] = eggs.bag[delete] - 1
             save_bag()
             eggs.note = T(egg_name(delete) .. " eliminato dalla borsa.", egg_name(delete) .. " deleted from the bag.")
         elseif key and info(key) then
             hatch(key, open_id)
+        elseif fuse_a then
+            local a, b = tonumber(fuse_a), tonumber(fuse_b)
+            local fusion = fusion_of(a, b)
+            if fusion then
+                hatch(fusion, open_id, { tostring(a), tostring(b) })
+            elseif NAMES[a] and NAMES[b] then
+                eggs.note = T("L'" .. egg_name(tostring(a)) .. " e l'" .. egg_name(tostring(b)) .. " non si fondono.",
+                    "The " .. egg_name(tostring(a)) .. " and the " .. egg_name(tostring(b)) .. " do not fuse.")
+            end
         end
     end
 
@@ -3857,8 +3891,7 @@ end
                 -- Non letto in 10 secondi: lo ritiriamo, così non parte più tardi in un momento qualsiasi.
                 pcall(w8, box + 4, u8(box + 5))
                 eggs.pending = nil
-                eggs.note = T("Il gioco non ha risposto: l'" .. egg_name(pending.key) .. " è ancora nella borsa.",
-                    "The game did not answer: the " .. egg_name(pending.key) .. " is still in the bag.")
+                eggs.note = T("Il gioco non ha risposto: ", "The game did not answer: ") .. still_in_bag(pending.parts)
             end
             return
         end
@@ -3867,7 +3900,7 @@ end
         eggs.pending = nil
         local ok, now = pcall(var, pending.slot)
         if ok and now ~= pending.before then
-            eggs.bag[pending.key] = math.max(0, (eggs.bag[pending.key] or 0) - 1)
+            for _, part in ipairs(pending.parts) do eggs.bag[part] = math.max(0, (eggs.bag[part] or 0) - 1) end
             save_bag()
             local lead = read_mon(POLY_HIGH_BUFFER)
             if lead and lead.personality ~= pending.lead then
@@ -3880,6 +3913,8 @@ end
                     "You hatched the " .. egg_name(pending.key) .. ": the rest is chosen in the game.")
                 battle_conditions.run_log.append("hatch", eggs.note, { pending.key })
             end
+        elseif #pending.parts == 2 then
+            eggs.note = T("Il gioco non ha fuso le uova: ", "The game did not fuse the eggs: ") .. still_in_bag(pending.parts)
         else
             eggs.note = T("Il gioco non ha schiuso l'" .. egg_name(pending.key) .. ": è ancora nella borsa.",
                 "The game did not hatch the " .. egg_name(pending.key) .. ": it is still in the bag.")

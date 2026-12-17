@@ -88,15 +88,34 @@ try {
     if (-not ($global:eggAsked[-1] -match 'lo decide il gioco')) { throw 'Domanda di conferma dello speciale' }
     Remove-Item $eggRequestPath
 
-    # Addetto a sinistra: solo le fusioni.
+    # Addetto a sinistra: la macchina delle fusioni. Scegli mette il primo uovo singolo nella macchina, Fondi resta acceso
+    # solo sulle uova che si fondono con lui (Normale e Psico sì, Fuoco con nessuna delle due), Annulla lo toglie.
+    # Le fusioni trovate prima della macchina si schiudono ancora.
+    $oldBag = [IO.File]::ReadAllText($eggBagPath)
+    [IO.File]::WriteAllText($eggBagPath, "version=2`n1=2`n11=1`n15=1`n4-13=1`n22=1`n")
     Write-Live '5300' '' 'fusion'
-    if (-not ((Get-Texts $script:trackerExtras.Content.Child) -match 'Sei dall''addetto a sinistra')) { throw 'Avviso dell''addetto a sinistra mancante' }
-    if ((Get-Hatch 'Uovo Fuoco  ×2').Hatch.IsEnabled -or (Get-Hatch 'Uovo Tera  ×1').Hatch.IsEnabled) { throw 'Uovo schiudibile dall''addetto delle fusioni' }
+    if (-not ((Get-Texts $script:trackerExtras.Content.Child) -match 'Sei dall''addetto a sinistra: con Scegli')) { throw 'Avviso dell''addetto a sinistra mancante' }
+    if ((Get-Hatch 'Uovo Tera  ×1').Hatch.IsEnabled) { throw 'Uovo speciale schiudibile dall''addetto delle fusioni' }
+    $normal = Get-Hatch 'Uovo Normale  ×2'; $fire = Get-Hatch 'Uovo Fuoco  ×1'; $psychic = Get-Hatch 'Uovo Psico  ×1'
+    $state = { @($normal, $fire, $psychic | ForEach-Object { "$($_.Hatch.Content):$([int]$_.Hatch.IsEnabled)" }) -join ' ' }
+    if ((& $state) -ne 'Scegli:1 Scegli:0 Scegli:1') { throw "Macchina vuota: $(& $state)" }
+    Click $normal.Hatch
+    if ((& $state) -ne 'Annulla:1 Fondi:0 Fondi:1') { throw "Uovo Normale nella macchina: $(& $state)" }
+    if ((Get-Texts $script:trackerExtras.Content.Child) -notcontains 'Nella macchina c''è l''Uovo Normale, che si fonde con: Volante, Psico, Acqua, Erba. Scegli il secondo uovo con Fondi.') { throw 'Avviso della macchina mancante' }
+    if (Test-Path $eggRequestPath) { throw 'Scegli ha già mandato una richiesta' }
+    Click $normal.Hatch
+    if ((& $state) -ne 'Scegli:1 Scegli:0 Scegli:1') { throw "Annulla: $(& $state)" }
+    if (-not ((Get-Texts $script:trackerExtras.Content.Child) -match '^Sei dall''addetto a sinistra: con Scegli')) { throw 'Avviso non tornato com''era dopo Annulla' }
+    Click $psychic.Hatch
+    Click $normal.Hatch
+    if ([IO.File]::ReadAllText($eggRequestPath) -ne "fuse=15-1`nopen=5300`n") { throw "Richiesta della macchina: $([IO.File]::ReadAllText($eggRequestPath))" }
+    if ($global:eggAsked[-1] -ne 'Fondere l''Uovo Psico e l''Uovo Normale? Si consumano tutte e due e il primo Pokémon della squadra verrà sostituito da quello nato.') { throw "Domanda della macchina: $($global:eggAsked[-1])" }
     $fusion = Get-Hatch 'Uovo Veleno Erba  ×1'
-    if (-not $fusion.Hatch.IsEnabled) { throw 'Fusione spenta dall''addetto a sinistra' }
+    if (-not $fusion.Hatch.IsEnabled -or $fusion.Hatch.Content -ne 'Schiudi') { throw 'Fusione vecchia spenta dall''addetto a sinistra' }
     Click $fusion.Hatch
     if ([IO.File]::ReadAllText($eggRequestPath) -ne "hatch=4-13`nopen=5300`n") { throw "Richiesta della fusione: $([IO.File]::ReadAllText($eggRequestPath))" }
     Remove-Item $eggRequestPath
+    [IO.File]::WriteAllText($eggBagPath, $oldBag)
 
     # Bridge vecchio, senza eggmenukind: era l'addetto a destra.
     Show-TrackerExtrasView -State $script:trackerExtras -Key 'tracker'
@@ -124,7 +143,8 @@ try {
         ,@('egg', @('full', '22', '6'), 'Hai trovato un Uovo Tera, ma le uova speciali sono già 6: l''hai lasciato lì.')
         ,@('egg', @('full', '11', '16'), 'Hai trovato un Uovo Fuoco, ma le uova normali sono già 16: l''hai lasciato lì.')
         ,@('hatch', @('39'), 'Hai schiuso l''Uovo Draft: il resto si sceglie nel gioco.')
-        ,@('hatch', @('4-13', 'VILEPLUME', '8'), 'Dall''Uovo Veleno Erba è nato VILEPLUME (Lv 8)!'))
+        ,@('hatch', @('4-13', 'VILEPLUME', '8'), 'Dall''Uovo Veleno Erba è nato VILEPLUME (Lv 8)!')
+        ,@('hatch', @('1-3', 'FEAROW', '8'), 'Dall''Uovo Normale Volante è nato FEAROW (Lv 8)!'))
     foreach ($case in $cases) {
         $got = Format-TrackerRunEvent $case[0] $case[1] 'x'
         if ($got -ne $case[2]) { throw "Diario: '$got' invece di '$($case[2])'" }

@@ -49,18 +49,18 @@ Lo storico conta le run fatte. Tutto resta sul PC.
 **Uova.** Sul sito le uova si vincono a fine tentativo e le gestisce il sito. Offline le gestisce il bridge, tutto sul PC:
 
 - dopo ogni lotta vinta, anche contro un Pokémon selvatico, c'è il 10% di trovare un uovo;
-- escono le uova normali, le uova speciali e le fusioni del catalogo del sito, tutte con la stessa probabilità;
+- escono le uova normali e le uova speciali del catalogo del sito, tutte con la stessa probabilità. Le fusioni non escono: come sul sito si fanno dall'addetto a sinistra, unendo due uova normali;
 - una volta su dieci esce invece un uovo extra: sul sito si ottengono con le missioni, che offline non ci sono;
-- la borsa ha i tre scomparti del sito (16 normali e fusioni, 6 speciali, 6 extra) e conserva le uova anche dopo un reset;
+- la borsa ha i tre scomparti del sito (16 normali, 6 speciali, 6 extra) e conserva le uova anche dopo un reset;
 - si schiudono nel Centro Pokémon di Smeraldopoli: dall'addetto a destra le uova normali, speciali ed extra, da quello a sinistra le fusioni. In ogni run il gioco lascia schiudere un uovo e una fusione;
-- dopo il messaggio dell'addetto, sul sito l'uovo si sceglie in una griglia che il sito disegna sopra il gioco, con una fila per scomparto. Offline la griglia non c'è: si apre da sola la scheda `BORSA UOVA` del tracker, con gli stessi tre scomparti nello stesso ordine.
+- dopo il messaggio dell'addetto, sul sito l'uovo si sceglie in una griglia che il sito disegna sopra il gioco, con una fila per scomparto. Dall'addetto a sinistra il sito disegna invece una macchina con due capsule: messo il primo uovo, restano accese solo le uova che si fondono con lui. Offline non ci sono né la griglia né la macchina: si apre da sola la scheda `BORSA UOVA` del tracker, con gli stessi tre scomparti nello stesso ordine. A sinistra il primo uovo si mette nella macchina con `Scegli` e il secondo si sceglie con `Fondi`, che resta acceso solo sulle uova che si fondono con il primo.
 
 Le probabilità non sono quelle del sito, che non le mostra: le hai scelte tu.
 
 Le differenze del catalogo:
 
 - l'uovo Folletto non c'è più, come sul sito: non esce, ma quello già nella borsa si schiude ancora;
-- la fusione Lotta Volante non esce: il sito la elenca, ma la patch del 15/12 non ha i suoi Pokémon;
+- l'uovo Lotta e l'uovo Volante non si fondono: il sito elenca la loro fusione, ma la patch del 15/12 non ha i suoi Pokémon;
 - gli effetti delle uova speciali ed extra li decide la ROM. Sono stati provati uno per uno fuori dal gioco, ma non tutti in una run vera. L'uovo Easy il gioco non lo schiude più quando l'avventura è avanti (nella prova, con il primo Pokémon al livello 24): in quel caso resta nella borsa.
 
 **Pokédex e catalogo uova nel tracker.** Sono registri che compili tu e restano sul PC: non si sincronizzano con StartAB.
