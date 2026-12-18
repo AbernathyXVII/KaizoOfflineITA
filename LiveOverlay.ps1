@@ -117,7 +117,7 @@ $moveCategoryColors = @{ 'Physical' = '#FF9D69'; 'Special' = '#81B9EF'; 'Status'
         </StackPanel>
       </Grid>
       <Grid Grid.Row="1" Margin="0,0,0,10"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <Border Grid.Column="1" Background="#121A2A" BorderBrush="#60708C" BorderThickness="1" Padding="9" Margin="5,0,0,0"><Grid><TextBlock x:Name="BridgeHint" Text="Premi AVVIA LA ROM nel launcher: mGBA si apre con il bridge già caricato." Foreground="#B9C6DE" TextWrapping="Wrap" FontSize="11"/><StackPanel x:Name="OpponentParty" Orientation="Horizontal" Visibility="Collapsed"><TextBlock Text="Opponent's Pokémon" Foreground="#B9C6DE" FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0"/><StackPanel x:Name="OpponentBalls" Orientation="Horizontal" VerticalAlignment="Center"/><TextBlock x:Name="OpponentWild" Text="Wild Pokémon" Visibility="Collapsed" Foreground="#D8F46B" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/></StackPanel></Grid></Border>
+      <Border Grid.Column="1" Background="#121A2A" BorderBrush="#60708C" BorderThickness="1" Padding="9" Margin="5,0,0,0"><Grid><TextBlock Visibility="Collapsed" x:Name="BridgeHint" Text="Premi AVVIA LA ROM nel launcher: mGBA si apre con il bridge già caricato." Foreground="#B9C6DE" TextWrapping="Wrap" FontSize="11"/><StackPanel x:Name="OpponentParty" Orientation="Horizontal" Visibility="Visible"><TextBlock Text="Opponent's Pokémon" Foreground="#B9C6DE" FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0"/><StackPanel x:Name="OpponentBalls" Orientation="Horizontal" VerticalAlignment="Center"/><TextBlock x:Name="OpponentNone" Text="—" Foreground="#B9C6DE" FontSize="11" VerticalAlignment="Center"/><TextBlock x:Name="OpponentWild" Text="Wild Pokémon" Visibility="Collapsed" Foreground="#D8F46B" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/></StackPanel></Grid></Border>
       <Border Background="#121A2A" BorderBrush="#60708C" BorderThickness="1" Padding="9" Margin="0,0,5,0"><TextBlock x:Name="MyMega" Text="Il mio Pokémon   —" Foreground="#B9C6DE" FontSize="11" TextWrapping="Wrap" VerticalAlignment="Center"/></Border>
       </Grid>
       <Grid x:Name="MainContent" Grid.Row="2">
@@ -239,7 +239,7 @@ Convert-TrackerXaml $xaml @{
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [Windows.Markup.XamlReader]::Load($reader)
 $controls = @{}
-@('LiveState','BridgeHint','OpponentParty','OpponentBalls','OpponentWild','MyMega','PlayerSprite','PlayerName','PlayerLevel','PlayerTypes','PlayerHpBar','PlayerHp','PlayerDetails','PlayerItem','PlayerAbility','PlayerAbilityDescription','PlayerShiny','StatAtk','StatDef','StatSpa','StatSpd','StatSpe','StatBst','StatAtkLabel','StatDefLabel','StatSpaLabel','StatSpdLabel','StatSpeLabel','Move1','Move2','Move3','Move4','MoveType1','MoveType2','MoveType3','MoveType4','MoveClass1','MoveClass2','MoveClass3','MoveClass4','MoveData1','MoveData2','MoveData3','MoveData4','MovePp1','MovePp2','MovePp3','MovePp4','MoveEffect1','MoveEffect2','MoveEffect3','MoveEffect4','EnemySprite','EnemyName','EnemyLevel','EnemyTypes','EnemyHpBar','EnemyHp','EnemyDetails','EnemyItem','EnemyAbility','EnemyAbilityDescription','EnemyShiny','EnemyStatAtk','EnemyStatDef','EnemyStatSpa','EnemyStatSpd','EnemyStatSpe','EnemyStatBst','EnemyStatAtkLabel','EnemyStatDefLabel','EnemyStatSpaLabel','EnemyStatSpdLabel','EnemyStatSpeLabel','EnemyMove1','EnemyMove2','EnemyMove3','EnemyMove4','EnemyMoveType1','EnemyMoveType2','EnemyMoveType3','EnemyMoveType4','EnemyMoveClass1','EnemyMoveClass2','EnemyMoveClass3','EnemyMoveClass4','EnemyMoveData1','EnemyMoveData2','EnemyMoveData3','EnemyMoveData4','EnemyMovePp1','EnemyMovePp2','EnemyMovePp3','EnemyMovePp4','LevelUpSchedule','LevelUpScheduleHint','LastUpdate','NewRun') | ForEach-Object { $controls[$_] = $window.FindName($_) }
+@('LiveState','BridgeHint','OpponentParty','OpponentBalls','OpponentWild','OpponentNone','MyMega','PlayerSprite','PlayerName','PlayerLevel','PlayerTypes','PlayerHpBar','PlayerHp','PlayerDetails','PlayerItem','PlayerAbility','PlayerAbilityDescription','PlayerShiny','StatAtk','StatDef','StatSpa','StatSpd','StatSpe','StatBst','StatAtkLabel','StatDefLabel','StatSpaLabel','StatSpdLabel','StatSpeLabel','Move1','Move2','Move3','Move4','MoveType1','MoveType2','MoveType3','MoveType4','MoveClass1','MoveClass2','MoveClass3','MoveClass4','MoveData1','MoveData2','MoveData3','MoveData4','MovePp1','MovePp2','MovePp3','MovePp4','MoveEffect1','MoveEffect2','MoveEffect3','MoveEffect4','EnemySprite','EnemyName','EnemyLevel','EnemyTypes','EnemyHpBar','EnemyHp','EnemyDetails','EnemyItem','EnemyAbility','EnemyAbilityDescription','EnemyShiny','EnemyStatAtk','EnemyStatDef','EnemyStatSpa','EnemyStatSpd','EnemyStatSpe','EnemyStatBst','EnemyStatAtkLabel','EnemyStatDefLabel','EnemyStatSpaLabel','EnemyStatSpdLabel','EnemyStatSpeLabel','EnemyMove1','EnemyMove2','EnemyMove3','EnemyMove4','EnemyMoveType1','EnemyMoveType2','EnemyMoveType3','EnemyMoveType4','EnemyMoveClass1','EnemyMoveClass2','EnemyMoveClass3','EnemyMoveClass4','EnemyMoveData1','EnemyMoveData2','EnemyMoveData3','EnemyMoveData4','EnemyMovePp1','EnemyMovePp2','EnemyMovePp3','EnemyMovePp4','LevelUpSchedule','LevelUpScheduleHint','LastUpdate','NewRun') | ForEach-Object { $controls[$_] = $window.FindName($_) }
 @('PlayerStatusBadge','PlayerStatusIcon','PlayerStatusName','EnemyStatusBadge','EnemyStatusIcon','EnemyStatusName','WeatherIcon','WeatherName') | ForEach-Object { $controls[$_] = $window.FindName($_) }
 @('MoveDescriptionName','MoveDescriptionText','MoveDescriptionScroll','MainContent','ExtrasNavigation') | ForEach-Object { $controls[$_] = $window.FindName($_) }
 $controls.StarterPreview = $window.FindName('StarterPreview')
@@ -940,6 +940,7 @@ function Set-OpponentParty([string]$Value) {
     $script:opponentPartyShown = $key
     $controls.OpponentBalls.Children.Clear()
     $controls.OpponentWild.Visibility = if ($Value -eq 'wild') { 'Visible' } else { 'Collapsed' }
+    $controls.OpponentNone.Visibility = if ($Value -eq 'wild' -or $Value -match '^trainer:([01](,[01])*)$') { 'Collapsed' } else { 'Visible' }
     if ($Value -notmatch '^trainer:([01](,[01])*)$') { return }
     foreach ($slot in ($Matches[1] -split ',')) {
         $alive = $slot -eq '1'
@@ -965,8 +966,9 @@ function Set-OpponentParty([string]$Value) {
 
 function Update-Overlay {
     if (-not (Test-Path -LiteralPath $livePath)) {
-        $controls.BridgeHint.Visibility = 'Visible'
-        $controls.OpponentParty.Visibility = 'Collapsed'
+        Set-OpponentParty ''
+        $controls.BridgeHint.Visibility = 'Collapsed'
+        $controls.OpponentParty.Visibility = 'Visible'
         Sync-TrackerExtrasCoverage $null ''
         Set-StarterPreview ''
         $script:missingPlayerSinceUtc = $null
@@ -992,8 +994,8 @@ function Update-Overlay {
             $controls.LiveState.Text = L 'BRIDGE IN PAUSA' 'BRIDGE PAUSED'
             $controls.LiveState.Foreground = '#FF9D69'
             $controls.BridgeHint.Text = L "In attesa di un frame nuovo di mGBA; restano gli ultimi dati validi." 'Waiting for a fresh mGBA frame; displaying the last valid data.'
-            $controls.BridgeHint.Visibility = 'Visible'
-            $controls.OpponentParty.Visibility = 'Collapsed'
+            $controls.BridgeHint.Visibility = 'Collapsed'
+            $controls.OpponentParty.Visibility = 'Visible'
             $controls.LastUpdate.Text = L "L'ultimo frame valido è in pausa per ora." 'Last valid frame is temporarily paused.'
             return
         }
@@ -1004,9 +1006,15 @@ function Update-Overlay {
         # contiene solo le prime righe, conserva l'ultimo frame completo
         # invece di far lampeggiare il pannello su "nessun segnale".
         if (-not ($data.ContainsKey('version') -and $data.ContainsKey('status') -and $data.ContainsKey('player') -and $data.ContainsKey('enemy'))) { return }
-        # La riga dell'avversario torna solo nello stato live; gli altri stati mostrano la scritta del bridge.
-        $controls.BridgeHint.Visibility = 'Visible'
-        $controls.OpponentParty.Visibility = 'Collapsed'
+        # La barra indica solo la squadra avversaria, anche se il Pokémon del
+        # giocatore non è ancora disponibile. Un frame parziale conserva i dati.
+        $controls.BridgeHint.Visibility = 'Collapsed'
+        $controls.OpponentParty.Visibility = 'Visible'
+        if ($data.status -eq 'reset' -or $data.status -eq 'read_error') {
+            Set-OpponentParty ''
+        } elseif ($data.bridge -eq 'mGBA' -and $data.ContainsKey('enemyparty')) {
+            Set-OpponentParty ([string]$data.enemyparty)
+        }
         # Fine della run (KO, poi lo schermo si scurisce): il pannello FINE RUN si apre da solo, una volta.
         # Solo con runover presente: un file troncato dopo "enemy=" non deve far credere che la run sia ripresa.
         if ($data.ContainsKey('runover')) {
@@ -1073,7 +1081,11 @@ function Update-Overlay {
                 $controls.LiveState.Text = if ($data.status -eq 'read_error') { L 'ERRORE RAM' 'RAM ERROR' } else { L 'BRIDGE ATTIVO' 'BRIDGE ACTIVE' }
                 $controls.LiveState.Foreground = if ($data.status -eq 'read_error') { '#FF9D69' } else { '#7DEBDB' }
                 $controls.BridgeHint.Text = if ($data.status -eq 'read_error') { (L 'mGBA ha caricato lo script, ma la lettura della RAM ha dato:' 'mGBA loaded the script, but the RAM read returned:') + " $($data.error)" } elseif ($inShortTransition) { L 'Entrata in lotta: in attesa del prossimo frame valido.' 'Battle transition: waiting for the next valid frame.' } else { (L "mGBA ha caricato il bridge, ma agli indirizzi di BPRE non c'è un Pokémon valido." 'mGBA loaded the bridge. No valid Pokémon at the BPRE addresses.') + " $($data.diagnostic)" }
-                $controls.LastUpdate.Text = (L 'Bridge di mGBA attivo · frame' 'mGBA bridge active · frame') + " $($data.frame) · " + (L 'aggiornato alle' 'updated') + " $(Get-Date -Format 'HH:mm:ss')"
+                $controls.LastUpdate.Text = if ($data.status -eq 'read_error') {
+                    (L 'Errore lettura RAM:' 'RAM read error:') + " $($data.error)"
+                } else {
+                    (L 'Bridge di mGBA attivo · frame' 'mGBA bridge active · frame') + " $($data.frame) · " + (L 'aggiornato alle' 'updated') + " $(Get-Date -Format 'HH:mm:ss')"
+                }
             }
             return
         }
@@ -1185,9 +1197,9 @@ function Update-Overlay {
         $controls.LiveState.Text = L 'IN ATTESA' 'WAITING'
         $controls.LiveState.Foreground = '#FFCF4A'
         $controls.BridgeHint.Text = (L "Errore nel disegnare l'overlay:" 'Overlay rendering error:') + " $($_.Exception.Message)"
-        $controls.BridgeHint.Visibility = 'Visible'
-        $controls.OpponentParty.Visibility = 'Collapsed'
-        $controls.LastUpdate.Text = (L 'Disegno non riuscito alle' 'Rendering failed at') + " $(Get-Date -Format 'HH:mm:ss')" + (L '; restano gli ultimi dati visibili.' '; keeping the last visible data.') 
+        $controls.BridgeHint.Visibility = 'Collapsed'
+        $controls.OpponentParty.Visibility = 'Visible'
+        $controls.LastUpdate.Text = (L "Errore nel disegnare l'overlay:" 'Overlay rendering error:') + " $($_.Exception.Message)"
     }
 }
 
@@ -1271,6 +1283,7 @@ $controls.NewRun.Add_Click({
         $controls.LiveState.Text = L 'ERRORE DEL RESET' 'RESET ERROR'
         $controls.LiveState.Foreground = '#FF9D69'
         $controls.BridgeHint.Text = L 'Impossibile inviare al bridge la richiesta di reset.' 'Unable to send the reset request to the bridge.'
+        $controls.LastUpdate.Text = $controls.BridgeHint.Text
     }
 })
 $timer = New-Object Windows.Threading.DispatcherTimer

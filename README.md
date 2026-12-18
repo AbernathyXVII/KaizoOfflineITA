@@ -1,6 +1,6 @@
 ﻿# Kaizo / Ironmon Run Desk
 
-## ⬇️ [SCARICA KAIZOOFFLINEITA (ZIP)](https://github.com/AbernathyXVII/KaizoOfflineITA/archive/refs/heads/main.zip)
+## ⬇️ [SCARICA KAIZOOFFLINEITA (ZIP)](https://github.com/AbernathyXVII/KaizoOfflineITA/releases/latest/download/KaizoOfflineITA.zip)
 
 Poi segui la guida [Come iniziare](#come-iniziare) qui sotto.
 
@@ -16,7 +16,7 @@ Ti servono solo un PC con Windows 10 o 11 e la tua copia di **Pokémon Rossofuoc
 
 ### La prima volta
 
-1. **Scarica il pacchetto** con il link `SCARICA KAIZOOFFLINEITA (ZIP)` in cima a questa pagina (oppure dal pulsante verde `Code` › `Download ZIP`).
+1. **Scarica il pacchetto** dell'ultima Release con il link `SCARICA KAIZOOFFLINEITA (ZIP)` in cima a questa pagina.
 2. **Sblocca lo ZIP.** Prima di estrarlo: tasto destro sullo ZIP › `Proprietà`, spunta `Annulla blocco` in basso e premi `OK`. Se la casella non c'è, va bene così. Senza questo passo Windows può chiedere conferma per ogni file o bloccare l'emulatore.
 3. **Estrai tutto.** Tasto destro sullo ZIP › `Estrai tutto...` e scegli una cartella, per esempio `Documenti`. Non aprire i file da dentro lo ZIP.
 4. **Apri il launcher.** Nella cartella estratta fai doppio clic su **`Avvia-Run-Desk.cmd`**. È l'unico file da aprire: emulatore e tracker partono da lì.
@@ -44,7 +44,7 @@ Oltre al salvataggio del gioco, mGBA può salvare in qualsiasi momento lo stato 
 
 ### Una versione vecchia
 
-Le versioni della recomp sono nella pagina [Release](https://github.com/AbernathyXVII/KaizoOfflineITA/releases), ognuna con la descrizione di cosa è cambiato. Per scaricarne una, apri la sua Release e in `Assets` scegli `Source code (zip)`: nonostante il nome, è il pacchetto completo di quella versione, come lo ZIP in cima a questa pagina. Poi segui gli stessi passi della prima volta.
+Le versioni della recomp sono nella pagina [Release](https://github.com/AbernathyXVII/KaizoOfflineITA/releases), ognuna con la descrizione di cosa è cambiato. Per scaricarne una, apri la sua Release e in `Assets` scegli `KaizoOfflineITA.zip`, se disponibile, oppure `Source code (zip)`: entrambi contengono il pacchetto di quella versione. Poi segui gli stessi passi della prima volta.
 
 - Fino alla v1.18 nello ZIP non ci sono le patch di Poly, e fino alla v1.19 non c'è mGBA.
 - **Attenzione alla borsa uova.** Tutte le versioni usano la stessa borsa sul PC. Quelle dalla v1.17 alla v1.30 conoscono solo le uova singole: appena la borsa cambia (un uovo trovato, schiuso o eliminato), la riscrivono senza le uova speciali, le extra e le fusioni, che vanno perse. Le versioni prima della v1.17 non hanno le uova e la borsa non la toccano.

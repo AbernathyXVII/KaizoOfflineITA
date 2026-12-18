@@ -33,6 +33,24 @@ try {
         Update-Overlay
     }
 
+    # Barra senza messaggi diagnostici anche quando non c'è ancora un Pokémon giocatore.
+    [IO.File]::WriteAllText($livePath, "version=1`nbridge=mGBA`nframe=1`nstatus=active_no_player`nplayer=`nenemy=`nenemyparty=`nrunover=0`n")
+    Update-Overlay
+    if ($controls.BridgeHint.Visibility -ne 'Collapsed' -or $controls.OpponentParty.Visibility -ne 'Visible' -or $controls.OpponentNone.Visibility -ne 'Visible') { throw 'No player should show a neutral opponent bar' }
+    [IO.File]::WriteAllText($livePath, "version=1`nbridge=mGBA`nframe=1`nstatus=active_no_player`nplayer=`nenemy=x`nenemyparty=wild`nrunover=0`n")
+    Update-Overlay
+    if ($controls.OpponentWild.Visibility -ne 'Visible' -or $controls.OpponentNone.Visibility -ne 'Collapsed') { throw 'Wild opponent should show without player' }
+    [IO.File]::WriteAllText($livePath, "version=1`nbridge=mGBA`nframe=1`nstatus=active_no_player`nplayer=`nenemy=x`nenemyparty=trainer:1,0`nrunover=0`n")
+    Update-Overlay
+    if (@($controls.OpponentBalls.Children).Count -ne 2 -or $controls.OpponentNone.Visibility -ne 'Collapsed') { throw 'Trainer balls should show without player' }
+    [IO.File]::WriteAllText($livePath, "version=1`nbridge=mGBA`nframe=1`nstatus=active_no_player`nplayer=`nenemy=`nenemyparty=`nrunover=0`n")
+    Update-Overlay
+    if ($controls.OpponentNone.Visibility -ne 'Visible' -or @($controls.OpponentBalls.Children).Count -ne 0) { throw 'Opponent should be cleared after battle' }
+
+    [IO.File]::WriteAllText($livePath, "version=1`nbridge=mGBA`nframe=1`nstatus=read_error`nerror=memoria non leggibile`nplayer=`nenemy=`nenemyparty=trainer:1`nrunover=0`n")
+    Update-Overlay
+    if ($controls.OpponentNone.Visibility -ne 'Visible' -or $controls.LastUpdate.Text -notlike '*memoria non leggibile*' -or $controls.BridgeHint.Visibility -ne 'Collapsed') { throw 'Read errors should remain visible below, with a neutral bar' }
+
     Write-Live 'trainer:1,0,1' 0
     if ($controls.OpponentParty.Visibility -ne 'Visible' -or $controls.BridgeHint.Visibility -ne 'Collapsed') { throw 'Opponent row not shown in place of the bridge text' }
     $balls = @($controls.OpponentBalls.Children)
