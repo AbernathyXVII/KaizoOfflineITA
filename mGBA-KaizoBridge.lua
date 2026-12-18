@@ -2892,6 +2892,7 @@ end
     end)()(u32,bxor)
     function battle_conditions.starter_recorder.clear()
         state.seed=nil; state.selected=nil; state.species=nil; state.mine=''; state.rival=''; state.actual=false; state.prediction_key=nil; state.after_pick=false
+        state.mismatch_since=nil; state.mismatch_frame=nil
     end
     function battle_conditions.starter_recorder.mine() return state.mine end
     function battle_conditions.starter_recorder.rival() return state.rival end
@@ -2899,11 +2900,21 @@ end
         if not state.seed or not state.species then return nil end
         return {seed=state.seed,selected=state.selected,species=state.species[state.selected+1],name=state.mine}
     end
+    -- Il gioco sposta il salvataggio in RAM a ogni cambio di mappa e uscita dai menu: un frame che cade
+    -- a metà spostamento legge seme e starter sbagliati. Si dimentica tutto solo se la differenza dura un secondo.
+    local function lasting_mismatch()
+        local frame=emu:currentFrame()
+        if state.mismatch_frame~=frame-1 then state.mismatch_since=frame end
+        state.mismatch_frame=frame
+        if frame-state.mismatch_since<60 then return false end
+        battle_conditions.starter_recorder.clear()
+        return true
+    end
     function battle_conditions.starter_recorder.tick()
         local ptr=unsigned32(u32(ROM_MAP.saveblock1_ptr))
         if ptr < EWRAM_BASE or ptr + 0x3B6C > EWRAM_BASE + EWRAM_SIZE or ptr%4 ~= 0 then return end
         local seed=unsigned32(u32(ptr+0x3B68))
-        if state.seed and state.seed~=seed then battle_conditions.starter_recorder.clear() end
+        if state.seed and state.seed~=seed and not lasting_mismatch() then return end
         if seed==0 or seed~=poly_run_seed() then return end
         local selected, other, confirmed=u16(ptr+0x31FC),u16(ptr+0x31FE),u16(ptr+0x3200)
         local species={u16(ptr+0x31F4),u16(ptr+0x31F6),u16(ptr+0x31F8)}
@@ -2939,7 +2950,7 @@ end
             end
         end
         if not state.seed or state.seed~=seed or selected~=state.selected then return end
-        for i=1,3 do if species[i]~=state.species[i] then battle_conditions.starter_recorder.clear(); return end end
+        for i=1,3 do if species[i]~=state.species[i] then lasting_mismatch(); return end end
         -- Ricalcola se le parole che influenzano il seed cambiano prima
         -- della scelta; la telemetria reale prevale sempre sulla previsione.
         -- Il pronostico usa parole che possono cambiare dopo la scelta: solo dal laboratorio.
