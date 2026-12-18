@@ -116,7 +116,10 @@ $moveCategoryColors = @{ 'Physical' = '#FF9D69'; 'Special' = '#81B9EF'; 'Status'
           <Button x:Name="NewRun" Content="New run" Width="72" Height="52" Padding="3" Background="#2A1D2F" Foreground="#F7F8FF" BorderBrush="#FF9D69"/>
         </StackPanel>
       </Grid>
-      <Border Grid.Row="1" Background="#121A2A" BorderBrush="#60708C" BorderThickness="1" Padding="9" Margin="0,0,0,10"><Grid><TextBlock x:Name="BridgeHint" Text="Premi AVVIA LA ROM nel launcher: mGBA si apre con il bridge già caricato." Foreground="#B9C6DE" TextWrapping="Wrap" FontSize="11"/><StackPanel x:Name="OpponentParty" Orientation="Horizontal" Visibility="Collapsed"><TextBlock Text="Opponent's Pokémon" Foreground="#B9C6DE" FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0"/><StackPanel x:Name="OpponentBalls" Orientation="Horizontal" VerticalAlignment="Center"/><TextBlock x:Name="OpponentWild" Text="Wild Pokémon" Visibility="Collapsed" Foreground="#D8F46B" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/></StackPanel></Grid></Border>
+      <Grid Grid.Row="1" Margin="0,0,0,10"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Border Background="#121A2A" BorderBrush="#60708C" BorderThickness="1" Padding="9" Margin="0,0,5,0"><Grid><TextBlock x:Name="BridgeHint" Text="Premi AVVIA LA ROM nel launcher: mGBA si apre con il bridge già caricato." Foreground="#B9C6DE" TextWrapping="Wrap" FontSize="11"/><StackPanel x:Name="OpponentParty" Orientation="Horizontal" Visibility="Collapsed"><TextBlock Text="Opponent's Pokémon" Foreground="#B9C6DE" FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0"/><StackPanel x:Name="OpponentBalls" Orientation="Horizontal" VerticalAlignment="Center"/><TextBlock x:Name="OpponentWild" Text="Wild Pokémon" Visibility="Collapsed" Foreground="#D8F46B" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/></StackPanel></Grid></Border>
+      <Border Grid.Column="1" Background="#121A2A" BorderBrush="#60708C" BorderThickness="1" Padding="9" Margin="5,0,0,0"><TextBlock x:Name="MyMega" Text="Il mio Pokémon   —" Foreground="#B9C6DE" FontSize="11" TextWrapping="Wrap" VerticalAlignment="Center"/></Border>
+      </Grid>
       <Grid x:Name="MainContent" Grid.Row="2">
         <Grid.RowDefinitions>
           <RowDefinition Height="0.55*"/>
@@ -213,6 +216,7 @@ Convert-TrackerXaml $xaml @{
     'New run' = @('Nuova run', 'New run')
     'Premi AVVIA LA ROM nel launcher: mGBA si apre con il bridge già caricato.' = @('Premi AVVIA LA ROM nel launcher: mGBA si apre con il bridge già caricato.', 'Press LAUNCH ROM in the launcher: mGBA opens with the bridge already loaded.')
     "Opponent's Pokémon" = @("Pokémon dell'avversario", "Opponent's Pokémon")
+    'Il mio Pokémon   —' = @('Il mio Pokémon   —', 'My Pokémon   —')
     'Wild Pokémon' = @('Pokémon selvatico', 'Wild Pokémon')
     'STATUS' = @('STATO', 'STATUS'); 'WEATHER' = @('METEO', 'WEATHER')
     'TUO' = @('TUO', 'YOU'); 'NEMICO' = @('NEMICO', 'OPPONENT')
@@ -235,7 +239,7 @@ Convert-TrackerXaml $xaml @{
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [Windows.Markup.XamlReader]::Load($reader)
 $controls = @{}
-@('LiveState','BridgeHint','OpponentParty','OpponentBalls','OpponentWild','PlayerSprite','PlayerName','PlayerLevel','PlayerTypes','PlayerHpBar','PlayerHp','PlayerDetails','PlayerItem','PlayerAbility','PlayerAbilityDescription','PlayerShiny','StatAtk','StatDef','StatSpa','StatSpd','StatSpe','StatBst','StatAtkLabel','StatDefLabel','StatSpaLabel','StatSpdLabel','StatSpeLabel','Move1','Move2','Move3','Move4','MoveType1','MoveType2','MoveType3','MoveType4','MoveClass1','MoveClass2','MoveClass3','MoveClass4','MoveData1','MoveData2','MoveData3','MoveData4','MovePp1','MovePp2','MovePp3','MovePp4','MoveEffect1','MoveEffect2','MoveEffect3','MoveEffect4','EnemySprite','EnemyName','EnemyLevel','EnemyTypes','EnemyHpBar','EnemyHp','EnemyDetails','EnemyItem','EnemyAbility','EnemyAbilityDescription','EnemyShiny','EnemyStatAtk','EnemyStatDef','EnemyStatSpa','EnemyStatSpd','EnemyStatSpe','EnemyStatBst','EnemyStatAtkLabel','EnemyStatDefLabel','EnemyStatSpaLabel','EnemyStatSpdLabel','EnemyStatSpeLabel','EnemyMove1','EnemyMove2','EnemyMove3','EnemyMove4','EnemyMoveType1','EnemyMoveType2','EnemyMoveType3','EnemyMoveType4','EnemyMoveClass1','EnemyMoveClass2','EnemyMoveClass3','EnemyMoveClass4','EnemyMoveData1','EnemyMoveData2','EnemyMoveData3','EnemyMoveData4','EnemyMovePp1','EnemyMovePp2','EnemyMovePp3','EnemyMovePp4','LevelUpSchedule','LevelUpScheduleHint','LastUpdate','NewRun') | ForEach-Object { $controls[$_] = $window.FindName($_) }
+@('LiveState','BridgeHint','OpponentParty','OpponentBalls','OpponentWild','MyMega','PlayerSprite','PlayerName','PlayerLevel','PlayerTypes','PlayerHpBar','PlayerHp','PlayerDetails','PlayerItem','PlayerAbility','PlayerAbilityDescription','PlayerShiny','StatAtk','StatDef','StatSpa','StatSpd','StatSpe','StatBst','StatAtkLabel','StatDefLabel','StatSpaLabel','StatSpdLabel','StatSpeLabel','Move1','Move2','Move3','Move4','MoveType1','MoveType2','MoveType3','MoveType4','MoveClass1','MoveClass2','MoveClass3','MoveClass4','MoveData1','MoveData2','MoveData3','MoveData4','MovePp1','MovePp2','MovePp3','MovePp4','MoveEffect1','MoveEffect2','MoveEffect3','MoveEffect4','EnemySprite','EnemyName','EnemyLevel','EnemyTypes','EnemyHpBar','EnemyHp','EnemyDetails','EnemyItem','EnemyAbility','EnemyAbilityDescription','EnemyShiny','EnemyStatAtk','EnemyStatDef','EnemyStatSpa','EnemyStatSpd','EnemyStatSpe','EnemyStatBst','EnemyStatAtkLabel','EnemyStatDefLabel','EnemyStatSpaLabel','EnemyStatSpdLabel','EnemyStatSpeLabel','EnemyMove1','EnemyMove2','EnemyMove3','EnemyMove4','EnemyMoveType1','EnemyMoveType2','EnemyMoveType3','EnemyMoveType4','EnemyMoveClass1','EnemyMoveClass2','EnemyMoveClass3','EnemyMoveClass4','EnemyMoveData1','EnemyMoveData2','EnemyMoveData3','EnemyMoveData4','EnemyMovePp1','EnemyMovePp2','EnemyMovePp3','EnemyMovePp4','LevelUpSchedule','LevelUpScheduleHint','LastUpdate','NewRun') | ForEach-Object { $controls[$_] = $window.FindName($_) }
 @('PlayerStatusBadge','PlayerStatusIcon','PlayerStatusName','EnemyStatusBadge','EnemyStatusIcon','EnemyStatusName','WeatherIcon','WeatherName') | ForEach-Object { $controls[$_] = $window.FindName($_) }
 @('MoveDescriptionName','MoveDescriptionText','MoveDescriptionScroll','MainContent','ExtrasNavigation') | ForEach-Object { $controls[$_] = $window.FindName($_) }
 $controls.StarterPreview = $window.FindName('StarterPreview')
@@ -823,9 +827,32 @@ function Clear-EnemyMon {
     1..4 | ForEach-Object { Set-MoveRow $_ '' 'EnemyMove' }
 }
 
+# Barra accanto a quella dell'avversario: il tuo Pokémon, se ha una Mega e in quale città trovi la megapietra.
+$myMegaState = @{ Name = $null; Species = 0; Stones = '' }
+function Set-MyMega($Player, [bool]$InBattle) {
+    $species = if ($Player) { [int]$Player.Species } else { 0 }
+    # In lotta la Mega Evoluzione e Trasformazione cambiano la specie ma non il Pokémon: resta la riga di prima.
+    if ("$($Player.Name)" -eq $myMegaState.Name -and ($InBattle -or $species -eq $myMegaState.Species)) { return }
+    $myMegaState.Name = "$($Player.Name)"
+    $myMegaState.Species = $species
+    $myMegaState.Stones = if ($Player) { Get-TrackerMegaStones $script:trackerExtras $species } else { '' }
+    $line = $controls.MyMega.Inlines
+    $line.Clear()
+    $line.Add([System.Windows.Documents.Run]::new((L 'Il mio Pokémon' 'My Pokémon') + '   '))
+    if (-not $Player) { $line.Add([System.Windows.Documents.Run]::new('—')); return }
+    $name = [System.Windows.Documents.Run]::new($Player.Name.ToUpper())
+    $name.FontWeight = [System.Windows.FontWeights]::Bold
+    $name.Foreground = '#F7F8FF'
+    $mega = [System.Windows.Documents.Run]::new(' · ' + $(if ($myMegaState.Stones) { 'Mega: ' + $myMegaState.Stones } else { L 'nessuna Mega' 'no Mega' }))
+    if ($myMegaState.Stones) { $mega.Foreground = '#D8F46B' }
+    $line.Add($name)
+    $line.Add($mega)
+}
+
 function Clear-LiveMon {
     # Il file del bridge può contenere player= vuoto. Non lasciare a schermo
     # l'ultimo Pokémon letto: sarebbe un dato vecchio e fuorviante.
+    Set-MyMega $null
     $controls.PlayerSprite.Source = $null
     $controls.PlayerSprite.Tag = $null
     $controls.PlayerSprite.Visibility = 'Collapsed'
@@ -1050,6 +1077,7 @@ function Update-Overlay {
         }
         $ratio = if ($player.MaxHp -gt 0) { [Math]::Max(0, [Math]::Min(100, ($player.Hp / $player.MaxHp) * 100)) } else { 0 }
         $controls.PlayerName.Text = $player.Name.ToUpper()
+        Set-MyMega $player ($null -ne $enemy)
         Set-PokemonTypes -PokemonName $player.Name -ControlName 'PlayerTypes'
         Set-PokemonSprite -PokemonName $player.Name -Shiny ($player.Shiny -eq 1) -ControlName 'PlayerSprite'
         $controls.PlayerLevel.Text = "LV.$($player.Level)"

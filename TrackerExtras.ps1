@@ -52,6 +52,23 @@ function New-TrackerExtrasList([object[]]$Columns) {
     return $list
 }
 
+# Città di un PokéMarket del catalogo delle megapietre: in italiano il nome del gioco.
+function Get-TrackerMegaCityName($City) {
+    $labels = @{pewter='Plumbeopoli';cerulean='Celestopoli';vermilion='Aranciopoli';lavender='Lavandonia';saffron='Zafferanopoli'}
+    return L $labels[[string]$City.id] ([string]$City.name)
+}
+
+# Megapietre di una specie (numero della ROM, come nel catalogo) con la città dove si trovano; '' se non ha una Mega.
+function Get-TrackerMegaStones($State, [int]$Species) {
+    $stones = foreach ($city in $State.Data.mega) {
+        $names = @($city.items | Where-Object { [int]$_.speciesId -eq $Species } | ForEach-Object { Get-TrackerItemName ([string]$_.name) })
+        if (-not $names) { continue }
+        $town = Get-TrackerMegaCityName $city
+        ($names -join (L ' e ' ' and ')) + ' ' + (L $(if ($town -match '^A') { 'ad' } else { 'a' }) 'in') + ' ' + $town
+    }
+    return @($stones) -join ', '
+}
+
 function New-TrackerExtrasMegaView($State) {
     $root = New-TrackerExtrasRoot (L 'MEGAPIETRE' 'MEGA STONES') (L 'Catalogo StartAB: seleziona un PokéMarket o cerca un Pokémon. Disponibilità in partita da verificare.' 'StartAB catalogue: pick a Poké Mart or search for a Pokémon. In-game availability not verified.') 
     $toolbar = [System.Windows.Controls.StackPanel]::new()
@@ -61,9 +78,8 @@ function New-TrackerExtrasMegaView($State) {
     $town.Width = 210
     $town.Margin = [System.Windows.Thickness]::new(0,0,12,0)
     $town.DisplayMemberPath = 'Label'
-    $labels = @{pewter='Plumbeopoli';cerulean='Celestopoli';vermilion='Aranciopoli';lavender='Lavandonia';saffron='Zafferanopoli'}
     $cities = @([pscustomobject]@{Label=(L 'Tutte le città' 'All cities');Id='';Items=@()}) + @($State.Data.mega | ForEach-Object {
-        [pscustomobject]@{Label=(L $labels[[string]$_.id] ([string]$_.name));Id=[string]$_.id;Items=@($_.items)}
+        [pscustomobject]@{Label=(Get-TrackerMegaCityName $_);Id=[string]$_.id;Items=@($_.items)}
     })
     $town.ItemsSource = $cities
     $town.SelectedIndex = 0
