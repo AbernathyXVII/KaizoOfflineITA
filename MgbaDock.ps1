@@ -105,10 +105,10 @@ function Start-MgbaDock {
     $dockTimer = New-Object Windows.Threading.DispatcherTimer
     $dockTimer.Interval = [TimeSpan]::FromMilliseconds(50)
     $dockTimer.Add_Tick({
-        if (-not $Toggle.IsChecked) { $state.MgbaMin = $null; $state.Expect = $null; return }
+        if (-not $Toggle.IsChecked) { $state.MgbaMin = $null; $state.Expect = $null; $state.LastFg = [IntPtr]::Zero; return }
         if ($state.Me -eq [IntPtr]::Zero) { $state.Me = (New-Object System.Windows.Interop.WindowInteropHelper($Window)).Handle; if ($state.Me -eq [IntPtr]::Zero) { return } }
         if (-not [MgbaDockNative]::IsWindow($state.Mgba)) {
-            $state.Mgba = [IntPtr]::Zero; $state.MgbaMin = $null; $state.Expect = $null
+            $state.Mgba = [IntPtr]::Zero; $state.MgbaMin = $null; $state.Expect = $null; $state.LastFg = [IntPtr]::Zero
             # Cercare i processi costa: una volta al secondo basta.
             if (($state.Search++ % 20) -ne 0) { return }
             $state.Mgba = [MgbaDockNative]::Find()
@@ -116,11 +116,12 @@ function Start-MgbaDock {
         }
         switch (& $step $state ([MgbaDockNative]::IsIconic($state.Mgba)) ($Window.WindowState -eq 'Minimized')) {
             'MinimizeMe' { $Window.WindowState = 'Minimized' }
-            'RestoreMe' { $Window.WindowState = 'Normal' }
+            # Ripristina prima la finestra, poi portala vicina a mGBA nello z-order.
+            'RestoreMe' { $Window.WindowState = 'Normal'; [MgbaDockNative]::Raise($state.Me, $state.Mgba) }
             'MinimizeMgba' { [void][MgbaDockNative]::ShowWindowAsync($state.Mgba, 6) }   # SW_MINIMIZE
             'RestoreMgba' { [void][MgbaDockNative]::ShowWindowAsync($state.Mgba, 9) }    # SW_RESTORE
         }
-        if ($Window.WindowState -ne 'Normal' -or [MgbaDockNative]::IsIconic($state.Mgba)) { return }
+        if ($Window.WindowState -ne 'Normal' -or [MgbaDockNative]::IsIconic($state.Mgba)) { $state.LastFg = [IntPtr]::Zero; return }
         [MgbaDockNative]::Dock($state.Me, $state.Mgba)
         $fg = [MgbaDockNative]::GetForegroundWindow()
         if ($fg -ne $state.LastFg) {

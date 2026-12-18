@@ -34,6 +34,14 @@ Nel launcher puoi anche, se vuoi:
 - in `Team dal .sav` premere `Leggi team` per leggere la squadra dall'ultimo salvataggio: il salvataggio della settimana scelta è già impostato;
 - creare una run e segnare badge, traguardi, tentativi, KO, PB e note.
 
+### Salvare lo stato della run
+
+Oltre al salvataggio del gioco, mGBA può salvare in qualsiasi momento lo stato della run in corso, così com'è. Per impostazione predefinita, gli stati restano sul tuo PC, accanto alla ROM della Kaizo in `%LOCALAPPDATA%\KaizoIronmonRunDesk`.
+
+- **Salvare:** in mGBA scegli `File` › `Save state` (con mGBA in italiano: `File` › `Salva stato`), oppure premi `Shift+F10`, e clicca uno slot.
+- **Riprendere:** scegli `File` › `Load state` (`File` › `Carica stato`), oppure premi `F10`, e clicca lo slot. Funziona anche dopo aver chiuso mGBA: riapri tutto con `Avvia-Run-Desk.cmd` e `▶ AVVIA LA ROM`, poi carica lo stato.
+- Caricare uno stato non cambia la borsa uova, che sta sul PC fuori dal gioco: un uovo schiuso dopo aver salvato lo stato non torna nella borsa.
+
 ### Una versione vecchia
 
 Le versioni della recomp sono nella pagina [Release](https://github.com/AbernathyXVII/KaizoOfflineITA/releases), ognuna con la descrizione di cosa è cambiato. Per scaricarne una, apri la sua Release e in `Assets` scegli `Source code (zip)`: nonostante il nome, è il pacchetto completo di quella versione, come lo ZIP in cima a questa pagina. Poi segui gli stessi passi della prima volta.

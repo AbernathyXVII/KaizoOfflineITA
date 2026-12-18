@@ -1,0 +1,103 @@
+param([switch]$RealMgba, [string]$MgbaPath=(Join-Path $PSScriptRoot '..\mgba\mGBA.exe'))
+Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms, System.Drawing
+$ErrorActionPreference = 'Stop'
+if (Get-Process -Name mGBA -ErrorAction SilentlyContinue) { throw 'Close existing mGBA instances before running this isolated test.' }
+$dir = Join-Path $PSScriptRoot ('dock-window-test-' + [guid]::NewGuid().ToString('N'))
+[void][IO.Directory]::CreateDirectory($dir)
+$exe = Join-Path $dir 'mGBA.exe'
+$source = @'
+using System;
+using System.Windows.Forms;
+using System.Drawing;
+class TestGame : Form {
+    protected override bool ShowWithoutActivation { get { return true; } }
+    public TestGame() { Text="mGBA - dock test"; StartPosition=FormStartPosition.Manual; Location=new Point(-16000,-16000); Size=new Size(300,200); ShowInTaskbar=true; }
+    [STAThread] static void Main() { Application.Run(new TestGame()); }
+}
+'@
+if ($RealMgba) {
+    Copy-Item -LiteralPath $MgbaPath -Destination $exe
+    [IO.File]::WriteAllText((Join-Path $dir 'portable.ini'),'')
+} else {
+    Add-Type -TypeDefinition $source -ReferencedAssemblies System.Windows.Forms,System.Drawing -OutputAssembly $exe -OutputType WindowsApplication
+}
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class DockTestNative {
+    [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr h, int cmd);
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr h, uint cmd);
+    [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h,IntPtr after,int x,int y,int cx,int cy,uint flags);
+    delegate bool EnumProc(IntPtr h, IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr l);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll")] static extern int GetWindowText(IntPtr h, System.Text.StringBuilder text, int length);
+    public static IntPtr FindHidden(uint target) {
+        IntPtr found=IntPtr.Zero;
+        EnumWindows((h,l)=> { uint pid; GetWindowThreadProcessId(h,out pid); var s=new System.Text.StringBuilder(128); GetWindowText(h,s,128); if(pid==target && s.ToString().StartsWith("mGBA - ")) found=h; return true; },IntPtr.Zero);
+        return found;
+    }
+    public static bool IsAbove(IntPtr first, IntPtr second) {
+        bool seen=false, result=false;
+        EnumWindows((h,l)=> { if(h==first) seen=true; if(h==second) { result=seen; return false; } return true; },IntPtr.Zero);
+        return result;
+    }
+}
+'@
+. (Join-Path $PSScriptRoot '..\MgbaDock.ps1')
+$proc=$null; $window=$null; $cover=$null
+function Pump([int]$milliseconds) {
+    $frame=New-Object Windows.Threading.DispatcherFrame
+    $timer=New-Object Windows.Threading.DispatcherTimer
+    $timer.Interval=[TimeSpan]::FromMilliseconds($milliseconds)
+    $timer.Add_Tick({ $timer.Stop(); $frame.Continue=$false }.GetNewClosure())
+    $timer.Start(); [Windows.Threading.Dispatcher]::PushFrame($frame)
+}
+function Until([scriptblock]$condition,[string]$message) {
+    for ($i=0;$i -lt 60;$i++) { if (& $condition) { return }; Pump 100 }
+    throw $message
+}
+try {
+    $proc=Start-Process -FilePath $exe -WorkingDirectory $dir -WindowStyle Hidden -PassThru
+    Until { $script:game=[DockTestNative]::FindHidden([uint32]$proc.Id); $script:game -ne [IntPtr]::Zero } 'Hidden test mGBA window not found.'
+    [void][DockTestNative]::SetWindowPos($game,[IntPtr]::Zero,-16000,-16000,0,0,0x15)
+    [void][DockTestNative]::ShowWindowAsync($game,4)
+    try { Until { [MgbaDockNative]::Find() -ne [IntPtr]::Zero } 'Test mGBA window not found.' }
+    catch { throw "Test window not found (visible=$([DockTestNative]::IsWindowVisible($game)), owner=$([DockTestNative]::GetWindow($game,4)), process=$($proc.HasExited))." }
+    $window=New-Object Windows.Window
+    $window.Title='Dock test'; $window.Width=250; $window.Height=200; $window.Left=-15500; $window.Top=-16000
+    $window.ShowActivated=$false; $window.ShowInTaskbar=$true
+    $toggle=New-Object Windows.Controls.CheckBox; $toggle.IsChecked=$true
+    $window.Show(); Start-MgbaDock $window $toggle
+    Pump 500
+    [void][DockTestNative]::ShowWindowAsync($game,6)
+    Until { $window.WindowState -eq 'Minimized' -and [MgbaDockNative]::IsIconic($game) } 'Minimizing mGBA did not minimize tracker.'
+    $cover=New-Object Windows.Window
+    $cover.Title='Dock test cover'; $cover.Width=400; $cover.Height=250; $cover.Left=-15000; $cover.Top=-16000
+    $cover.ShowActivated=$false; $cover.ShowInTaskbar=$true; $cover.Show()
+    $coverHandle=(New-Object Windows.Interop.WindowInteropHelper($cover)).Handle
+    [MgbaDockNative]::Raise($coverHandle,[IntPtr]::Zero)
+    # Model the taskbar putting the selected game at the front, without
+    # changing keyboard focus in the user's desktop session.
+    [MgbaDockNative]::Raise($game,[IntPtr]::Zero)
+    [void][DockTestNative]::ShowWindowAsync($game,9)
+    Until { $window.WindowState -eq 'Normal' -and -not [MgbaDockNative]::IsIconic($game) } 'Restoring mGBA did not restore tracker.'
+    $trackerHandle=(New-Object Windows.Interop.WindowInteropHelper($window)).Handle
+    try { Until { [DockTestNative]::IsAbove($game,$coverHandle) -and [DockTestNative]::IsAbove($trackerHandle,$coverHandle) } 'Restoring mGBA did not bring both windows above the test cover.' }
+    catch { throw "Not above cover: game=$([DockTestNative]::IsAbove($game,$coverHandle)) tracker=$([DockTestNative]::IsAbove($trackerHandle,$coverHandle)) foreground=$([MgbaDockNative]::GetForegroundWindow()) gameHandle=$game trackerHandle=$trackerHandle" }
+    $window.WindowState='Minimized'
+    Until { [MgbaDockNative]::IsIconic($game) } 'Minimizing tracker did not minimize mGBA.'
+    $window.WindowState='Normal'
+    Until { -not [MgbaDockNative]::IsIconic($game) } 'Restoring tracker did not restore mGBA.'
+    Write-Output "OK: isolated $(if ($RealMgba) {'real mGBA'} else {'mGBA-named WinForms'}) and WPF windows minimize and restore in both directions; both rise above a separate test window."
+} finally {
+    if ($cover) { $cover.Close() }
+    if ($window) { $window.Close() }
+    if ($proc -and -not $proc.HasExited) { $proc.Kill(); $proc.WaitForExit() }
+    # Delete only the randomly named directory created by this invocation.
+    $resolved=[IO.Path]::GetFullPath($dir).TrimEnd([IO.Path]::DirectorySeparatorChar)
+    $parent=[IO.Path]::GetFullPath($PSScriptRoot).TrimEnd([IO.Path]::DirectorySeparatorChar)
+    if ([IO.Path]::GetDirectoryName($resolved) -cne $parent -or [IO.Path]::GetFileName($resolved) -cnotmatch '^dock-window-test-[0-9a-f]{32}$') { throw 'Unexpected test directory.' }
+    if ([IO.Directory]::Exists($resolved)) { [IO.Directory]::Delete($resolved,$true) }
+}
