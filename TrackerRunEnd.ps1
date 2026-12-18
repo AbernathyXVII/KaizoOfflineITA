@@ -102,10 +102,34 @@ function Save-TrackerRunAttempt {
     return $path
 }
 
+# Preferenza separata dalle impostazioni riscritte dal launcher.
+# In assenza di una scelta esplicita, il riavvio automatico è attivo.
+function Read-TrackerAutoStartOver([string]$Path) {
+    try {
+        if (-not [IO.File]::Exists($Path)) { return $true }
+        $value = [IO.File]::ReadAllText($Path).Trim()
+        if ($value -eq 'off') { return $false }
+    } catch { }
+    return $true
+}
+
+function Save-TrackerAutoStartOver([string]$Path, [bool]$Enabled) {
+    [IO.File]::WriteAllText($Path, $(if ($Enabled) { 'on' } else { 'off' }), [Text.Encoding]::ASCII)
+}
+
+# Una sola richiesta per ogni transizione a run conclusa; i frame ripetuti
+# non devono generare un secondo reset dopo il consumo del file dal bridge.
+function Invoke-TrackerAutoStartOver($RunEndState, [string]$ResetRequestPath) {
+    if (-not $RunEndState.RunOver -or -not $RunEndState.AutoStartOver -or $RunEndState.AutoResetSent) { return $false }
+    "requested=$([DateTime]::UtcNow.ToString('o'))" | Set-Content -LiteralPath $ResetRequestPath -Encoding ASCII -ErrorAction Stop
+    $RunEndState.AutoResetSent = $true
+    return $true
+}
+
 function New-TrackerRunEndView {
     param([Parameter(Mandatory)]$State, [Parameter(Mandatory)][string]$HistoryPath, [Parameter(Mandatory)][string]$LogPath,
         [Parameter(Mandatory)][string]$SaveDirectory, [Parameter(Mandatory)][string]$ResetRequestPath, [Parameter(Mandatory)][string]$RetryRequestPath,
-        [bool]$RunOver, [bool]$CanRetry)
+        [bool]$RunOver, [bool]$CanRetry, [Parameter(Mandatory)]$RunEndState, [Parameter(Mandatory)][string]$AutoStartOverPath)
     $runs = @((Read-TrackerHistoryViewData -Path $HistoryPath).Runs)
     $run = if ($runs.Count) { $runs[0] } else { $null }
     $events = if ($run) { @(Read-TrackerRunLog -Path $LogPath -RunId $run.RunId) } else { @() }
@@ -118,7 +142,25 @@ function New-TrackerRunEndView {
     $count.FontWeight = [Windows.FontWeights]::Bold
     $count.Margin = [Windows.Thickness]::new(0,0,0,12)
     [void]$menu.Children.Add($count)
-    $status = New-TrackerExtrasText '' 11 '#FFCF4A'
+    $status = New-TrackerExtrasText $(if ($RunEndState.AutoError) { L 'Riavvio automatico non riuscito: riprova qui.' 'Automatic restart failed: try again here.' } else { '' }) 11 '#FFCF4A'
+    $autoStart = [Windows.Controls.CheckBox]::new()
+    $autoStart.Content = L 'Ricomincia automaticamente dopo un KO' 'Automatically start over after a faint'
+    $autoStart.Foreground = '#D4E5FF'
+    $autoStart.Margin = [Windows.Thickness]::new(0,0,0,12)
+    $autoStart.IsChecked = $RunEndState.AutoStartOver
+    $autoStart.ToolTip = L 'Si applica alla prossima fine run e rimane salvato.' 'Applies to the next run end and remains saved.'
+    [void]$menu.Children.Add($autoStart)
+    $autoStart.Add_Click(({
+        $enabled = $autoStart.IsChecked -eq $true
+        try {
+            Save-TrackerAutoStartOver -Path $AutoStartOverPath -Enabled $enabled
+            $RunEndState.AutoStartOver = $enabled
+            $status.Text = ''
+        } catch {
+            $autoStart.IsChecked = $RunEndState.AutoStartOver
+            $status.Text = L 'Impossibile salvare la preferenza.' 'Unable to save the preference.'
+        }
+    }).GetNewClosure())
     $newButton = {
         param([string]$Text, [string]$Tip)
         $button = [Windows.Controls.Button]::new()

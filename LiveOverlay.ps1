@@ -1014,10 +1014,21 @@ function Update-Overlay {
             if ($data.runover -eq '1') {
                 if (-not $runEndState.RunOver) {
                     $runEndState.RunOver = $true
-                    Show-TrackerExtrasView -State $script:trackerExtras -Key 'runEnd'
+                    $runEndState.AutoError = $false
+                    try {
+                        if (-not (Invoke-TrackerAutoStartOver -RunEndState $runEndState -ResetRequestPath $resetRequestPath)) {
+                            Show-TrackerExtrasView -State $script:trackerExtras -Key 'runEnd'
+                        }
+                    } catch {
+                        # Se non possiamo comunicare col bridge, lascia disponibili
+                        # le scelte manuali e segnala il problema.
+                        $runEndState.AutoError = $true
+                        Show-TrackerExtrasView -State $script:trackerExtras -Key 'runEnd'
+                    }
                 }
             } else {
                 $runEndState.RunOver = $false
+                $runEndState.AutoResetSent = $false
             }
         }
         # Borsa uova: si apre da sola quando parli con l'addetto e, se è a schermo, si ridisegna quando cambia qualcosa.
@@ -1224,13 +1235,14 @@ Register-TrackerExtrasProvider -State $script:trackerExtras -Key 'history' -Prov
     param($State)
     New-TrackerHistoryView -Path $historyPath -ShinyRateText (L '1 su 8192 per un controllo uniforme; tasso per incontro da verificare' '1 in 8192 per uniform check; per-encounter rate not verified') 
 }.GetNewClosure())
-$runEndState = @{ RunOver = $false; CanRetry = $false }
+$autoStartOverPath = Join-Path $appRoot 'auto-start-over.txt'
+$runEndState = @{ RunOver = $false; CanRetry = $false; AutoStartOver = (Read-TrackerAutoStartOver $autoStartOverPath); AutoResetSent = $false; AutoError = $false }
 $runLogPath = Join-Path $appRoot 'run-log.jsonl'
 $retryRequestPath = Join-Path $appRoot 'retry-request.txt'
 $savedAttemptsPath = Join-Path $appRoot 'tentativi-salvati'
 Register-TrackerExtrasProvider -State $script:trackerExtras -Key 'runEnd' -Provider ({
     param($State)
-    New-TrackerRunEndView -State $State -HistoryPath $historyPath -LogPath $runLogPath -SaveDirectory $savedAttemptsPath -ResetRequestPath $resetRequestPath -RetryRequestPath $retryRequestPath -RunOver $runEndState.RunOver -CanRetry $runEndState.CanRetry
+    New-TrackerRunEndView -State $State -HistoryPath $historyPath -LogPath $runLogPath -SaveDirectory $savedAttemptsPath -ResetRequestPath $resetRequestPath -RetryRequestPath $retryRequestPath -RunOver $runEndState.RunOver -CanRetry $runEndState.CanRetry -RunEndState $runEndState -AutoStartOverPath $autoStartOverPath
 }.GetNewClosure())
 
 function Sync-TrackerExtrasCoverage {

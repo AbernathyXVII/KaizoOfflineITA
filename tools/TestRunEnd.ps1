@@ -53,13 +53,43 @@ try {
     if (@($controls.OpponentBalls.Children).Count -ne 0 -or $controls.OpponentWild.Visibility -ne 'Visible') { throw 'Wild battle should show Wild Pokémon instead of balls' }
     if ($script:trackerExtras.ActiveView -ne 'tracker') { throw 'FINE RUN opened before the run was over' }
 
+    # Default ON: one request for the KO even when the file is read repeatedly.
+    if (-not $runEndState.AutoStartOver) { throw 'Automatic restart must default to ON' }
     Write-Live 'wild' 1
+    if (-not (Test-Path -LiteralPath $resetRequestPath)) { throw 'KO did not request automatic restart' }
+    Remove-Item -LiteralPath $resetRequestPath
+    Write-Live 'wild' 1
+    if (Test-Path -LiteralPath $resetRequestPath) { throw 'Repeated runover sent a second reset' }
+    [IO.File]::WriteAllText($livePath, "version=1`nstatus=active`nplayer=x`nenemy=x`n")
+    Update-Overlay
+    Write-Live 'wild' 1
+    if (Test-Path -LiteralPath $resetRequestPath) { throw 'Truncated frame rearmed automatic reset' }
+    Write-Live 'wild' 0
+    Write-Live 'wild' 1
+    if (-not (Test-Path -LiteralPath $resetRequestPath)) { throw 'A later KO did not request restart' }
+    Remove-Item -LiteralPath $resetRequestPath
+    Write-Live 'wild' 0
+    Show-TrackerExtrasView -State $script:trackerExtras -Key 'runEnd'
+    $auto = $script:trackerExtras.Content.Child.Children[1].Children[0].Children[1]
+    if (-not $auto.IsChecked) { throw 'Automatic restart checkbox is not on' }
+    $auto.IsChecked = $false
+    $auto.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
+    if ($runEndState.AutoStartOver -or (Read-TrackerAutoStartOver $autoStartOverPath)) { throw 'Disabled preference did not persist' }
+    # Reload preference as a fresh tracker process would, including ON again.
+    if (Read-TrackerAutoStartOver $autoStartOverPath) { throw 'OFF lost after reload' }
+    Save-TrackerAutoStartOver $autoStartOverPath $true
+    if (-not (Read-TrackerAutoStartOver $autoStartOverPath)) { throw 'ON lost after reload' }
+    Save-TrackerAutoStartOver $autoStartOverPath $false
+    Show-TrackerExtrasView -State $script:trackerExtras -Key 'tracker'
+
+    Write-Live 'wild' 1
+    if (Test-Path -LiteralPath $resetRequestPath) { throw 'Disabled automatic restart sent a request' }
     if ($script:trackerExtras.ActiveView -ne 'runEnd') { throw 'FINE RUN did not open by itself at the end of the run' }
     $root = $script:trackerExtras.Content.Child
     $menu = $root.Children[1].Children[0]
     $logPanel = $root.Children[1].Children[0 + 1]
     if ($menu.Children[0].Text -ne 'Run totali: 2') { throw "Wrong run count: $($menu.Children[0].Text)" }
-    $restart, $retry, $save, $viewLog, $status = $menu.Children[1], $menu.Children[2], $menu.Children[3], $menu.Children[4], $menu.Children[5]
+    $restart, $retry, $save, $viewLog, $status = $menu.Children[2], $menu.Children[3], $menu.Children[4], $menu.Children[5], $menu.Children[6]
     if (-not $retry.IsEnabled) { throw 'Retry disabled although the bridge has a saved battle' }
     $click = { param($button) $button.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent)) }
 
@@ -90,15 +120,28 @@ try {
     if ($script:trackerExtras.ActiveView -ne 'tracker') { throw 'FINE RUN reopened after a half-written live file' }
     Show-TrackerExtrasView -State $script:trackerExtras -Key 'runEnd'
     $menu = $script:trackerExtras.Content.Child.Children[1].Children[0]
-    $retry = $menu.Children[2]
+    $retry = $menu.Children[3]
     & $click $retry
     if (-not (Test-Path -LiteralPath (Join-Path $appData 'retry-request.txt')) -or $script:trackerExtras.ActiveView -ne 'tracker') { throw 'Retry did not send the request and close the panel' }
     # Riaperto a mano con la run ancora finita ma senza stato salvato: Riprova spento.
     Write-Live 'wild' 1 0
     Show-TrackerExtrasView -State $script:trackerExtras -Key 'runEnd'
-    if ($script:trackerExtras.Content.Child.Children[1].Children[0].Children[2].IsEnabled) { throw 'Retry enabled without a saved battle' }
-    & $click $script:trackerExtras.Content.Child.Children[1].Children[0].Children[1]
+    if ($script:trackerExtras.Content.Child.Children[1].Children[0].Children[3].IsEnabled) { throw 'Retry enabled without a saved battle' }
+    & $click $script:trackerExtras.Content.Child.Children[1].Children[0].Children[2]
     if (-not (Test-Path -LiteralPath $resetRequestPath)) { throw 'Restart did not send the reset request' }
+    # A failed write must expose RUN END with an explanation and not loop.
+    Remove-Item -LiteralPath $resetRequestPath -ErrorAction SilentlyContinue
+    Write-Live 'wild' 0
+    $runEndState.AutoStartOver = $true
+    $correctPath = $resetRequestPath
+    $resetRequestPath = Join-Path $temp 'missing-directory\reset-request.txt'
+    Show-TrackerExtrasView -State $script:trackerExtras -Key 'tracker'
+    Write-Live 'wild' 1
+    if ($script:trackerExtras.ActiveView -ne 'runEnd') { throw 'Failed reset did not expose RUN END' }
+    if ($script:trackerExtras.Content.Child.Children[1].Children[0].Children[6].Text -notlike '*non riuscito*') { throw 'Failed reset was not explained' }
+    $resetRequestPath = $correctPath
+    Write-Live 'wild' 1
+    if (Test-Path -LiteralPath $resetRequestPath) { throw 'A failed write retried on the same KO' }
     Write-Output 'Opponent Poké Balls, FINE RUN opening by itself, run count, View log, save, retry and restart OK'
 } finally {
     Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
