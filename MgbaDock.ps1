@@ -69,6 +69,15 @@ public static class MgbaDockNative {
 
     // Porta "h" in primo piano subito sotto "after" (IntPtr.Zero = in cima) senza togliere il fuoco.
     public static void Raise(IntPtr h, IntPtr after) { SetWindowPos(h, after, 0, 0, 0, 0, NOSIZE | NOMOVE | NOACTIVATE); }
+
+    // Ignora finestre nascoste o ridotte a icona: non coprono il tracker.
+    public static bool IsImmediatelyBelow(IntPtr h, IntPtr after) {
+        for (IntPtr next = GetWindow(after, 2); next != IntPtr.Zero; next = GetWindow(next, 2)) {
+            if (!IsWindowVisible(next) || IsIconic(next)) continue;
+            return next == h;
+        }
+        return false;
+    }
 }
 '@
 
@@ -99,7 +108,7 @@ function Get-MgbaDockStep {
 
 function Start-MgbaDock {
     param([System.Windows.Window]$Window, [System.Windows.Controls.CheckBox]$Toggle)
-    $state = @{ Me = [IntPtr]::Zero; Mgba = [IntPtr]::Zero; Search = 0; LastFg = [IntPtr]::Zero; MgbaMin = $null; MeMin = $null; Expect = $null; Wait = 0 }
+    $state = @{ Me = [IntPtr]::Zero; Mgba = [IntPtr]::Zero; Search = 0; LastFg = [IntPtr]::Zero; LastRaise = [DateTime]::MinValue; MgbaMin = $null; MeMin = $null; Expect = $null; Wait = 0 }
     # Dentro una GetNewClosure le funzioni dello script non si vedono: si passa la funzione come variabile.
     $step = ${function:Get-MgbaDockStep}
     $dockTimer = New-Object Windows.Threading.DispatcherTimer
@@ -125,9 +134,16 @@ function Start-MgbaDock {
         [MgbaDockNative]::Dock($state.Me, $state.Mgba)
         $fg = [MgbaDockNative]::GetForegroundWindow()
         if ($fg -ne $state.LastFg) {
-            if ($fg -eq $state.Mgba) { [MgbaDockNative]::Raise($state.Me, [IntPtr]::Zero) }
+            if ($fg -eq $state.Mgba) { [MgbaDockNative]::Raise($state.Me, $state.Mgba); $state.LastRaise = [DateTime]::UtcNow }
             elseif ($fg -eq $state.Me) { [MgbaDockNative]::Raise($state.Mgba, $state.Me) }
             $state.LastFg = $fg
+        }
+        # Se Alt+Tab è troppo rapido per essere visto dal timer, o un'altra
+        # finestra si è inserita fra le due, ricomponi la coppia senza toccare
+        # il focus. Limita la frequenza per evitare conflitti con altre app.
+        if ($fg -eq $state.Mgba -and ([DateTime]::UtcNow - $state.LastRaise).TotalMilliseconds -ge 1000 -and -not [MgbaDockNative]::IsImmediatelyBelow($state.Me, $state.Mgba)) {
+            [MgbaDockNative]::Raise($state.Me, $state.Mgba)
+            $state.LastRaise = [DateTime]::UtcNow
         }
     }.GetNewClosure())
     $dockTimer.Start()

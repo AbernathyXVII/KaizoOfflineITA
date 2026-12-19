@@ -2453,6 +2453,40 @@ end
 -- a 0x020003C0; status1/status2 ai rispettivi offset +0x4E/+0x52 dei
 -- record live compatti. Non pubblicare il vecchio BattleMon fuori lotta.
 local battle_conditions = {}
+-- Stato separato dal diario: soltanto un CMD_BATTLE_START nuovo e osservato
+-- dal vivo conferma il tipo della lotta corrente. Mai usare la coda storica.
+function battle_conditions.new_opponent_kind_guard()
+    local g = { frame = nil, queue_frame = nil, active = false, kind = nil, pending = nil, pending_frame = nil }
+    function g:tick(frame, active)
+        local live = self.frame ~= nil and frame == self.frame + 1
+        if self.frame ~= nil and not live then self.kind, self.pending, self.pending_frame = nil, nil, nil end
+        if self.active and not active then self.kind, self.pending, self.pending_frame = nil, nil, nil end
+        if self.pending_frame and frame - self.pending_frame > 120 then self.pending, self.pending_frame = nil, nil end
+        if active and not self.active then self.kind, self.pending, self.pending_frame = self.pending, nil, nil end
+        self.active, self.frame = active, frame
+        return live
+    end
+    function g:queue(frame, available)
+        local live = available and self.queue_frame ~= nil and frame == self.queue_frame + 1
+        if not available or (self.queue_frame ~= nil and frame ~= self.queue_frame + 1) then
+            self.kind, self.pending, self.pending_frame = nil, nil, nil
+        end
+        self.queue_frame = available and frame or nil
+        return live
+    end
+    function g:command(command, wild, live)
+        if command == 'CMD_BATTLE_END' then
+            self.kind, self.pending, self.pending_frame = nil, nil, nil
+        elseif command == 'CMD_BATTLE_START' and live then
+            if self.active then self.kind, self.pending, self.pending_frame = wild, nil, nil
+            else self.kind, self.pending, self.pending_frame = nil, wild, self.frame end
+        end
+    end
+    function g:is_wild(frame) return self.frame == frame and self.active and self.kind == true end
+    function g:reset() self.frame, self.queue_frame, self.active, self.kind, self.pending, self.pending_frame = nil, nil, false, nil, nil, nil end
+    return g
+end
+battle_conditions.opponent_kind_guard = battle_conditions.new_opponent_kind_guard()
 -- Independent closure: journal failures must never block game logic or reset.
 do
     local create=(function()
@@ -3127,6 +3161,8 @@ local function write_snapshot()
             end
         end
         output:write("enemyparty=" .. party_line .. "\n")
+        -- Solo il segnale convalidato per questa lotta autorizza la Mega selvatico.
+        output:write("wildconfirmed=" .. ((enemy and not battle_over and battle_conditions.opponent_kind_guard:is_wild(emu:currentFrame())) and "1" or "0") .. "\n")
         output:write("runover=" .. (battle_conditions.run_log.over and "1" or "0") .. "\n")
         -- 1 se c'è uno stato salvato all'inizio di questa lotta: "Riprova la lotta" è possibile.
         output:write("retry=" .. (battle_conditions.run_log.battle_state and "1" or "0") .. "\n")
@@ -3442,8 +3478,10 @@ do
         -- comandi vecchi, che non devono dare un uovo né aprire la borsa.
         local now = emu:currentFrame()
         local live = log.seen_frame ~= nil and now == log.seen_frame + 1
+        local kind_live = battle_conditions.opponent_kind_guard:tick(now, game_reports_active_battle())
         log.seen_frame = now
         local vars = poly_command_vars()
+        local kind_queue_live = battle_conditions.opponent_kind_guard:queue(now, vars ~= nil)
         if not vars then return end
         local producer = u8(vars.producer) % 8
         if log.last_producer == nil then
@@ -3458,6 +3496,7 @@ do
         while log.last_producer ~= producer do
             local record = vars.queue + log.last_producer * 0x40
             local command = command_at(record)
+            battle_conditions.opponent_kind_guard:command(command, command == "CMD_BATTLE_START" and is_wild(record), kind_live and kind_queue_live)
             if command == "CMD_BATTLE_START" then
                 log.wild = is_wild(record)
             elseif command == "CMD_ITEM_GET" then
@@ -3530,6 +3569,7 @@ do
         return true
     end
     function log.clear_run()
+        battle_conditions.opponent_kind_guard:reset()
         log.frozen = nil
         log.ko, log.over, log.baseline, log.prev, log.battle = nil, false, nil, nil, false
         log.last_producer, log.was_active, log.battle_state = nil, false, nil
@@ -3553,6 +3593,7 @@ do
         if not log.battle_state then return false end
         local ok = pcall(function() emu:loadStateBuffer(log.battle_state) end)
         if not ok then return false end
+        battle_conditions.opponent_kind_guard:reset()
         log.frozen = nil
         log.ko, log.over, log.baseline, log.prev, log.battle = nil, false, nil, nil, false
         log.last_producer, log.was_active = nil, true

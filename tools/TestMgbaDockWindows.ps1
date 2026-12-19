@@ -86,6 +86,15 @@ try {
     $trackerHandle=(New-Object Windows.Interop.WindowInteropHelper($window)).Handle
     try { Until { [DockTestNative]::IsAbove($game,$coverHandle) -and [DockTestNative]::IsAbove($trackerHandle,$coverHandle) } 'Restoring mGBA did not bring both windows above the test cover.' }
     catch { throw "Not above cover: game=$([DockTestNative]::IsAbove($game,$coverHandle)) tracker=$([DockTestNative]::IsAbove($trackerHandle,$coverHandle)) foreground=$([MgbaDockNative]::GetForegroundWindow()) gameHandle=$game trackerHandle=$trackerHandle" }
+    # Una finestra interposta simula la selezione di mGBA da Alt+Tab quando il
+    # tracker è ancora dietro: riallinea lo z-order senza cambiare il focus.
+    [MgbaDockNative]::Raise($coverHandle,$game)
+    [MgbaDockNative]::Raise($trackerHandle,$coverHandle)
+    if ([MgbaDockNative]::IsImmediatelyBelow($trackerHandle,$game)) { throw 'Cover should separate game and tracker.' }
+    $previousForeground = [MgbaDockNative]::GetForegroundWindow()
+    [MgbaDockNative]::Raise($trackerHandle,$game)
+    if (-not [MgbaDockNative]::IsImmediatelyBelow($trackerHandle,$game)) { throw 'Tracker was not placed immediately behind mGBA.' }
+    if ([MgbaDockNative]::GetForegroundWindow() -ne $previousForeground) { throw 'Reordering stole foreground focus.' }
     $window.WindowState='Minimized'
     Until { [MgbaDockNative]::IsIconic($game) } 'Minimizing tracker did not minimize mGBA.'
     $window.WindowState='Normal'

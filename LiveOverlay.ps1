@@ -54,6 +54,12 @@ if (Test-Path -LiteralPath $pokemonTypeDataPath) { . $pokemonTypeDataPath }
 $pokemonSpriteIdByKey = @{}
 $pokemonSpriteDataPath = Join-Path $PSScriptRoot 'PokemonSpriteData.ps1'
 if (Test-Path -LiteralPath $pokemonSpriteDataPath) { . $pokemonSpriteDataPath }
+$pokemonHomeMenuForms = @{}
+$pokemonHomeMenuDataPath = Join-Path $PSScriptRoot 'HomeMenuSpriteData.ps1'
+if (Test-Path -LiteralPath $pokemonHomeMenuDataPath) { . $pokemonHomeMenuDataPath }
+$romSpeciesSpriteData = @{}
+$romSpeciesSpriteDataPath = Join-Path $PSScriptRoot 'RomSpeciesSpriteData.ps1'
+if (Test-Path -LiteralPath $romSpeciesSpriteDataPath) { . $romSpeciesSpriteDataPath }
 $pokemonTypeLookupCache = @{}
 $pokemonSpriteLookupCache = @{}
 # Matrice standard dei tipi: per ogni tipo attaccante, i difensori a cui
@@ -117,7 +123,7 @@ $moveCategoryColors = @{ 'Physical' = '#FF9D69'; 'Special' = '#81B9EF'; 'Status'
         </StackPanel>
       </Grid>
       <Grid Grid.Row="1" Margin="0,0,0,10"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <Border Grid.Column="1" Background="#121A2A" BorderBrush="#60708C" BorderThickness="1" Padding="9" Margin="5,0,0,0"><Grid><TextBlock Visibility="Collapsed" x:Name="BridgeHint" Text="Premi AVVIA LA ROM nel launcher: mGBA si apre con il bridge già caricato." Foreground="#B9C6DE" TextWrapping="Wrap" FontSize="11"/><StackPanel x:Name="OpponentParty" Orientation="Horizontal" Visibility="Visible"><TextBlock Text="Opponent's Pokémon" Foreground="#B9C6DE" FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0"/><StackPanel x:Name="OpponentBalls" Orientation="Horizontal" VerticalAlignment="Center"/><TextBlock x:Name="OpponentNone" Text="—" Foreground="#B9C6DE" FontSize="11" VerticalAlignment="Center"/><TextBlock x:Name="OpponentWild" Text="Wild Pokémon" Visibility="Collapsed" Foreground="#D8F46B" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/></StackPanel></Grid></Border>
+      <Border Grid.Column="1" Background="#121A2A" BorderBrush="#60708C" BorderThickness="1" Padding="9" Margin="5,0,0,0"><Grid><TextBlock Visibility="Collapsed" x:Name="BridgeHint" Text="Premi AVVIA LA ROM nel launcher: mGBA si apre con il bridge già caricato." Foreground="#B9C6DE" TextWrapping="Wrap" FontSize="11"/><WrapPanel x:Name="OpponentParty" Orientation="Horizontal" Visibility="Visible"><TextBlock Text="Opponent's Pokémon" Foreground="#B9C6DE" FontSize="11" VerticalAlignment="Center" Margin="0,0,10,0"/><StackPanel x:Name="OpponentBalls" Orientation="Horizontal" VerticalAlignment="Center"/><TextBlock x:Name="OpponentNone" Text="—" Foreground="#B9C6DE" FontSize="11" VerticalAlignment="Center"/><TextBlock x:Name="OpponentWild" Text="Wild Pokémon" Visibility="Collapsed" Foreground="#D8F46B" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/><TextBlock x:Name="WildMega" Text="" Visibility="Collapsed" Foreground="#D8F46B" FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0"/></WrapPanel></Grid></Border>
       <Border Background="#121A2A" BorderBrush="#60708C" BorderThickness="1" Padding="9" Margin="0,0,5,0"><TextBlock x:Name="MyMega" Text="Il mio Pokémon   —" Foreground="#B9C6DE" FontSize="11" TextWrapping="Wrap" VerticalAlignment="Center"/></Border>
       </Grid>
       <Grid x:Name="MainContent" Grid.Row="2">
@@ -239,7 +245,7 @@ Convert-TrackerXaml $xaml @{
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [Windows.Markup.XamlReader]::Load($reader)
 $controls = @{}
-@('LiveState','BridgeHint','OpponentParty','OpponentBalls','OpponentWild','OpponentNone','MyMega','PlayerSprite','PlayerName','PlayerLevel','PlayerTypes','PlayerHpBar','PlayerHp','PlayerDetails','PlayerItem','PlayerAbility','PlayerAbilityDescription','PlayerShiny','StatAtk','StatDef','StatSpa','StatSpd','StatSpe','StatBst','StatAtkLabel','StatDefLabel','StatSpaLabel','StatSpdLabel','StatSpeLabel','Move1','Move2','Move3','Move4','MoveType1','MoveType2','MoveType3','MoveType4','MoveClass1','MoveClass2','MoveClass3','MoveClass4','MoveData1','MoveData2','MoveData3','MoveData4','MovePp1','MovePp2','MovePp3','MovePp4','MoveEffect1','MoveEffect2','MoveEffect3','MoveEffect4','EnemySprite','EnemyName','EnemyLevel','EnemyTypes','EnemyHpBar','EnemyHp','EnemyDetails','EnemyItem','EnemyAbility','EnemyAbilityDescription','EnemyShiny','EnemyStatAtk','EnemyStatDef','EnemyStatSpa','EnemyStatSpd','EnemyStatSpe','EnemyStatBst','EnemyStatAtkLabel','EnemyStatDefLabel','EnemyStatSpaLabel','EnemyStatSpdLabel','EnemyStatSpeLabel','EnemyMove1','EnemyMove2','EnemyMove3','EnemyMove4','EnemyMoveType1','EnemyMoveType2','EnemyMoveType3','EnemyMoveType4','EnemyMoveClass1','EnemyMoveClass2','EnemyMoveClass3','EnemyMoveClass4','EnemyMoveData1','EnemyMoveData2','EnemyMoveData3','EnemyMoveData4','EnemyMovePp1','EnemyMovePp2','EnemyMovePp3','EnemyMovePp4','LevelUpSchedule','LevelUpScheduleHint','LastUpdate','NewRun') | ForEach-Object { $controls[$_] = $window.FindName($_) }
+@('LiveState','BridgeHint','OpponentParty','OpponentBalls','OpponentWild','OpponentNone','WildMega','MyMega','PlayerSprite','PlayerName','PlayerLevel','PlayerTypes','PlayerHpBar','PlayerHp','PlayerDetails','PlayerItem','PlayerAbility','PlayerAbilityDescription','PlayerShiny','StatAtk','StatDef','StatSpa','StatSpd','StatSpe','StatBst','StatAtkLabel','StatDefLabel','StatSpaLabel','StatSpdLabel','StatSpeLabel','Move1','Move2','Move3','Move4','MoveType1','MoveType2','MoveType3','MoveType4','MoveClass1','MoveClass2','MoveClass3','MoveClass4','MoveData1','MoveData2','MoveData3','MoveData4','MovePp1','MovePp2','MovePp3','MovePp4','MoveEffect1','MoveEffect2','MoveEffect3','MoveEffect4','EnemySprite','EnemyName','EnemyLevel','EnemyTypes','EnemyHpBar','EnemyHp','EnemyDetails','EnemyItem','EnemyAbility','EnemyAbilityDescription','EnemyShiny','EnemyStatAtk','EnemyStatDef','EnemyStatSpa','EnemyStatSpd','EnemyStatSpe','EnemyStatBst','EnemyStatAtkLabel','EnemyStatDefLabel','EnemyStatSpaLabel','EnemyStatSpdLabel','EnemyStatSpeLabel','EnemyMove1','EnemyMove2','EnemyMove3','EnemyMove4','EnemyMoveType1','EnemyMoveType2','EnemyMoveType3','EnemyMoveType4','EnemyMoveClass1','EnemyMoveClass2','EnemyMoveClass3','EnemyMoveClass4','EnemyMoveData1','EnemyMoveData2','EnemyMoveData3','EnemyMoveData4','EnemyMovePp1','EnemyMovePp2','EnemyMovePp3','EnemyMovePp4','LevelUpSchedule','LevelUpScheduleHint','LastUpdate','NewRun') | ForEach-Object { $controls[$_] = $window.FindName($_) }
 @('PlayerStatusBadge','PlayerStatusIcon','PlayerStatusName','EnemyStatusBadge','EnemyStatusIcon','EnemyStatusName','WeatherIcon','WeatherName') | ForEach-Object { $controls[$_] = $window.FindName($_) }
 @('MoveDescriptionName','MoveDescriptionText','MoveDescriptionScroll','MainContent','ExtrasNavigation') | ForEach-Object { $controls[$_] = $window.FindName($_) }
 $controls.StarterPreview = $window.FindName('StarterPreview')
@@ -446,7 +452,7 @@ function Set-StatusIndicator {
 # forme o specie diverse non devono essere indovinate.
 function Get-PokemonLookupValue {
     param([string]$PokemonName, [hashtable]$Map, [hashtable]$Cache)
-    $key = ($PokemonName -replace '[^A-Za-z0-9]', '').ToUpperInvariant()
+    $key = ($PokemonName.Normalize([Text.NormalizationForm]::FormD) -replace '[^A-Za-z0-9]', '').ToUpperInvariant()
     if ($Map.ContainsKey($key)) { return [string]$Map[$key] }
     if ($PokemonName.Trim().Length -ne 10 -or $key.Length -eq 0) { return '' }
     if ($Cache.ContainsKey($key)) { return [string]$Cache[$key] }
@@ -498,6 +504,7 @@ function Set-PokemonTypes {
 # (16/12: 12 s per lo sprite di Lickitung, con avversario e moltiplicatori fermi a inizio lotta).
 # Risponde 'ready' (il file c'è), 'pending' (download in corso) o 'failed'.
 $spriteDownloads = @{}
+$menuIconFailureUntil = @{}
 function Get-SpriteFile([string]$Path, [string]$Url) {
     if (Test-Path -LiteralPath $Path) { return 'ready' }
     $download = $script:spriteDownloads[$Path]
@@ -521,11 +528,21 @@ function Set-PokemonSprite {
     param(
         [string]$PokemonName,
         [bool]$Shiny,
-        [string]$ControlName
+        [string]$ControlName,
+        [int]$Species = 0
     )
     $control = $controls[$ControlName]
-    $key = ($PokemonName -replace '[^A-Za-z0-9]', '').ToUpperInvariant()
+    $key = ($PokemonName.Normalize([Text.NormalizationForm]::FormD) -replace '[^A-Za-z0-9]', '').ToUpperInvariant()
+    $menuOverride = @()
     $spriteId = Get-PokemonLookupValue -PokemonName $PokemonName -Map $pokemonSpriteIdByKey -Cache $pokemonSpriteLookupCache
+    if ($Species -gt 0 -and $romSpeciesSpriteData.ContainsKey($Species)) {
+        $entry = $romSpeciesSpriteData[$Species]
+        $expectedName = [string]$entry[1]
+        if ($key -eq $expectedName -or ($key.Length -ge 7 -and ($key.StartsWith($expectedName) -or $expectedName.StartsWith($key)))) {
+            $spriteId = [int]$entry[0]
+            if ($entry.Count -ge 4) { $menuOverride = @([int]$entry[2], [int]$entry[3]) }
+        }
+    }
     if ([string]::IsNullOrWhiteSpace($spriteId)) {
         $control.Source = $null
         $control.Tag = "missing:$key"
@@ -533,22 +550,39 @@ function Set-PokemonSprite {
         return
     }
 
-    $spriteKey = "$spriteId|$Shiny"
+    $spriteKey = "menu|$spriteId|$Shiny|$($menuOverride -join ',')"
     if ($control.Tag -eq $spriteKey) { return }
     $control.Tag = $spriteKey
     $candidates = if ($Shiny) {
         @(
-            @{ File = "home-$spriteId-shiny.png"; Url = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/shiny/$spriteId.png" },
+            @{ File = "champions-menu-$spriteId-shiny.png"; Url = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-ix/champions/icons/shiny/$spriteId.png"; MenuIcon = $true },
+            @{ File = "home-$spriteId-shiny.png"; Url = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/shiny/$spriteId.png"; MenuIcon = $true },
             @{ File = "home-$spriteId.png"; Url = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/$spriteId.png" }
         )
     } else {
-        @(@{ File = "home-$spriteId.png"; Url = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/$spriteId.png" })
+        $menu = if ($menuOverride.Count -eq 2) { $menuOverride } elseif ([int]$spriteId -ge 1 -and [int]$spriteId -le 1025) { @([int]$spriteId, 0) } elseif ($pokemonHomeMenuForms.ContainsKey([int]$spriteId)) { @($pokemonHomeMenuForms[[int]$spriteId]) } else { @() }
+        if ($menu.Count -eq 2) {
+            $number = '{0:D4}' -f [int]$menu[0]
+            $form = '{0:D2}' -f [int]$menu[1]
+            @(
+                @{ File = "home-menu-$number-$form.png"; Url = "https://resource.pokemon-home.com/battledata/img/pokei128/icon${number}_f${form}_s0.png"; MenuIcon = $true },
+                @{ File = "champions-menu-$spriteId.png"; Url = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-ix/champions/icons/$spriteId.png"; MenuIcon = $true },
+                @{ File = "home-$spriteId.png"; Url = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/$spriteId.png" }
+            )
+        } else {
+            @(
+                @{ File = "champions-menu-$spriteId.png"; Url = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-ix/champions/icons/$spriteId.png"; MenuIcon = $true },
+                @{ File = "home-$spriteId.png"; Url = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/$spriteId.png" }
+            )
+        }
     }
 
     $spritePath = $null
     foreach ($candidate in $candidates) {
         $cachePath = Join-Path $spriteCachePath $candidate.File
+        if ($candidate.MenuIcon -and $script:menuIconFailureUntil[$cachePath] -gt [DateTime]::UtcNow) { continue }
         $state = Get-SpriteFile $cachePath $candidate.Url
+        if ($candidate.MenuIcon -and $state -eq 'failed') { $script:menuIconFailureUntil[$cachePath] = [DateTime]::UtcNow.AddSeconds(60) }
         if ($state -eq 'pending') {
             # Senza sprite per ora; il prossimo aggiornamento (250 ms) riguarda se il download è finito.
             $control.Tag = "pending:$spriteKey"
@@ -849,6 +883,48 @@ function Set-MyMega($Player, [bool]$InBattle) {
     $line.Add($mega)
 }
 
+# Indice forme con Mega, comprese le Mega già trasformate; richiede una
+# coppia esplicita nella tabella sprite per non confondere Yanmega con una Mega.
+$wildMegaSpriteIds = @{}
+$wildKnownSpriteIds = @{}
+foreach ($spriteKey in $pokemonSpriteIdByKey.Keys) {
+    $spriteId = [int]$pokemonSpriteIdByKey[$spriteKey]
+    $wildKnownSpriteIds[$spriteId] = $true
+    if ($spriteKey -match '^(.+)MEGA(?:X|Y|Z)?$') {
+        $baseKey = $Matches[1]
+        if ($pokemonSpriteIdByKey.ContainsKey($baseKey)) {
+            $wildMegaSpriteIds[[int]$pokemonSpriteIdByKey[$baseKey]] = $true
+            $wildMegaSpriteIds[$spriteId] = $true
+        }
+    }
+}
+
+# L'indicazione Mega riguarda solo un avversario selvatico confermato dal bridge.
+function Set-WildMega($Enemy, [bool]$IsWild) {
+    if (-not $IsWild -or -not $Enemy -or [int]$Enemy.Species -le 0) {
+        $controls.WildMega.Visibility = 'Collapsed'
+        $controls.WildMega.Text = ''
+        return
+    }
+    $key = (([string]$Enemy.Name).Normalize([Text.NormalizationForm]::FormD) -replace '[^A-Za-z0-9]', '').ToUpperInvariant()
+    $entry = $romSpeciesSpriteData[[int]$Enemy.Species]
+    $expectedName = if ($entry) { ([string]$entry[1]).Normalize([Text.NormalizationForm]::FormD).ToUpperInvariant() -replace '[^A-Z0-9]', '' } else { '' }
+    $matchingName = $key -eq $expectedName -or (([string]$Enemy.Name).Trim().Length -eq 10 -and $key.Length -gt 0 -and $expectedName.StartsWith($key))
+    if (-not $expectedName -or -not $matchingName) {
+        $controls.WildMega.Text = '· Mega: —'
+        $controls.WildMega.Visibility = 'Visible'
+        return
+    }
+    $stones = Get-TrackerMegaStones $script:trackerExtras ([int]$Enemy.Species)
+    # Confronta la forma effettiva, non soltanto il nome: Slowbro di Galar,
+    # ad esempio, non può usare la Mega del normale. Anche Rayquaza e una
+    # Mega già evoluta sono riconosciuti senza dipendere dalle megapietre.
+    $spriteId = [int]$entry[0]
+    $hasMega = [bool]$stones -or $wildMegaSpriteIds.ContainsKey($spriteId)
+    $controls.WildMega.Text = if ($hasMega) { L '· Mega disponibile' '· Mega available' } elseif ($wildKnownSpriteIds.ContainsKey($spriteId)) { L '· nessuna Mega' '· no Mega' } else { '· Mega: —' }
+    $controls.WildMega.Visibility = 'Visible'
+}
+
 function Clear-LiveMon {
     # Il file del bridge può contenere player= vuoto. Non lasciare a schermo
     # l'ultimo Pokémon letto: sarebbe un dato vecchio e fuorviante.
@@ -966,6 +1042,7 @@ function Set-OpponentParty([string]$Value) {
 
 function Update-Overlay {
     if (-not (Test-Path -LiteralPath $livePath)) {
+        Set-WildMega $null $false
         Set-OpponentParty ''
         $controls.BridgeHint.Visibility = 'Collapsed'
         $controls.OpponentParty.Visibility = 'Visible'
@@ -984,6 +1061,7 @@ function Update-Overlay {
         # Se mGBA si chiude o la ROM va in crash, il file resta con l'ultimo
         # frame. Non lasciare quindi a schermo dati morti della run precedente.
         if (([DateTime]::UtcNow - $liveFile.LastWriteTimeUtc).TotalSeconds -gt $bridgeStaleAfterSeconds) {
+            Set-WildMega $null $false
             Sync-TrackerExtrasCoverage $null ''
             Set-StarterPreview ''
             # Brevi pause di mGBA (caricamenti, menu o una lettura RAM
@@ -1052,6 +1130,10 @@ function Update-Overlay {
         if ($data.status -in @('active_no_player','active','active_scanned') -and $data.ContainsKey('starterpreview')) { Set-StarterPreview $data.starterpreview $data.rivalstarter } else { Set-StarterPreview '' }
         $player = Parse-Mon $data.player
         $enemy = Parse-Mon $data.enemy
+        # Richiede un frame completo con flag selvatico esplicito: mai negli
+        # incontri con allenatori o quando l'avversario non è ancora noto.
+        $isWild = $data.bridge -eq 'mGBA' -and $data.status -notin @('reset','read_error') -and $data.ContainsKey('enemyparty') -and $data.enemyparty -eq 'wild' -and $data.wildconfirmed -eq '1'
+        Set-WildMega $enemy $isWild
         $playerTypes = if ($player -and $data.ContainsKey('playertypes')) { [string]$data.playertypes } else { '' }
         Sync-TrackerExtrasCoverage $player $playerTypes
         $enemyTypes = if (-not $enemy) { '' } elseif ($data.ContainsKey('enemytypes')) { [string]$data.enemytypes } else { Get-PokemonLookupValue -PokemonName $enemy.Name -Map $pokemonTypeByKey -Cache $pokemonTypeLookupCache }
@@ -1102,7 +1184,7 @@ function Update-Overlay {
         $controls.PlayerName.Text = $player.Name.ToUpper()
         Set-MyMega $player ($null -ne $enemy)
         Set-PokemonTypes -PokemonName $player.Name -ControlName 'PlayerTypes'
-        Set-PokemonSprite -PokemonName $player.Name -Shiny ($player.Shiny -eq 1) -ControlName 'PlayerSprite'
+        Set-PokemonSprite -PokemonName $player.Name -Shiny ($player.Shiny -eq 1) -ControlName 'PlayerSprite' -Species $player.Species
         $controls.PlayerLevel.Text = "LV.$($player.Level)"
         $controls.PlayerHp.Text = (L 'PS' 'HP') + " $($player.Hp)/$($player.MaxHp)"
         $controls.PlayerHpBar.Value = $ratio
@@ -1156,7 +1238,7 @@ function Update-Overlay {
                 $controls.EnemyTypes.Inlines.Clear()
                 $controls.EnemyTypes.Inlines.Add([System.Windows.Documents.Run]::new('—')) | Out-Null
             }
-            try { Set-PokemonSprite -PokemonName $enemy.Name -Shiny ($enemy.Shiny -eq 1) -ControlName 'EnemySprite' } catch {
+            try { Set-PokemonSprite -PokemonName $enemy.Name -Shiny ($enemy.Shiny -eq 1) -ControlName 'EnemySprite' -Species $enemy.Species } catch {
                 $controls.EnemySprite.Source = $null
                 $controls.EnemySprite.Visibility = 'Collapsed'
             }
