@@ -69,7 +69,7 @@ function Read-TrackerHistoryViewData {
                             $species=[string]$event.speciesId
                             $level=[string]$event.level
                             if ($level -notmatch '^\d{1,3}$') { $level='—' }
-                            $shinies.Add([pscustomobject]@{When=$displayTime;WhenRaw=$rawTime;Pokemon=$name;Level=$level;Origin=$origin;RunId=$runId;SpeciesId=$species})
+                            $shinies.Add([pscustomobject]@{EventKey=$key;When=$displayTime;WhenRaw=$rawTime;Pokemon=$name;Level=$level;Origin=$origin;RunId=$runId;SpeciesId=$species})
                             $run.ShinyCount=[int]$run.ShinyCount+1
                         }
                     }
@@ -147,7 +147,7 @@ function Set-TrackerHistoryRowStyle($List) {
 
 function New-TrackerHistoryView {
     param([Parameter(Mandatory)][string]$Path,[string]$ShinyRateText='')
-    $root=New-TrackerExtrasRoot (L 'STORICO RUN E SHINY' 'RUN AND SHINY HISTORY') (L 'Il Pokédex registra gli shiny quando verificati. In questo storico delle run vanno ancora aggiunti manualmente.' 'The Pokédex records verified shinies. In this run history they still need to be added manually.')
+    $root=New-TrackerExtrasRoot (L 'STORICO RUN E SHINY' 'RUN AND SHINY HISTORY') (L 'Gli shiny verificati sono registrati automaticamente nella run corrente; puoi aggiungerne altri manualmente.' 'Verified shinies are recorded automatically for the current run; you can also add them manually.')
     $top=[Windows.Controls.StackPanel]::new()
     $top.Margin=[Windows.Thickness]::new(0,0,0,8)
     $rate=New-TrackerExtrasText ("Shiny rate: " + $(if ([string]::IsNullOrWhiteSpace($ShinyRateText)) {L 'Non verificato' 'Not verified'} else {$ShinyRateText})) 14 '#D8F46B'
@@ -177,10 +177,18 @@ function New-TrackerHistoryView {
     $runTab=[Windows.Controls.TabItem]::new();$runTab.Header='Run';$runTab.Content=$runs;[void]$tabs.Items.Add($runTab)
     $shinyTab=[Windows.Controls.TabItem]::new();$shinyTab.Header='Shiny';$shinyTab.Content=$shiny;[void]$tabs.Items.Add($shinyTab)
     [void]$root.Children.Add($tabs)
+    $watch=@{Stamp=$null}
     $refresh={
+        $stamp=if ([IO.File]::Exists($Path)) { [IO.File]::GetLastWriteTimeUtc($Path).Ticks } else { 0 }
         $snapshot=Read-TrackerHistoryViewData -Path $Path
+        if ($snapshot.Error) { $watch.Stamp=$null; $status.Text=$snapshot.Error; return }
+        $watch.Stamp=$stamp
+        $selectedRunId=if ($runs.SelectedItem) { [string]$runs.SelectedItem.RunId } else { '' }
+        $selectedShinyKey=if ($shiny.SelectedItem) { [string]$shiny.SelectedItem.EventKey } else { '' }
         $runs.ItemsSource=@($snapshot.Runs)
         $shiny.ItemsSource=@($snapshot.Shinies)
+        if ($selectedRunId) { $runs.SelectedItem=@($snapshot.Runs | Where-Object { $_.RunId -ceq $selectedRunId } | Select-Object -First 1)[0] }
+        if ($selectedShinyKey) { $shiny.SelectedItem=@($snapshot.Shinies | Where-Object { $_.EventKey -ceq $selectedShinyKey } | Select-Object -First 1)[0] }
         $previousId=if ($runChoice.SelectedItem) { [string]$runChoice.SelectedItem.Id } else { '' }
         $choices=@($snapshot.Runs | ForEach-Object { [pscustomobject]@{Id=$_.RunId;Label="$($_.Started) · $($_.Starter)"} })
         $runChoice.ItemsSource=$choices
@@ -201,5 +209,12 @@ function New-TrackerHistoryView {
     }.GetNewClosure())
     $root.Tag=[pscustomobject]@{Runs=$runs;Shinies=$shiny;Summary=$summary;Status=$status;Rate=$rate;Refresh=$refresh;RefreshButton=$refreshButton;RunChoice=$runChoice;MonName=$monName;OriginChoice=$originChoice;LevelBox=$levelBox;AddButton=$addButton}
     & $refresh
+    $timer=[Windows.Threading.DispatcherTimer]::new(); $timer.Interval=[TimeSpan]::FromSeconds(2)
+    $timer.Add_Tick({
+        $stamp=if ([IO.File]::Exists($Path)) { [IO.File]::GetLastWriteTimeUtc($Path).Ticks } else { 0 }
+        if ($watch.Stamp -ne $stamp) { & $refresh }
+    }.GetNewClosure())
+    $root.Add_Loaded({ & $refresh; $timer.Start() }.GetNewClosure())
+    $root.Add_Unloaded({ $timer.Stop() }.GetNewClosure())
     return $root
 }

@@ -86,7 +86,7 @@ do
         return text
     end
 end
-local BRIDGE_REVISION = "R94"
+local BRIDGE_REVISION = "R95"
 local SCRIPT_BUFFER = console:createBuffer("Kaizo Bridge")
 SCRIPT_BUFFER:print("Bridge " .. BRIDGE_REVISION .. " caricato.\n")
 -- Poly ricompila la ROM ogni settimana e gli indirizzi cambiano: il launcher li ritrova
@@ -3093,6 +3093,11 @@ do
                 pending_writes[key] = { kind, species, shiny }
             end
         end
+        local function history_shiny(source, mon)
+            if config.record_shiny and type(mon.personality) == 'number' and mon.personality > 0 then
+                pcall(config.record_shiny, source, mon)
+            end
+        end
         function recorder:observe(frame, player, enemy, in_battle, party, source)
             -- Anche una cattura inviata al PC va ritentata se il file era occupato.
             for key, entry in pairs(pending_writes) do
@@ -3111,7 +3116,10 @@ do
                 pending.count = pending.count + 1
                 if enemy.shiny_verified and enemy.shiny == 1 then pending.shiny = pending.shiny + 1 else pending.shiny = 0 end
                 if pending.count >= 2 then write('seen', enemy.species, false) end
-                if pending.shiny >= 2 then write('seen', enemy.species, true) end
+                if pending.shiny >= 2 then
+                    write('seen', enemy.species, true)
+                    history_shiny('enemy', enemy)
+                end
             else pending = nil end
             -- L'array alto è considerato nostro solo se contiene la copia
             -- Party con checksum valido del Pokémon attivo. Include anche i
@@ -3132,7 +3140,10 @@ do
                         if mon.shiny_verified and mon.shiny == 1 then current.shiny = prior.shiny + 1 end
                         next_owned[key] = current
                         if current.count >= 2 then write('caught', mon.species, false) end
-                        if current.shiny >= 2 then write('caught', mon.species, true) end
+                        if current.shiny >= 2 then
+                            write('caught', mon.species, true)
+                            history_shiny('player', mon)
+                        end
                     end
                 end
             end
@@ -3163,6 +3174,21 @@ do
     local path = (os.getenv('LOCALAPPDATA') or '.') .. '\\KaizoIronmonRunDesk\\pokedex-events.jsonl'
     local recorder = battle_conditions.new_pokedex_recorder({
         species_name = function(id) return battle_conditions.starter_species_name(id) end,
+        record_shiny = function(source, mon)
+            -- L'ID di run deve corrispondere a entrambe le copie correnti del
+            -- seed: non attribuire eventi al journal precedente dopo un reset.
+            local status = battle_conditions.history:status()
+            if not status.runId or not status.seed or battle_conditions.history_wait_boot then return end
+            local ptr = unsigned32(u32(ROM_MAP.saveblock1_ptr))
+            if ptr < 0x02000000 or ptr % 4 ~= 0 or ptr + 0x3B6C > 0x02040000 then return end
+            if unsigned32(u32(ptr + 0x3B68)) ~= status.seed or poly_run_seed() ~= status.seed then return end
+            local name = battle_conditions.starter_species_name(mon.species)
+            local level = type(mon.level) == 'number' and mon.level >= 1 and mon.level <= 100 and mon.level or nil
+            battle_conditions.history_safe(battle_conditions.history.shiny, {
+                verified=true, source=source, name=name, speciesId=mon.species,
+                personality=string.format('%08X', mon.personality), level=level
+            })
+        end,
         append = function(kind, species, shiny)
             local file = io.open(path, 'a')
             if not file then return false end

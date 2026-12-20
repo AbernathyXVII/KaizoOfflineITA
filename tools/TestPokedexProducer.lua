@@ -102,11 +102,32 @@ local wrong=mon(6,'CHARIZARD',778,1,true);wrong.party_verified=true
 mismatch:battle_end(316,true,{wrong})
 assert(wrong_caught==0,'mismatched captured identity must not be recorded')
 
+-- O storico registra gli individui, non soltanto la prima specie vista.
+local history_events={}
+local histories=create({species_name=function(id) return names[id] end,
+    append=function() return true end,
+    record_shiny=function(source,mon) history_events[source..':'..mon.personality]=true end})
+local shiny_one=mon(6,'CHARIZARD',10001,1,true)
+local shiny_two=mon(6,'CHARIZARD',10002,1,true)
+local unknown=mon(6,'CHARIZARD',10003,1,false)
+histories:observe(500,nil,unknown,true,{},'poly_battle'); histories:observe(515,nil,unknown,true,{},'poly_battle')
+assert(not next(history_events),'unverified shiny must not reach history')
+histories:observe(530,nil,shiny_one,true,{},'poly_battle'); histories:observe(545,nil,shiny_one,true,{},'poly_battle')
+histories:observe(560,nil,shiny_two,true,{},'poly_battle'); histories:observe(575,nil,shiny_two,true,{},'poly_battle')
+assert(history_events['enemy:10001'] and history_events['enemy:10002'],'each verified shiny individual must reach history even for the same species')
+
 -- Esegue anche l'adattatore del bridge e verifica le righe JSON prodotte.
 local adapter_start=assert(source:find('-- Diario Pokédex locale:',1,true))
 local adapter_finish=assert(source:find('\nfunction battle_conditions.history_tick()',adapter_start,true))
 local adapter_prefix=[[
 local battle_conditions={starter_species_name=function(id) return ({[6]='CHARIZARD',[25]='PIKACHU'})[id] end}
+local state={runId='current',seed=123,ramseed=123,polyseed=123,shiny={}}
+battle_conditions.history={status=function() return state end,shiny=function(self,record) state.shiny[#state.shiny+1]=record; return true end}
+battle_conditions.history_safe=function(method,record) return method(battle_conditions.history,record) end
+local ROM_MAP={saveblock1_ptr=1}
+local function unsigned32(n) return n end
+local function u32(a) if a==1 then return 0x02001000 else return state.ramseed end end
+local function poly_run_seed() return state.polyseed end
 local emu={frame=0}; function emu:currentFrame() return self.frame end
 local POLY_HIGH_BUFFER,POLY_LOW_BUFFER,PARTY_SIZE,MON_SIZE=1000,2000,6,100
 local slots,lines={},{}
@@ -117,8 +138,8 @@ local io={open=function(path,mode)
     return {write=function(self,line) lines[#lines+1]=line; return self end, close=function() return true end}
 end}
 ]]
-local adapter, mock_emu, mock_slots, lines=assert(compile(adapter_prefix .. source:sub(adapter_start,adapter_finish-1)
-    .. '\nreturn battle_conditions,emu,slots,lines'))()
+local adapter, mock_emu, mock_slots, lines, history_state=assert(compile(adapter_prefix .. source:sub(adapter_start,adapter_finish-1)
+    .. '\nreturn battle_conditions,emu,slots,lines,state'))()
 local shiny_player=mon(25,'PIKACHU',501,1,true)
 local shiny_enemy=mon(6,'CHARIZARD',502,1,true)
 shiny_enemy.party_verified=true
@@ -130,6 +151,17 @@ mock_emu.frame=115; adapter.pokedex_tick(shiny_player,shiny_enemy,true,'poly_bat
 local combined=table.concat(lines)
 assert(combined:find('"kind":"seen","speciesId":6,"shiny":true',1,true),'verified opponent shiny event missing')
 assert(combined:find('"kind":"caught","speciesId":25,"shiny":true',1,true),'verified owned shiny event missing')
+assert(#history_state.shiny==2 and history_state.shiny[1].personality=='000001F6' and history_state.shiny[2].personality=='000001F5','shiny history must receive verified enemy and player with identities')
+history_state.ramseed=124
+mock_emu.frame=116; adapter.pokedex_tick(shiny_player,shiny_enemy,true,'poly_battle')
+assert(#history_state.shiny==2,'RAM seed mismatch must not write history for previous run')
+history_state.ramseed=123; history_state.polyseed=124
+mock_emu.frame=117; adapter.pokedex_tick(shiny_player,shiny_enemy,true,'poly_battle')
+assert(#history_state.shiny==2,'second seed mismatch must not write history for previous run')
+history_state.polyseed=123; adapter.history_wait_boot=true
+mock_emu.frame=118; adapter.pokedex_tick(shiny_player,shiny_enemy,true,'poly_battle')
+assert(#history_state.shiny==2,'reset wait must not write history for previous run')
+adapter.history_wait_boot=false
 local before=#lines
 mock_emu.frame=130; adapter.pokedex_tick(shiny_player,shiny_enemy,true,'poly_battle')
 assert(#lines==before,'adapter must not repeat identical events every snapshot')
