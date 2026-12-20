@@ -116,9 +116,38 @@ function Add-TrackerManualShiny {
     } finally { if ($stream) { $stream.Dispose() } }
 }
 
+# Le righe selezionate restano leggibili anche quando la lista perde il focus.
+# Il tema Windows predefinito usa uno sfondo chiaro non adatto al testo chiaro.
+function Set-TrackerHistoryRowStyle($List) {
+    $xaml = @'
+<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+       TargetType="{x:Type ListViewItem}">
+  <Setter Property="Foreground" Value="#F7F8FF"/>
+  <Setter Property="Background" Value="Transparent"/>
+  <Setter Property="Padding" Value="4,2"/>
+  <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+  <Setter Property="Template">
+    <Setter.Value>
+      <ControlTemplate TargetType="{x:Type ListViewItem}">
+        <Border x:Name="RowBorder" Background="{TemplateBinding Background}" BorderThickness="0" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+          <GridViewRowPresenter Content="{TemplateBinding Content}" Columns="{Binding Path=View.Columns, RelativeSource={RelativeSource AncestorType={x:Type ListView}}}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="RowBorder" Property="Background" Value="#233449"/></Trigger>
+          <Trigger Property="IsSelected" Value="True"><Setter TargetName="RowBorder" Property="Background" Value="#304C6C"/><Setter Property="Foreground" Value="#FFFFFF"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate>
+    </Setter.Value>
+  </Setter>
+</Style>
+'@
+    $List.ItemContainerStyle = [Windows.Markup.XamlReader]::Parse($xaml)
+}
+
 function New-TrackerHistoryView {
     param([Parameter(Mandatory)][string]$Path,[string]$ShinyRateText='')
-    $root=New-TrackerExtrasRoot (L 'STORICO RUN E SHINY' 'RUN AND SHINY HISTORY') (L 'Dati locali registrati da quando la funzione è attiva. La rilevazione automatica degli shiny non è ancora verificata: per ora aggiungili manualmente.' 'Local data recorded since this feature was turned on. Automatic shiny detection is not verified yet: add them manually for now.') 
+    $root=New-TrackerExtrasRoot (L 'STORICO RUN E SHINY' 'RUN AND SHINY HISTORY') (L 'Il Pokédex registra gli shiny quando verificati. In questo storico delle run vanno ancora aggiunti manualmente.' 'The Pokédex records verified shinies. In this run history they still need to be added manually.')
     $top=[Windows.Controls.StackPanel]::new()
     $top.Margin=[Windows.Thickness]::new(0,0,0,8)
     $rate=New-TrackerExtrasText ("Shiny rate: " + $(if ([string]::IsNullOrWhiteSpace($ShinyRateText)) {L 'Non verificato' 'Not verified'} else {$ShinyRateText})) 14 '#D8F46B'
@@ -143,6 +172,8 @@ function New-TrackerHistoryView {
     $tabs=[Windows.Controls.TabControl]::new();$tabs.Background=New-TrackerExtrasBrush '#101723'
     $runs=New-TrackerExtrasList @(@((L 'INIZIO' 'STARTED'),'Started',180),@('STARTER','Starter',200),@((L 'ESITO' 'OUTCOME'),'Outcome',150),@('SHINY','ShinyCount',80))
     $shiny=New-TrackerExtrasList @(@((L 'DATA' 'DATE'),'When',180),@('POKÉMON','Pokemon',200),@('LV.','Level',65),@((L 'CONTESTO' 'CONTEXT'),'Origin',140),@('RUN','RunId',180))
+    Set-TrackerHistoryRowStyle $runs
+    Set-TrackerHistoryRowStyle $shiny
     $runTab=[Windows.Controls.TabItem]::new();$runTab.Header='Run';$runTab.Content=$runs;[void]$tabs.Items.Add($runTab)
     $shinyTab=[Windows.Controls.TabItem]::new();$shinyTab.Header='Shiny';$shinyTab.Content=$shiny;[void]$tabs.Items.Add($shinyTab)
     [void]$root.Children.Add($tabs)

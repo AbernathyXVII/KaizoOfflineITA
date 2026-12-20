@@ -86,7 +86,7 @@ do
         return text
     end
 end
-local BRIDGE_REVISION = "R93"
+local BRIDGE_REVISION = "R94"
 local SCRIPT_BUFFER = console:createBuffer("Kaizo Bridge")
 SCRIPT_BUFFER:print("Bridge " .. BRIDGE_REVISION .. " caricato.\n")
 -- Poly ricompila la ROM ogni settimana e gli indirizzi cambiano: il launcher li ritrova
@@ -631,6 +631,25 @@ function natures.battle(personality)
     return natures.seen[personality] or personality % 25
 end
 
+-- La patch del 15/12 espone lo shiny nel campo 11 di GetBoxMonData:
+-- XOR<8, invertito dal bit 6 del byte +0x1F. Usiamo il bit aggiuntivo
+-- solo quando le istruzioni della ROM coincidono con il getter verificato.
+do
+    local signature = string.char(0x41,0x68,0x03,0x68,0x0A,0x04,0x4A,0x40,
+        0x5A,0x40,0x1B,0x04,0x53,0x40,0x07,0x21,0x00,0x22,
+        0x1B,0x0C,0x99,0x42,0x52,0x41,0xC3,0x7F,0x5B,0x06,
+        0xDB,0x0F,0x53,0x40,0x9C,0x46)
+    function natures.shiny(personality, ot_id, flags)
+        local value = bxor(ot_id % 65536, math.floor(ot_id / 65536), personality % 65536, math.floor(personality / 65536))
+        local base = value < 8 and 1 or 0
+        local ok, code = pcall(function() return emu:readRange(0x0818AC80, #signature) end)
+        if ok and code == signature then
+            return bxor(base, math.floor(flags / 64) % 2), true
+        end
+        return base, false
+    end
+end
+
 local function party_ability(address, personality, key, species)
     -- Non pubblicare il fallback statico: sarebbe un'abilità sbagliata per
     -- la randomizzazione di Poly. Viene sostituita dal campo live appena il
@@ -665,13 +684,13 @@ local function read_mon(address)
         end
     end
 
-    local shiny_value = bxor(ot_id % 65536, math.floor(ot_id / 65536), personality % 65536, math.floor(personality / 65536))
+    local shiny, shiny_verified = natures.shiny(personality, ot_id, u8(address + 0x1F))
     return {
         name = decoded_name(address + 8), species = species, personality = personality, level = u8(address + 0x54),
         hp = u16(address + 0x56), max_hp = u16(address + 0x58),
         atk = u16(address + 0x5A), def = u16(address + 0x5C), spe = u16(address + 0x5E),
         spa = u16(address + 0x60), spd = u16(address + 0x62), nature = natures.party(personality, u8(address + 0x12)),
-        shiny = shiny_value < 8 and 1 or 0, item = decrypted_u16(address, growth + 2, key), ability = party_ability(address, personality, key, species),
+        shiny = shiny, shiny_verified = shiny_verified, party_verified = true, item = decrypted_u16(address, growth + 2, key), ability = party_ability(address, personality, key, species),
         status1 = unsigned32(u32(address + 0x50)),
         moves = table.concat(moves, ";")
     }
@@ -1317,12 +1336,12 @@ local function read_mon_from_buffer(buffer, offset)
         local pp = math.floor(pp_word / (256 ^ i)) % 256
         if move ~= 0 then moves[#moves + 1] = serialized_move(move, pp, pp_bonuses, i) end
     end
-    local shiny_value = bxor(ot_id % 65536, math.floor(ot_id / 65536), personality % 65536, math.floor(personality / 65536))
+    local shiny, shiny_verified = natures.shiny(personality, ot_id, buffer_u8(buffer, offset + 0x1F))
     return {
         name = buffer_name(buffer, offset), species = species, personality = personality, level = level,
         hp = hp, max_hp = max_hp, atk = buffer_u16(buffer, offset + 0x5A), def = buffer_u16(buffer, offset + 0x5C),
         spe = buffer_u16(buffer, offset + 0x5E), spa = buffer_u16(buffer, offset + 0x60), spd = buffer_u16(buffer, offset + 0x62),
-        nature = natures.party(personality, buffer_u8(buffer, offset + 0x12)), shiny = shiny_value < 8 and 1 or 0, item = decrypted_u16(growth + 2), ability = -1,
+        nature = natures.party(personality, buffer_u8(buffer, offset + 0x12)), shiny = shiny, shiny_verified = shiny_verified, party_verified = true, item = decrypted_u16(growth + 2), ability = -1,
         status1 = buffer_u32(buffer, offset + 0x50),
         moves = table.concat(moves, ";")
     }
@@ -1841,6 +1860,8 @@ local function apply_verified_party_metadata(mon, side)
         mon.species = party_copy.species
         mon.nature = party_copy.nature
         mon.shiny = party_copy.shiny
+        mon.shiny_verified = party_copy.shiny_verified
+        mon.party_verified = party_copy.party_verified
         mon.item = party_copy.item
         -- L'abilità della PartyPokemon è solo lo slot legacy della specie,
         -- non quella randomizzata da Poly. Non usarla come fallback visivo.
@@ -3037,6 +3058,144 @@ end
         end
     end
 end
+-- Diario Pokédex locale: righe append-only, senza modifiche alla RAM di gioco.
+-- La riga inizia con un newline per isolare eventuali scritture interrotte.
+do
+    function battle_conditions.new_pokedex_recorder(config)
+        local recorder, emitted, pending, owned, lastframe = {}, {}, nil, {}, nil
+        local pending_writes = {}
+        local function valid_id(mon)
+            if not mon or type(mon.species) ~= 'number' or mon.species ~= math.floor(mon.species)
+                or mon.species < 1 or mon.species > 1572 or mon.species == 1435 then return false end
+            local name = config.species_name(mon.species)
+            return type(name) == 'string' and name ~= ''
+        end
+        local function valid_enemy(mon)
+            if not valid_id(mon) then return false end
+            if mon.party_verified then return true end
+            if type(mon.name) ~= 'string' then return false end
+            local a, b = normalized_species_name(mon.name), normalized_species_name(config.species_name(mon.species))
+            return a ~= '' and b ~= '' and (a == b or (a:len() >= 7 and (a:sub(1,b:len()) == b or b:sub(1,a:len()) == a)))
+        end
+        local function valid_owned(mon)
+            return valid_id(mon) and type(mon.personality) == 'number' and mon.personality ~= 0
+                and type(mon.level) == 'number' and mon.level >= 1 and mon.level <= 100
+                and type(mon.max_hp) == 'number' and mon.max_hp >= 1 and mon.max_hp <= 999
+                and type(mon.hp) == 'number' and mon.hp >= 0 and mon.hp <= mon.max_hp
+        end
+        local function write(kind, species, shiny)
+            local key = kind .. ':' .. tostring(species) .. ':' .. (shiny and '1' or '0')
+            if emitted[key] then return end
+            local ok, saved = pcall(config.append, kind, species, shiny)
+            if ok and saved then
+                emitted[key], pending_writes[key] = true, nil
+            else
+                pending_writes[key] = { kind, species, shiny }
+            end
+        end
+        function recorder:observe(frame, player, enemy, in_battle, party, source)
+            -- Anche una cattura inviata al PC va ritentata se il file era occupato.
+            for key, entry in pairs(pending_writes) do
+                local ok, saved = pcall(config.append, entry[1], entry[2], entry[3])
+                if ok and saved then emitted[key], pending_writes[key] = true, nil end
+            end
+            local live = type(frame) == 'number' and lastframe and frame > lastframe and frame - lastframe <= 60
+            if not live then pending, owned = nil, {} end
+            lastframe = frame
+            if in_battle and valid_enemy(enemy) then
+                local key = tostring(enemy.species) .. ':' .. normalized_species_name(enemy.name)
+                    .. ':' .. tostring(enemy.personality or 0) .. ':' .. tostring(enemy.level or 0)
+                if not pending or pending.key ~= key then
+                    pending = {key=key, species=enemy.species, personality=enemy.personality, count=0, shiny=0}
+                end
+                pending.count = pending.count + 1
+                if enemy.shiny_verified and enemy.shiny == 1 then pending.shiny = pending.shiny + 1 else pending.shiny = 0 end
+                if pending.count >= 2 then write('seen', enemy.species, false) end
+                if pending.shiny >= 2 then write('seen', enemy.species, true) end
+            else pending = nil end
+            -- L'array alto è considerato nostro solo se contiene la copia
+            -- Party con checksum valido del Pokémon attivo. Include anche i
+            -- Pokémon ricevuti e quelli catturati in un altro slot.
+            local anchor = false
+            if source ~= 'cached_player' and player and type(player.personality) == 'number' and player.personality ~= 0 then
+                for _, mon in ipairs(party or {}) do
+                    if valid_owned(mon) and mon.personality == player.personality and mon.species == player.species then anchor = true; break end
+                end
+            end
+            local next_owned = {}
+            if anchor then
+                for _, mon in ipairs(party or {}) do
+                    if valid_owned(mon) then
+                        local key = tostring(mon.species) .. ':' .. tostring(mon.personality)
+                        local prior = owned[key] or {count=0, shiny=0}
+                        local current = {count=prior.count + 1, shiny=0}
+                        if mon.shiny_verified and mon.shiny == 1 then current.shiny = prior.shiny + 1 end
+                        next_owned[key] = current
+                        if current.count >= 2 then write('caught', mon.species, false) end
+                        if current.shiny >= 2 then write('caught', mon.species, true) end
+                    end
+                end
+            end
+            owned = next_owned
+        end
+        function recorder:battle_start()
+            -- Una cattura successiva non può riferirsi all'incontro precedente.
+            pending = nil
+        end
+        function recorder:battle_end(frame, captured, enemy_party)
+            -- L'esito di cattura non basta da solo: la PartyPokemon avversaria
+            -- con checksum valido deve coincidere con quella vista di recente.
+            if captured and pending and pending.count >= 2 and type(pending.personality) == 'number'
+                and pending.personality ~= 0 and type(frame) == 'number' and lastframe
+                and frame >= lastframe and frame - lastframe <= 60 then
+                for _, mon in ipairs(enemy_party or {}) do
+                    if mon.party_verified and valid_owned(mon) and mon.species == pending.species and mon.personality == pending.personality then
+                        write('caught', mon.species, false)
+                        if pending.shiny >= 2 and mon.shiny_verified and mon.shiny == 1 then write('caught', mon.species, true) end
+                        break
+                    end
+                end
+            end
+            pending = nil
+        end
+        return recorder
+    end
+    local path = (os.getenv('LOCALAPPDATA') or '.') .. '\\KaizoIronmonRunDesk\\pokedex-events.jsonl'
+    local recorder = battle_conditions.new_pokedex_recorder({
+        species_name = function(id) return battle_conditions.starter_species_name(id) end,
+        append = function(kind, species, shiny)
+            local file = io.open(path, 'a')
+            if not file then return false end
+            local ok = file:write('\n{"version":1,"kind":"' .. kind .. '","speciesId":' .. tostring(species)
+                .. ',"shiny":' .. (shiny and 'true' or 'false') .. '}\n')
+            local closed = file:close()
+            return ok and closed and true or false
+        end
+    })
+    function battle_conditions.pokedex_tick(player, enemy, in_battle, source)
+        local party = {}
+        if player and source ~= 'cached_player' then
+            for slot = 0, PARTY_SIZE - 1 do
+                local mon = read_mon(POLY_HIGH_BUFFER + slot * MON_SIZE)
+                if mon then party[#party + 1] = mon end
+            end
+        end
+        recorder:observe(emu:currentFrame(), player, enemy, in_battle, party, source)
+    end
+    function battle_conditions.pokedex_battle_start()
+        recorder:battle_start()
+    end
+    function battle_conditions.pokedex_battle_end(captured)
+        local party = {}
+        if captured then
+            for slot = 0, PARTY_SIZE - 1 do
+                local mon = read_mon(POLY_LOW_BUFFER + slot * MON_SIZE)
+                if mon then party[#party + 1] = mon end
+            end
+        end
+        recorder:battle_end(emu:currentFrame(), captured, party)
+    end
+end
 function battle_conditions.history_tick()
     local frame=emu:currentFrame()
     local verified=battle_conditions.starter_recorder.verified()
@@ -3097,7 +3256,10 @@ local function write_snapshot()
     -- Lotta finita (flag spento, cattura, oppure squadra avversaria tutta a 0 PS
     -- mentre il gioco mostra ancora i testi finali): l'overlay toglie subito l'avversario.
     local in_battle = game_reports_active_battle()
-    if ok then pcall(battle_conditions.run_log.tick, player, enemy, in_battle) end
+    if ok then
+        pcall(battle_conditions.run_log.tick, player, enemy, in_battle)
+        pcall(battle_conditions.pokedex_tick, player, enemy, in_battle, source)
+    end
     local battle_over = not in_battle or source == "poly_after_capture"
     if ok and enemy and enemy.hp == 0 and not battle_over then
         local all_fainted = true
@@ -3498,12 +3660,15 @@ do
             local command = command_at(record)
             battle_conditions.opponent_kind_guard:command(command, command == "CMD_BATTLE_START" and is_wild(record), kind_live and kind_queue_live)
             if command == "CMD_BATTLE_START" then
+                pcall(battle_conditions.pokedex_battle_start)
                 log.wild = is_wild(record)
             elseif command == "CMD_ITEM_GET" then
                 local id, count = unsigned32(u32(record + 0x1C)), unsigned32(u32(record + 0x20))
                 append("item", "Oggetto trovato: " .. item_name(id) .. (count > 1 and (" x" .. count) or "") .. where(), { item_name(id), s(count), s(place()) })
             elseif command == "CMD_BATTLE_END" then
                 local outcome = unsigned32(u32(record + 0x1C))
+                -- Solo un comando nuovo può confermare una cattura nel Dex.
+                pcall(battle_conditions.pokedex_battle_end, outcome == 7 and live)
                 local last = log.last_enemy or {}
                 if outcome == 7 then append("capture", "Catturato " .. (log.last_enemy_text or "il Pokémon avversario") .. where(), { s(last.name), s(last.level), s(place()) })
                 elseif OUTCOMES[outcome] then append("battle_end", OUTCOMES[outcome], { s(outcome) }) end

@@ -96,13 +96,49 @@ function New-TrackerCollectionButton {
     return $button
 }
 
+# Il bridge è l'unico scrittore; il tracker rilegge il diario locale. Una
+# riga ancora in scrittura non viene interpretata fino al suo newline finale.
+function Read-TrackerPokedexEvents {
+    param([string]$Path)
+    $result = @{}
+    if (-not [IO.File]::Exists($Path)) { return ,$result }
+    $stream = $null
+    try {
+        $stream = [IO.File]::Open($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+        $reader = [IO.StreamReader]::new($stream, [Text.Encoding]::UTF8, $true)
+        $text = $reader.ReadToEnd()
+        $lines = $text -split "`n"
+        for ($i = 0; $i -lt $lines.Count - 1; $i++) {
+            try {
+                if ([string]::IsNullOrWhiteSpace($lines[$i])) { continue }
+                $event = $lines[$i] | ConvertFrom-Json -ErrorAction Stop
+                $id = 0; $version = 0
+                if (-not [int]::TryParse([string]$event.version, [ref]$version) -or $version -ne 1 -or
+                    [string]$event.kind -notin @('seen','caught') -or
+                    -not [int]::TryParse([string]$event.speciesId, [ref]$id) -or $id -lt 1 -or $id -gt 1572 -or $id -eq 1435 -or
+                    $event.shiny -isnot [bool]) { continue }
+                $key = [string]$id
+                if (-not $result.ContainsKey($key)) { $result[$key] = @{ Seen=$false; Caught=$false; ShinySeen=$false; ShinyCaught=$false } }
+                $record = $result[$key]
+                $record.Seen = $true
+                if ($event.kind -eq 'caught') { $record.Caught = $true }
+                if ($event.shiny) {
+                    $record.ShinySeen = $true
+                    if ($event.kind -eq 'caught') { $record.ShinyCaught = $true }
+                }
+            } catch { continue }
+        }
+    } finally { if ($stream) { $stream.Dispose() } }
+    return ,$result
+}
+
 function New-TrackerPokedexView {
-    param([hashtable]$Store, [string]$Path, [object[]]$Species)
+    param([hashtable]$Store, [string]$Path, [object[]]$Species, [string]$EventsPath = '')
     $root = [Windows.Controls.DockPanel]::new()
     $top = [Windows.Controls.StackPanel]::new()
     [Windows.Controls.DockPanel]::SetDock($top, 'Top')
-    [void]$top.Children.Add((New-TrackerCollectionText (L 'POKÉDEX · REGISTRAZIONE MANUALE' 'POKÉDEX · MANUAL RECORD') 16 '#FFCF4A'))
-    [void]$top.Children.Add((New-TrackerCollectionText (L 'Segna tu i Pokémon. La lista è locale e non sincronizza il Pokédex di StartAB.' "Mark the Pokémon yourself. The list is local and does not sync StartAB's Pokédex.") 12))
+    [void]$top.Children.Add((New-TrackerCollectionText (L 'POKÉDEX · LOCALE' 'POKÉDEX · LOCAL') 16 '#FFCF4A'))
+    [void]$top.Children.Add((New-TrackerCollectionText (L 'Visti e catturati/ottenuti sono registrati in locale. Gli shiny richiedono una lettura verificata. La casella è un segno manuale separato.' 'Seen and caught/obtained Pokémon are recorded locally. Shiny entries require a verified reading. The checkbox is a separate manual mark.') 12))
     if ($Store.Error) { [void]$top.Children.Add((New-TrackerCollectionText $Store.Error 12 '#FF9D69')) }
     $search = [Windows.Controls.TextBox]::new(); $search.ToolTip = L 'Cerca un nome o un ID della ROM' 'Search for a name or a ROM ID'; $search.Margin = [Windows.Thickness]::new(0, 2, 0, 5)
     [void]$top.Children.Add($search)
@@ -122,7 +158,13 @@ function New-TrackerPokedexView {
     $factory.SetValue([Windows.FrameworkElement]::MarginProperty, [Windows.Thickness]::new(3))
     $template = [Windows.DataTemplate]::new(); $template.VisualTree = $factory; $list.ItemTemplate = $template
     $guard = @{ Busy = $false }
-    $logic = @{ Refresh = $null }
+    $logic = @{ Refresh = $null; Counts = $null; Observed = @{}; EventError = $false }
+    $updateCounter = {
+        $caughtCount = @($logic.Observed.Values | Where-Object { $_.Caught }).Count
+        $shinyCount = @($logic.Observed.Values | Where-Object { $_.ShinySeen }).Count
+        $counter.Text = (L 'Visti' 'Seen') + ": $($logic.Observed.Count)  ·  " + (L 'Catturati/ottenuti' 'Caught/obtained') + ": $caughtCount  ·  Shiny: $shinyCount  ·  " + (L 'Manuali' 'Manual') + ": $($Store.Pokedex.Count)"
+    }.GetNewClosure()
+    $logic.Counts = $updateCounter
     $handler = [Windows.RoutedEventHandler]{
         param($sender, $eventArgs)
         if ($guard.Busy) { return }
@@ -137,27 +179,54 @@ function New-TrackerPokedexView {
             try { $box.IsChecked = $Store.Pokedex.ContainsKey([string]$entry.SpeciesId) } finally { $guard.Busy = $false }
             return
         }
-        $counter.Text = (L 'Registrati manualmente:' 'Recorded manually:') + " $($Store.Pokedex.Count) / $($Species.Count)"
+        if ($logic.Counts) { & $logic.Counts }
         if ($filter.IsChecked -and -not $box.IsChecked -and $logic.Refresh) { & $logic.Refresh }
     }.GetNewClosure()
     $list.AddHandler([Windows.Controls.Primitives.ToggleButton]::CheckedEvent, $handler)
     $list.AddHandler([Windows.Controls.Primitives.ToggleButton]::UncheckedEvent, $handler)
     $refresh = {
         $query = $search.Text.Trim()
+        $observed = $logic.Observed
+        try {
+            if ($EventsPath) { $observed = Read-TrackerPokedexEvents $EventsPath }
+            if ($logic.EventError) { $status.Text = ''; $logic.EventError = $false }
+        } catch {
+            $logic.EventError = $true
+            $status.Text = L 'Impossibile leggere il diario Pokédex; restano i dati precedenti.' 'Unable to read the Pokédex journal; keeping the previous data.'
+        }
+        $logic.Observed = $observed
         $rows = foreach ($mon in $Species) {
             $key = [string]$mon.id; $marked = $Store.Pokedex.ContainsKey($key)
-            if ($filter.IsChecked -and -not $marked) { continue }
+            $record = $observed[$key]
+            if ($filter.IsChecked -and -not $marked -and -not $record) { continue }
             if ($query -and [string]$mon.name -notlike "*$query*" -and $key -notlike "*$query*") { continue }
-            [pscustomobject]@{ SpeciesId = [int]$mon.id; Label = "$($mon.name)  ·  $(L 'ID ROM' 'ROM ID') $key"; Marked = $marked }
+            $labels = [Collections.Generic.List[string]]::new()
+            if ($marked) { $labels.Add((L 'manuale' 'manual')) }
+            if ($record -and $record.Seen) { $labels.Add((L 'visto' 'seen')) }
+            if ($record -and $record.Caught) { $labels.Add((L 'catturato/ottenuto' 'caught/obtained')) }
+            if ($record -and $record.ShinySeen) { $labels.Add((L 'shiny visto' 'shiny seen')) }
+            if ($record -and $record.ShinyCaught) { $labels.Add((L 'shiny catturato/ottenuto' 'shiny caught/obtained')) }
+            $detail = if ($labels.Count) { '  ·  ' + ($labels -join ' · ') } else { '' }
+            [pscustomobject]@{ SpeciesId = [int]$mon.id; Label = "$($mon.name)  ·  $(L 'ID ROM' 'ROM ID') $key$detail"; Marked = $marked }
         }
         $list.ItemsSource = @($rows)
-        $counter.Text = (L 'Registrati manualmente:' 'Recorded manually:') + " $($Store.Pokedex.Count) / $($Species.Count)"
+        & $updateCounter
     }.GetNewClosure()
     $logic.Refresh = $refresh
     $search.Add_TextChanged({ & $refresh }.GetNewClosure())
     $filter.Add_Checked({ & $refresh }.GetNewClosure()); $filter.Add_Unchecked({ & $refresh }.GetNewClosure())
     [void]$root.Children.Add($list)
     & $refresh
+    if ($EventsPath) {
+        $watch = @{ Stamp = if ([IO.File]::Exists($EventsPath)) { [IO.File]::GetLastWriteTimeUtc($EventsPath).Ticks } else { 0 } }
+        $timer = [Windows.Threading.DispatcherTimer]::new(); $timer.Interval = [TimeSpan]::FromSeconds(2)
+        $timer.Add_Tick({
+            $stamp = if ([IO.File]::Exists($EventsPath)) { [IO.File]::GetLastWriteTimeUtc($EventsPath).Ticks } else { 0 }
+            if ($watch.Stamp -ne $stamp) { $watch.Stamp = $stamp; & $refresh }
+        }.GetNewClosure())
+        $root.Add_Unloaded({ $timer.Stop() }.GetNewClosure())
+        $timer.Start()
+    }
     return $root
 }
 
@@ -215,6 +284,7 @@ function Register-TrackerCollections {
     $species = @($catalog.species)
     if ($species.Count -lt 1000) { throw 'Catalogo specie incompleto.' }
     $store = Read-TrackerCollectionStore -Path $StorePath
-    Register-TrackerExtrasProvider -State $State -Key 'pokedex' -Provider { param($State) New-TrackerPokedexView -Store $store -Path $StorePath -Species $species }.GetNewClosure()
+    $eventsPath = Join-Path (Split-Path -Parent $StorePath) 'pokedex-events.jsonl'
+    Register-TrackerExtrasProvider -State $State -Key 'pokedex' -Provider { param($State) New-TrackerPokedexView -Store $store -Path $StorePath -Species $species -EventsPath $eventsPath }.GetNewClosure()
     Register-TrackerExtrasProvider -State $State -Key 'eggs' -Provider { param($State) New-TrackerEggCatalogView -Store $store -Path $StorePath }.GetNewClosure()
 }
