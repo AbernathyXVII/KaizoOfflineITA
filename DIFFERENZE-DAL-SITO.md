@@ -8,7 +8,7 @@ Il gioco è quello della patch: mappe, Pokémon, allenatori e regole li decide P
 
 **Tracker accanto a mGBA, per tutti.** Sul sito c'è un tracker riservato agli abbonati Twitch: i due non sono stati confrontati funzione per funzione. Il nostro mostra:
 
-- il primo Pokémon della squadra, letto dal gioco in diretta: PS, livello, natura (anche quella cambiata dall'NPC delle nature), abilità, statistiche e mosse con PP, descrizioni ed efficacia;
+- il primo Pokémon della squadra, letto dal gioco in diretta: PS, livello, natura (anche quella cambiata dall'NPC delle nature), abilità, statistiche e mosse con PP, descrizioni ed efficacia, con i numeri in verde per le mosse con lo STAB;
 - in lotta, il Pokémon avversario e sopra una Poké Ball per ogni Pokémon dell'allenatore (grigia quando è esausto), oppure `Pokémon selvatico`;
 - accanto, il tuo Pokémon e, se ha una Mega, la città dove trovi la megapietra;
 - il pronostico dello starter del rivale, il meteo e gli stati alterati;

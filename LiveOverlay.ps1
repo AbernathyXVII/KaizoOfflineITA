@@ -472,14 +472,10 @@ function Get-PokemonLookupValue {
 
 function Set-PokemonTypes {
     param(
-        [string]$PokemonName,
         [string]$ControlName,
         [string]$TypeValue
     )
     $control = $controls[$ControlName]
-    if (-not $PSBoundParameters.ContainsKey('TypeValue')) {
-        $TypeValue = Get-PokemonLookupValue -PokemonName $PokemonName -Map $pokemonTypeByKey -Cache $pokemonTypeLookupCache
-    }
     $control.Inlines.Clear()
     if ([string]::IsNullOrWhiteSpace($typeValue)) {
         $control.Inlines.Add([System.Windows.Documents.Run]::new('—')) | Out-Null
@@ -680,26 +676,37 @@ function Merge-DisplayMoves {
     return $currentMoves
 }
 
-function Get-MoveEffectiveness {
-    param([string]$MoveType, [string]$DefenderTypes, [string]$MoveKey, [string]$Category, [int]$UserItem = -1, [string]$UserTypes = '')
-    if ($Category -ne 'Physical' -and $Category -ne 'Special') { return '' }
-    if ([string]::IsNullOrWhiteSpace($MoveType) -or [string]::IsNullOrWhiteSpace($DefenderTypes)) { return '' }
+# Il tipo con cui la mossa colpisce; '' se dipende da qualcosa che lo snapshot non dice.
+function Get-MoveActualType {
+    param([string]$MoveType, [string]$MoveKey, [int]$UserItem = -1, [string]$UserTypes = '')
     # Queste mosse sono Normal solo se non c'e' uno strumento che ne cambia
     # il tipo. Un valore ignoto (-1) non basta per dedurlo.
-    if ($MoveKey -in @('JUDGMENT','MULTIATTACK','TECHNOBLAST')) {
-        if ($UserItem -ne 0) { return '' }
-        $MoveType = 'Normal'
-    }
+    if ($MoveKey -in @('JUDGMENT','MULTIATTACK','TECHNOBLAST')) { $MoveType = if ($UserItem -eq 0) { 'Normal' } else { '' } }
     # Revelation Dance segue il primo tipo corrente del Pokémon in lotta.
-    if ($MoveKey -eq 'REVELATIONDANCE') {
-        $primaryType = @($UserTypes -split '\|')[0]
-        if ([string]::IsNullOrWhiteSpace($primaryType) -or -not $typeMatchups.ContainsKey($primaryType)) { return '' }
-        $MoveType = $primaryType
-    }
+    if ($MoveKey -eq 'REVELATIONDANCE') { $MoveType = @($UserTypes -split '\|')[0] }
     # Per queste mosse il tipo effettivo dipende da condizioni non incluse
     # nello snapshot: il tipo nominale della tabella non è sufficiente.
     if ($MoveKey -in @('WEATHERBALL','TERABLAST','TERRAINPULSE','NATURALGIFT','HIDDENPOWER','RAGINGBULL','IVYCUDGEL')) { return '' }
     if (-not $typeMatchups.ContainsKey($MoveType)) { return '' }
+    return $MoveType
+}
+
+# STAB: la mossa fa danni ed è di uno dei tipi che il Pokémon ha adesso (dopo la Mega Evoluzione, quelli della Mega).
+function Test-MoveStab {
+    param([string]$MoveType, [string]$MoveKey, [string]$Category, [int]$UserItem = -1, [string]$UserTypes = '')
+    if ($Category -ne 'Physical' -and $Category -ne 'Special') { return $false }
+    # Danno fisso, KO in un colpo e Scontro: il gioco non applica lo STAB.
+    if ($MoveKey -in @('GUILLOTINE','HORNDRILL','FISSURE','SHEERCOLD','SONICBOOM','DRAGONRAGE','SEISMICTOSS','NIGHTSHADE','PSYWAVE','SUPERFANG','NATURESMADNESS','RUINATION','GUARDIANOFALOLA','ENDEAVOR','FINALGAMBIT','COUNTER','MIRRORCOAT','METALBURST','COMEUPPANCE','BIDE','STRUGGLE')) { return $false }
+    $type = Get-MoveActualType -MoveType $MoveType -MoveKey $MoveKey -UserItem $UserItem -UserTypes $UserTypes
+    return $type -ne '' -and $type -in ($UserTypes -split '\|')
+}
+
+function Get-MoveEffectiveness {
+    param([string]$MoveType, [string]$DefenderTypes, [string]$MoveKey, [string]$Category, [int]$UserItem = -1, [string]$UserTypes = '')
+    if ($Category -ne 'Physical' -and $Category -ne 'Special') { return '' }
+    if ([string]::IsNullOrWhiteSpace($DefenderTypes)) { return '' }
+    $MoveType = Get-MoveActualType -MoveType $MoveType -MoveKey $MoveKey -UserItem $UserItem -UserTypes $UserTypes
+    if (-not $MoveType) { return '' }
     $types = @($DefenderTypes -split '\|' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Unique)
     if ($types.Count -lt 1 -or $types.Count -gt 2) { return '' }
     $multiplier = 1.0
@@ -777,7 +784,7 @@ function Set-MoveRow {
     if ([string]::IsNullOrWhiteSpace($Value)) {
         $nameControl.Tag = $null; $nameControl.Cursor = $null; $nameControl.ToolTip = $null
         if ($script:selectedMove -and $script:selectedMove.Prefix -eq $Prefix -and $script:selectedMove.Index -eq $Index) { Clear-MoveSelection }
-        $nameControl.Text = '—'; $nameControl.Foreground = '#F7F8FF'; $typeControl.Text = '—'; $typeControl.Foreground = '#F7F8FF'; $classControl.Text = '—'; $classControl.Foreground = '#F7F8FF'; $dataControl.Text = '— / —'; $ppControl.Text = '—'; return
+        $nameControl.Text = '—'; $nameControl.Foreground = '#F7F8FF'; $typeControl.Text = '—'; $typeControl.Foreground = '#F7F8FF'; $classControl.Text = '—'; $classControl.Foreground = '#F7F8FF'; $dataControl.Text = '— / —'; $dataControl.Foreground = '#F7F8FF'; $ppControl.Text = '—'; $ppControl.Foreground = '#F7F8FF'; return
     }
     # R41 aggiunge lo slot sorgente come quinto campo: il quarto rimane il
     # nome della mossa e gli apostrofi vengono passati intatti.
@@ -821,7 +828,7 @@ function Set-MoveRow {
 
     # [string]: una mossa assente dai dati (mosse Z, G-Max) non deve svuotare le altre righe.
     $typeName = [string]$moveTypeByKey[$typeKey]
-    if ($Prefix -eq 'Move' -and $typeKey -eq 'REVELATIONDANCE' -and -not [string]::IsNullOrWhiteSpace($UserTypes)) {
+    if ($typeKey -eq 'REVELATIONDANCE' -and -not [string]::IsNullOrWhiteSpace($UserTypes)) {
         $primaryType = @($UserTypes -split '\|')[0]
         if ($typeMatchups.ContainsKey($primaryType)) { $typeName = $primaryType }
     }
@@ -833,6 +840,10 @@ function Set-MoveRow {
     $typeControl.Foreground = $typeBrush
     $category = [string]$moveCategoryNames[[string]$moveCategoryByKey[$typeKey]]
     if ($null -ne $effectControl) { $effectControl.Text = Get-MoveEffectiveness -MoveType $typeName -DefenderTypes $DefenderTypes -MoveKey $typeKey -Category $category -UserItem $UserItem -UserTypes $UserTypes }
+    # Potenza, precisione e PP in verde quando la mossa ha lo STAB.
+    $stab = Test-MoveStab -MoveType $typeName -MoveKey $typeKey -Category $category -UserItem $UserItem -UserTypes $UserTypes
+    $dataControl.Foreground = if ($stab) { '#4CEB76' } else { '#F7F8FF' }
+    $ppControl.Foreground = $dataControl.Foreground
     $classControl.Text = if ([string]::IsNullOrWhiteSpace($category)) { '—' } else { (L ([string]$moveCategoryByKey[$typeKey]) $category).ToUpperInvariant() }
     $classColor = $moveCategoryColors[$category]
     if ([string]::IsNullOrWhiteSpace($classColor)) { $classColor = '#F7F8FF' }
@@ -1136,7 +1147,8 @@ function Update-Overlay {
         # incontri con allenatori o quando l'avversario non è ancora noto.
         $isWild = $data.bridge -eq 'mGBA' -and $data.status -notin @('reset','read_error') -and $data.ContainsKey('enemyparty') -and $data.enemyparty -eq 'wild' -and $data.wildconfirmed -eq '1'
         Set-WildMega $enemy $isWild
-        $playerTypes = if ($player -and $data.ContainsKey('playertypes')) { [string]$data.playertypes } else { '' }
+        # Dal bridge: i tipi veri della ROM e, in lotta, quelli del momento (Mega Evoluzione compresa). Dal nome solo se mancano.
+        $playerTypes = if (-not $player) { '' } elseif ($data.playertypes) { [string]$data.playertypes } else { Get-PokemonLookupValue -PokemonName $player.Name -Map $pokemonTypeByKey -Cache $pokemonTypeLookupCache }
         Sync-TrackerExtrasCoverage $player $playerTypes
         $enemyTypes = if (-not $enemy) { '' } elseif ($data.ContainsKey('enemytypes')) { [string]$data.enemytypes } else { Get-PokemonLookupValue -PokemonName $enemy.Name -Map $pokemonTypeByKey -Cache $pokemonTypeLookupCache }
         if ($enemyTypes) {
@@ -1185,7 +1197,7 @@ function Update-Overlay {
         $ratio = if ($player.MaxHp -gt 0) { [Math]::Max(0, [Math]::Min(100, ($player.Hp / $player.MaxHp) * 100)) } else { 0 }
         $controls.PlayerName.Text = $player.Name.ToUpper()
         Set-MyMega $player ($null -ne $enemy)
-        Set-PokemonTypes -PokemonName $player.Name -ControlName 'PlayerTypes'
+        Set-PokemonTypes -ControlName 'PlayerTypes' -TypeValue $playerTypes
         Set-PokemonSprite -PokemonName $player.Name -Shiny ($player.Shiny -eq 1) -ControlName 'PlayerSprite' -Species $player.Species
         $controls.PlayerLevel.Text = "LV.$($player.Level)"
         $controls.PlayerHp.Text = (L 'PS' 'HP') + " $($player.Hp)/$($player.MaxHp)"
@@ -1206,7 +1218,8 @@ function Update-Overlay {
         # visualizzazione dell'avversario se un record della ROM e' anomalo.
         try {
             $moves = if ($player.Moves) { $player.Moves -split ';' } else { @() }
-            $moves = Merge-DisplayMoves -Mon $player -Moves $moves -InBattle ($null -ne $enemy) -Side 'Player'
+            # @(): con una mossa sola PowerShell darebbe il testo della riga, non un elenco.
+            $moves = @(Merge-DisplayMoves -Mon $player -Moves $moves -InBattle ($null -ne $enemy) -Side 'Player')
             1..4 | ForEach-Object { Set-MoveRow $_ $(if ($_ -le $moves.Count) { $moves[$_ - 1] } else { '' }) -DefenderTypes $enemyTypes -UserItem $player.Item -UserTypes $playerTypes -OwnerName $player.Name }
         } catch {
             1..4 | ForEach-Object { Set-MoveRow $_ '' }
@@ -1236,7 +1249,7 @@ function Update-Overlay {
             Set-BattleStats -Mon $enemy -Stages $enemyStages -Enemy
             Set-StatusIndicator -Value $data.enemystatus -Available ($data.ContainsKey('enemystatus')) -Enemy
             $controls.EnemyStatBst.Text = $enemy.Atk + $enemy.Def + $enemy.Spa + $enemy.Spd + $enemy.Spe
-            try { Set-PokemonTypes -PokemonName $enemy.Name -ControlName 'EnemyTypes' -TypeValue $enemyTypes } catch {
+            try { Set-PokemonTypes -ControlName 'EnemyTypes' -TypeValue $enemyTypes } catch {
                 $controls.EnemyTypes.Inlines.Clear()
                 $controls.EnemyTypes.Inlines.Add([System.Windows.Documents.Run]::new('—')) | Out-Null
             }
@@ -1247,8 +1260,8 @@ function Update-Overlay {
             try { Set-NatureStatColors -Nature $enemy.Nature -Enemy } catch { Set-NatureStatColors -Enemy }
             try {
                 $enemyMoves = if ($enemy.Moves) { $enemy.Moves -split ';' } else { @() }
-                $enemyMoves = Merge-DisplayMoves -Mon $enemy -Moves $enemyMoves -InBattle $true -Side 'Enemy'
-                1..4 | ForEach-Object { Set-MoveRow $_ $(if ($_ -le $enemyMoves.Count) { $enemyMoves[$_ - 1] } else { '' }) 'EnemyMove' -OwnerName $enemy.Name }
+                $enemyMoves = @(Merge-DisplayMoves -Mon $enemy -Moves $enemyMoves -InBattle $true -Side 'Enemy')
+                1..4 | ForEach-Object { Set-MoveRow $_ $(if ($_ -le $enemyMoves.Count) { $enemyMoves[$_ - 1] } else { '' }) 'EnemyMove' -UserItem $enemy.Item -UserTypes $enemyTypes -OwnerName $enemy.Name }
             } catch {
                 1..4 | ForEach-Object { Set-MoveRow $_ '' 'EnemyMove' }
             }

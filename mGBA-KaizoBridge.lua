@@ -86,7 +86,7 @@ do
         return text
     end
 end
-local BRIDGE_REVISION = "R96"
+local BRIDGE_REVISION = "R97"
 local SCRIPT_BUFFER = console:createBuffer("Kaizo Bridge")
 SCRIPT_BUFFER:print("Bridge " .. BRIDGE_REVISION .. " caricato.\n")
 -- Poly ricompila la ROM ogni settimana e gli indirizzi cambiano: il launcher li ritrova
@@ -2773,18 +2773,30 @@ do
             or not (same_live_ability_identity(mon, live) or same_player_pid(mon, live)) then
             return nil
         end
+        -- +0x22 vale 10 (nessun terzo tipo) in tutti i dump verificati.
+        -- Un altro valore potrebbe indicare un terzo tipo non ancora validato.
+        if u8(address + 0x22) ~= 10 then return nil end
+        return battle_conditions.type_text(u8(address + 0x20), u8(address + 0x21))
+    end
+    battle_conditions.enemy_types = battle_conditions.live_types
+    battle_conditions.type_text = function(a, b)
         local names = { [1]='Normal', [2]='Fighting', [3]='Flying', [4]='Poison',
             [5]='Ground', [6]='Rock', [7]='Bug', [8]='Ghost', [9]='Steel',
             [11]='Fire', [12]='Water', [13]='Grass', [14]='Electric',
             [15]='Psychic', [16]='Ice', [17]='Dragon', [18]='Dark', [19]='Fairy' }
-        local a, b, extra = u8(address + 0x20), u8(address + 0x21), u8(address + 0x22)
-        -- +0x22 vale 10 (nessun terzo tipo) in tutti i dump verificati.
-        -- Un altro valore potrebbe indicare un terzo tipo non ancora validato.
-        if extra ~= 10 or not names[a] or not names[b] then return nil end
+        if not names[a] or not names[b] then return nil end
         if a == b then return names[a] end
         return names[a] .. '|' .. names[b]
     end
-    battle_conditions.enemy_types = battle_conditions.live_types
+    -- Il tuo Pokémon ha i tipi anche fuori dalla lotta, quando il record live non c'è: sono quelli della sua specie
+    -- nella tabella della ROM (+6 e +7). In lotta comandano quelli live, che seguono Mega Evoluzione e cambi di tipo.
+    battle_conditions.player_types = function(mon, address)
+        local live = battle_conditions.live_types(mon, address)
+        local species = mon and mon.species
+        if live or species == nil or species < 1 or species > POLY_SPECIES_COUNT then return live end
+        local record = POLY_SPECIES_INFO_BASE + ((species - 1) * POLY_SPECIES_INFO_SIZE)
+        return battle_conditions.type_text(u8(record + 6), u8(record + 7))
+    end
 
     battle_conditions.status = function(mon, address)
         if mon == nil then return nil end
@@ -3363,7 +3375,7 @@ local function write_snapshot()
         -- snapshot di vecchi bridge, senza indovinare i tipi dalla specie.
         local enemy_types_ok, enemy_types = pcall(battle_conditions.enemy_types, enemy, POLY_LIVE_BATTLE_ENEMY)
         output:write("enemytypes=" .. (enemy_types_ok and enemy_types or "") .. "\n")
-        local player_types_ok, player_types = pcall(battle_conditions.live_types, player, POLY_LIVE_BATTLE_PLAYER)
+        local player_types_ok, player_types = pcall(battle_conditions.player_types, player, POLY_LIVE_BATTLE_PLAYER)
         output:write("playertypes=" .. (player_types_ok and player_types or "") .. "\n")
         local player_stages_ok, player_stages = pcall(battle_stage_payload, player, POLY_LIVE_BATTLE_PLAYER)
         local enemy_stages_ok, enemy_stages = pcall(battle_stage_payload, enemy, POLY_LIVE_BATTLE_ENEMY)

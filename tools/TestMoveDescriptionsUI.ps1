@@ -10,7 +10,7 @@ foreach ($variable in @('$typeMatchups','$xaml','$moveNames','$moveTypeColors','
     if ($null -eq $assignment) { throw "Missing $variable" }
     Invoke-Expression $assignment.Extent.Text
 }
-foreach ($name in @('Get-MoveEffectiveness','Clear-MoveSelection','Select-MoveDescription','Register-MoveSelectionHandlers','Set-MoveRow')) {
+foreach ($name in @('Get-MoveActualType','Test-MoveStab','Get-MoveEffectiveness','Clear-MoveSelection','Select-MoveDescription','Register-MoveSelectionHandlers','Set-MoveRow')) {
     $fn = $ast.Find({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name }, $true)
     if ($null -eq $fn) { throw "Missing $name" }
     Invoke-Expression $fn.Extent.Text

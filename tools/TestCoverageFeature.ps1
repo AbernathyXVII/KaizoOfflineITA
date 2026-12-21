@@ -10,10 +10,10 @@ $tokens = $null; $errors = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $root 'LiveOverlay.ps1'), [ref]$tokens, [ref]$errors)
 if ($errors.Count) { throw $errors[0] }
 $chart = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$typeMatchups' }, $true)
-$fn = $ast.Find({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Get-MoveEffectiveness' }, $true)
-if (-not $chart -or -not $fn) { throw 'Existing chart or move resolver not found' }
+$fn = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -in 'Get-MoveActualType','Get-MoveEffectiveness' }, $true)
+if (-not $chart -or @($fn).Count -ne 2) { throw 'Existing chart or move resolver not found' }
 Invoke-Expression $chart.Extent.Text
-Invoke-Expression $fn.Extent.Text
+$fn | ForEach-Object { Invoke-Expression $_.Extent.Text }
 $resolver = { param($move, $defender)
     Get-MoveEffectiveness -MoveType $move.Type -DefenderTypes $defender -MoveKey $move.Key -Category $move.Category -UserItem $move.UserItem -UserTypes $move.UserTypes
 }
