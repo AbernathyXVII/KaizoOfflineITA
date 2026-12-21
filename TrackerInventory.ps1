@@ -39,7 +39,7 @@ function New-TrackerManualInventoryPanel {
     param([Parameter(Mandatory)][string]$DataPath)
     Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
     [xml]$xml = @'
-<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Background="#101723" Margin="10">
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Background="{DynamicResource BgPanel}" Margin="10">
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <TextBlock Text="BORSA: CURE, STATI E BACCHE" Foreground="#FFCF4A" FontSize="17" FontWeight="Bold"/>
   <TextBlock Grid.Row="1" Margin="0,6,0,10" Foreground="#B9C6DE" TextWrapping="Wrap" Text="Registro manuale locale: quantità inserite da te, non sincronizzate con il gioco."/>
@@ -50,7 +50,7 @@ function New-TrackerManualInventoryPanel {
     <Button x:Name="Save" Content="Salva" Padding="10,4" Margin="0,0,6,4"/>
     <Button x:Name="Remove" Content="Rimuovi selezionato" Padding="10,4" Margin="0,0,0,4"/>
   </WrapPanel>
-  <ListBox x:Name="Entries" Grid.Row="3" Background="#0B111C" Foreground="#D4E5FF" BorderBrush="#35445D" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+  <ListBox x:Name="Entries" Grid.Row="3" Background="{DynamicResource Bg}" Foreground="#D4E5FF" BorderBrush="#35445D" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
   <TextBlock x:Name="Message" Grid.Row="4" Margin="0,6,0,0" Foreground="#B9C6DE" TextWrapping="Wrap"/>
 </Grid>
 '@

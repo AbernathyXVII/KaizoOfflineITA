@@ -169,7 +169,7 @@ function New-TrackerHistoryView {
     [void]$top.Children.Add($form)
     $help=New-TrackerExtrasText (L 'Seleziona run, nome, origine e livello facoltativo. La voce sarà indicata come manuale.' 'Choose the run, name, origin and optional level. The entry will be marked as manual.') 10 '#91A0B7';[void]$top.Children.Add($help)
     [Windows.Controls.DockPanel]::SetDock($top,[Windows.Controls.Dock]::Top);[void]$root.Children.Add($top)
-    $tabs=[Windows.Controls.TabControl]::new();$tabs.Background=New-TrackerExtrasBrush '#101723'
+    $tabs=[Windows.Controls.TabControl]::new();$tabs.SetResourceReference([Windows.Controls.Control]::BackgroundProperty,'BgPanel')
     $runs=New-TrackerExtrasList @(@((L 'INIZIO' 'STARTED'),'Started',180),@('STARTER','Starter',200),@((L 'ESITO' 'OUTCOME'),'Outcome',150),@('SHINY','ShinyCount',80))
     $shiny=New-TrackerExtrasList @(@((L 'DATA' 'DATE'),'When',180),@('POKÉMON','Pokemon',200),@('LV.','Level',65),@((L 'CONTESTO' 'CONTEXT'),'Origin',140),@('RUN','RunId',180))
     Set-TrackerHistoryRowStyle $runs

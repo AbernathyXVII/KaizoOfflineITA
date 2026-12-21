@@ -140,7 +140,7 @@ function New-CoveragePanel {
     $state.SpeciesCount = [System.Windows.Controls.TextBlock]::new(); $state.SpeciesCount.Foreground = '#91A0B7'; $state.SpeciesCount.FontSize = 10; $state.SpeciesCount.Margin = '0,3,0,3'
     $speciesHeader.Children.Add($state.SpeciesCount) | Out-Null
     $speciesPanel.Children.Add($speciesHeader) | Out-Null
-    $state.SpeciesList = [System.Windows.Controls.ListBox]::new(); $state.SpeciesList.Background = '#101723'; $state.SpeciesList.Foreground = '#D4E5FF'
+    $state.SpeciesList = [System.Windows.Controls.ListBox]::new(); $state.SpeciesList.SetResourceReference([System.Windows.Controls.Control]::BackgroundProperty, 'BgPanel'); $state.SpeciesList.Foreground = '#D4E5FF'
     [System.Windows.Controls.VirtualizingStackPanel]::SetIsVirtualizing($state.SpeciesList, $true)
     [System.Windows.Controls.ScrollViewer]::SetCanContentScroll($state.SpeciesList, $true)
     $speciesPanel.Children.Add($state.SpeciesList) | Out-Null

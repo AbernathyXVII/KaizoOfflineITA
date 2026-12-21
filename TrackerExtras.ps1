@@ -36,7 +36,7 @@ function New-TrackerExtrasRoot([string]$Title, [string]$Subtitle = '') {
 
 function New-TrackerExtrasList([object[]]$Columns) {
     $list = [System.Windows.Controls.ListView]::new()
-    $list.Background = New-TrackerExtrasBrush '#0B111C'
+    $list.SetResourceReference([System.Windows.Controls.Control]::BackgroundProperty, 'Bg')
     $list.Foreground = New-TrackerExtrasBrush '#D4E5FF'
     $list.BorderBrush = New-TrackerExtrasBrush '#35445D'
     $list.FontSize = 13
@@ -289,7 +289,7 @@ function New-TrackerExtrasPanel {
     $nav = [System.Windows.Controls.WrapPanel]::new()
     $nav.Margin = [System.Windows.Thickness]::new(0,0,0,7)
     $content = [System.Windows.Controls.Border]::new()
-    $content.Background = New-TrackerExtrasBrush '#101723'
+    $content.SetResourceReference([System.Windows.Controls.Border]::BackgroundProperty, 'BgPanel')
     $content.BorderBrush = New-TrackerExtrasBrush '#91A0B7'
     $content.BorderThickness = [System.Windows.Thickness]::new(2)
     $content.Padding = [System.Windows.Thickness]::new(14)

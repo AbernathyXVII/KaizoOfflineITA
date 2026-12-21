@@ -14,7 +14,7 @@ Il gioco è quello della patch: mappe, Pokémon, allenatori e regole li decide P
 - il pronostico dello starter del rivale, il meteo e gli stati alterati;
 - le schede `GUIDA`, `POKÉDEX`, `UOVA`, `EVOLUZIONI`, `MEGA`, `PUNTI`, `BORSA UOVA`, `COPERTURA`, `CURE`, `STORICO` e `FINE RUN`.
 
-Si aggancia alla finestra di mGBA e la segue. È in italiano o in inglese, a scelta: in italiano mosse, abilità, strumenti, tipi e nature hanno i nomi e le descrizioni ufficiali.
+Si aggancia alla finestra di mGBA e la segue. Il colore dello sfondo lo scegli tu. È in italiano o in inglese, a scelta: in italiano mosse, abilità, strumenti, tipi e nature hanno i nomi e le descrizioni ufficiali.
 
 **Pannello `FINE RUN`.** Quando il tuo Pokémon è esausto il gioco si ferma e puoi scegliere:
 

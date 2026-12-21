@@ -73,6 +73,15 @@ Launcher e tracker sono in italiano o in inglese: scegli `Italiano` o `English` 
 - Il `View log` di `FINE RUN` riscrive ogni riga nella lingua scelta; le righe registrate prima di questa versione restano in italiano.
 - I messaggi nella finestra `Scripting` di mGBA restano in italiano.
 
+## Colore dello sfondo
+
+Nel tracker, il quadratino a sinistra della lingua mostra il colore dello sfondo in uso. Cliccalo per cambiarlo in uno dei due modi:
+
+- **con lo spettro dei colori:** nella striscia scegli la tinta, nel quadrato quanto è intensa e quanto è chiara;
+- **con il codice esadecimale:** scrivilo nella casella, per esempio `#1F3B73`.
+
+Il tracker si colora subito, in tutte le schede, e la scelta è salvata in `%LOCALAPPDATA%\KaizoIronmonRunDesk\background.txt`. Il colore originale è `#0A1019`. Cambia solo lo sfondo: i testi restano chiari, quindi con uno sfondo molto chiaro si leggono male.
+
 ## Creare la ROM della Kaizo di Poly
 
 Il launcher non contiene ROM. Contiene le patch `.mxp` di StartAB, una per settimana, nella cartella `settimane`: la ROM viene creata sul tuo PC dalla tua Rossofuoco.
