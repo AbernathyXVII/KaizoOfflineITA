@@ -2594,7 +2594,7 @@ return function(config)
                 elseif kind=='starter' then previous.starter=true
                 elseif kind=='shiny' then
                     local source=readstr(row,'source');local pid=readstr(row,'personality');local species=readnum(row,'speciesId')
-                    if (source=='enemy' or source=='player') and pid and species then previous.shinies[pid..':'..species]=true end
+                    if (source=='enemy' or source=='player') and pid and species then previous.shinies[pid]=true end
                 end
             end
         end
@@ -2661,11 +2661,12 @@ return function(config)
             or not validtext(record.name,80) or not integer(record.speciesId) or record.speciesId<1 or record.speciesId>1572
             or type(record.personality)~='string' or not record.personality:match('^%x%x%x%x%x%x%x%x$')
             or (record.level~=nil and (not integer(record.level) or record.level<1 or record.level>100)) then return false,'unverified shiny' end
-        local pid=record.personality:upper();local key=pid..':'..record.speciesId
-        if state.shinies[key] then return true end
+        -- Solo la personalità: con la Mega Evoluzione o evolvendo cambia la specie, ma il Pokémon è lo stesso.
+        local pid=record.personality:upper()
+        if state.shinies[pid] then return true end
         local saved,why=append(line('shiny',state.active,{{'source',record.source},{'name',record.name},{'speciesId',record.speciesId},{'personality',pid},{'level',record.level}}))
         if not saved then return false,why end
-        state.shinies[key]=true;return true
+        state.shinies[pid]=true;return true
     end
     function history:prepare_reset(reason)
         if reason~=nil and reason~='ko' and reason~='reset' and reason~='new_run' then return false end

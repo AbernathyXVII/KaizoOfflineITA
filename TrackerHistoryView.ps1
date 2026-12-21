@@ -61,7 +61,7 @@ function Read-TrackerHistoryViewData {
                         # entries, only a verified fingerprint deduplicates.
                         $eventId=[string]$event.eventId
                         if ($manual -and $eventId -notmatch '^[0-9a-fA-F-]{36}$') { throw 'ID manuale non valido' }
-                        $key=if ($manual) { "manual|$eventId" } elseif ($personality) { "$runId|$species|$personality" } else { "$runId|$source|$name|$rawTime|$line" }
+                        $key=if ($manual) { "manual|$eventId" } elseif ($personality) { "$runId|$personality" } else { "$runId|$source|$name|$rawTime|$line" }
                         if (-not $shinySeen.ContainsKey($key)) {
                             $shinySeen[$key]=$true
                             $origin=switch($source) {'enemy' {L 'Avversario' 'Opponent'} 'player' {L 'Tuo Pokémon' 'Your Pokémon'} default {L 'Origine non indicata' 'Origin not given'}}

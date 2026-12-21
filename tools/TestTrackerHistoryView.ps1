@@ -16,6 +16,7 @@ try {
   '{"version":1,"kind":"shiny","runId":"run-1","ts":"2026-12-07T10:02:00Z","name":"Pikachu","speciesId":25,"personality":"1234abcd","source":"enemy","level":8}',
   '{"version":1,"kind":"shiny","runId":"run-1","ts":"2026-12-07T10:02:00Z","name":"Pikachu","speciesId":25,"personality":"1234abcd","source":"enemy","level":8}',
   '{"version":1,"kind":"shiny","runId":"run-1","ts":"2026-12-07T10:02:10Z","name":"Pikachu","speciesId":25,"personality":"1234abcd","source":"player","level":8}',
+  '{"version":1,"kind":"shiny","runId":"run-1","ts":"2026-12-07T10:02:20Z","name":"Raichu","speciesId":26,"personality":"1234abcd","source":"player","level":9}',
   'NON JSON',
   '{"version":1,"kind":"finish","runId":"run-1","ts":"2026-12-07T10:03:00Z","reason":"ko"}',
   '{"version":1,"kind":"run","runId":"run-2","ts":"2026-12-07T11:00:00Z"}',
