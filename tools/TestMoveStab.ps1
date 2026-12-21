@@ -12,7 +12,7 @@ try {
     function Set-PokemonSprite { }   # niente download nella prova
     function Get-PokeBallImages { return $null }
 
-    function Get-Moves([string[]]$Names) { ($Names | ForEach-Object -Begin { $id = 10 } { $id++; "${id}:9:10:${_}:0" }) -join ';' }
+    function Get-Moves([string[]]$Names) { ($Names | ForEach-Object -Begin { $id = 10 } { $id++; "${id}:9:10:${_}:0:100:85" }) -join ';' }
     function Write-Live([string]$Player, [string]$PlayerTypes, [string]$Enemy = '', [string]$EnemyTypes = '') {
         $lines = @('version=1', 'bridge=mGBA', 'frame=1', 'status=active', "player=$Player", "enemy=$Enemy", "battleover=$(if ($Enemy) { 0 } else { 1 })", 'enemyparty=', "enemytypes=$EnemyTypes")
         if ($PlayerTypes -ne 'old bridge') { $lines += "playertypes=$PlayerTypes" }
@@ -37,7 +37,7 @@ try {
     Write-Live $metang 'Steel|Psychic'
     Assert-Green 'Move' '1 2' 'Metang: Steel and Psychic moves, not Ground and not status moves'
     Assert-Types 'PlayerTypes' 'ACCIAIO / PSICO' 'Metang types'
-    if ($controls.MoveData1.Text -ne '90 / 90%' -or $controls.MovePp1.Text -ne '9 / 10') { throw 'The numbers changed' }
+    if ($controls.MoveData1.Text -ne '100 / 85%' -or $controls.MovePp1.Text -ne '9 / 10') { throw 'The numbers changed' }
     Write-Live $metang 'old bridge'
     Assert-Green 'Move' '1 2' 'Older bridge: types from the name'
 

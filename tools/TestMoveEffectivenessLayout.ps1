@@ -17,7 +17,6 @@ foreach ($name in @('Get-MoveActualType','Test-MoveStab','Get-MoveEffectiveness'
 }
 . (Join-Path $root 'MoveTypeData.ps1')
 . (Join-Path $root 'MoveCategoryData.ps1')
-. (Join-Path $root 'MoveCombatData.ps1')
 $window = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($xaml))
 $window.WindowStartupLocation = 'Manual'
 $window.Left = -32000

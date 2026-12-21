@@ -86,7 +86,7 @@ do
         return text
     end
 end
-local BRIDGE_REVISION = "R98"
+local BRIDGE_REVISION = "R99"
 local SCRIPT_BUFFER = console:createBuffer("Kaizo Bridge")
 SCRIPT_BUFFER:print("Bridge " .. BRIDGE_REVISION .. " caricato.\n")
 -- Poly ricompila la ROM ogni settimana e gli indirizzi cambiano: il launcher li ritrova
@@ -2445,7 +2445,13 @@ end
 
 local function serialize(mon)
     if mon == nil then return "" end
-    return table.concat({ mon.name, mon.species, mon.level, mon.hp, mon.max_hp, mon.atk, mon.def, mon.spa, mon.spd, mon.spe, mon.nature, mon.shiny, mon.item, mon.ability or -1, mon.moves }, ",")
+    -- In coda a ogni mossa potenza e precisione della ROM: vuote dove il riepilogo del gioco mette i trattini.
+    local moves = (mon.moves or ""):gsub("[^;]+", function(entry)
+        local record = POLY_MOVE_DATA_BASE + tonumber(entry:match("^%d+")) * POLY_MOVE_DATA_SIZE
+        local power, accuracy = math.floor(u16(record + 0x0A) / 128), u16(record + 0x0C) % 128
+        return entry .. ":" .. (power > 1 and power or "") .. ":" .. (accuracy > 0 and accuracy or "")
+    end)
+    return table.concat({ mon.name, mon.species, mon.level, mon.hp, mon.max_hp, mon.atk, mon.def, mon.spa, mon.spd, mon.spe, mon.nature, mon.shiny, mon.item, mon.ability or -1, moves }, ",")
 end
 
 -- Gli stadi sono separati dalle statistiche base inviate nell'oggetto mon.

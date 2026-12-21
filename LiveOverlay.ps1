@@ -40,9 +40,6 @@ $moveNames = @{ '631' = 'Strength Sap'; '778' = 'Take Heart'; '811' = 'Trailblaz
 $moveTypeByKey = @{}
 $moveTypeDataPath = Join-Path $PSScriptRoot 'MoveTypeData.ps1'
 if (Test-Path -LiteralPath $moveTypeDataPath) { . $moveTypeDataPath }
-$moveCombatByKey = @{}
-$moveCombatDataPath = Join-Path $PSScriptRoot 'MoveCombatData.ps1'
-if (Test-Path -LiteralPath $moveCombatDataPath) { . $moveCombatDataPath }
 $moveCategoryByKey = @{}
 $moveCategoryDataPath = Join-Path $PSScriptRoot 'MoveCategoryData.ps1'
 if (Test-Path -LiteralPath $moveCategoryDataPath) { . $moveCategoryDataPath }
@@ -788,7 +785,8 @@ function Set-MoveRow {
     }
     # R41 aggiunge lo slot sorgente come quinto campo: il quarto rimane il
     # nome della mossa e gli apostrofi vengono passati intatti.
-    $parts = $Value -split ':', 5
+    # R99 aggiunge in coda potenza e precisione della ROM, vuote se il gioco non le mostra.
+    $parts = $Value -split ':', 7
     $moveName = $moveNames[[string]$parts[0]]
     # R35: ID:PP attuali:PP massimi:nome. I vecchi snapshot ID:PP:nome
     # restano leggibili per non mostrare valori sbagliati nel passaggio.
@@ -819,11 +817,8 @@ function Set-MoveRow {
     # La ROM usa il nome moderno VISE GRIP, i dati di PokeAPI la vecchia chiave VICEGRIP.
     # Dal nome della ROM (inglese), non da quello a schermo che può essere tradotto.
     $typeKey = (($romName -replace '[^A-Za-z0-9]', '').ToUpperInvariant()) -replace '^VISEGRIP$', 'VICEGRIP'
-    $combatParts = [string]$moveCombatByKey[$typeKey] -split '\|', 2
-    $power = if ($combatParts.Count -gt 0) { $combatParts[0] } else { '' }
-    $accuracy = if ($combatParts.Count -gt 1) { $combatParts[1] } else { '' }
-    $powerText = if ([string]::IsNullOrWhiteSpace($power) -or $power -eq '0') { '—' } else { $power }
-    $accuracyText = if ([string]::IsNullOrWhiteSpace($accuracy) -or $accuracy -eq '0') { '—' } else { "$accuracy%" }
+    $powerText = if ($parts[5]) { $parts[5] } else { '—' }
+    $accuracyText = if ($parts[6]) { "$($parts[6])%" } else { '—' }
     $dataControl.Text = "$powerText / $accuracyText"
 
     # [string]: una mossa assente dai dati (mosse Z, G-Max) non deve svuotare le altre righe.
