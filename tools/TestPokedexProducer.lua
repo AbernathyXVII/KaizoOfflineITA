@@ -169,9 +169,12 @@ mock_emu.frame=131; adapter.pokedex_battle_end(true)
 combined=table.concat(lines)
 assert(combined:find('"kind":"caught","speciesId":6,"shiny":true',1,true),'confirmed box capture event missing')
 
-local shiny_start = assert(source:find('do\n    local signature = string.char(', 1, true))
+local shiny_start = assert(source:find('do\n    local getter = ROM_MAP.shiny', 1, true))
 local shiny_finish = assert(source:find('\n\nlocal function party_ability', shiny_start, true))
+-- Parole del codice dello shiny come le scrive il launcher (qui quelle del 15/12) e una ROM finta che le contiene.
 local helper = [[
+local ROM_MAP, rom = ...
+local function u32(address) return rom[address] end
 local natures = {}
 local function xor2(a,b)
     local out,bit=0,1
@@ -186,15 +189,25 @@ local function bxor(...)
     for i=1,select('#',...) do out=xor2(out,select(i,...)) end
     return out
 end
-local emu={code=''}
-function emu:readRange(address,size) return self.code end
 ]]
-local shiny, fake_emu = assert(compile(helper .. source:sub(shiny_start, shiny_finish - 1) .. '\nreturn natures.shiny, emu'))()
-fake_emu.code=string.char(0x41,0x68,0x03,0x68,0x0A,0x04,0x4A,0x40,0x5A,0x40,0x1B,0x04,0x53,0x40,0x07,0x21,0x00,0x22,0x1B,0x0C,0x99,0x42,0x52,0x41,0xC3,0x7F,0x5B,0x06,0xDB,0x0F,0x53,0x40,0x9C,0x46)
+local shiny_chunk = assert(compile(helper .. source:sub(shiny_start, shiny_finish - 1) .. '\nreturn natures.shiny'))
+local getter_words = {{0x0818AC80,0x68036841},{0x0818AC84,0x404A040A},{0x0818AC98,0x065B7FC3},{0x0818AC9C,0x40530FDB}}
+local fake_rom = {}
+local function set_rom(same)
+    for _, word in ipairs(getter_words) do fake_rom[word[1]] = word[2] end
+    if not same then fake_rom[0x0818AC9C] = 0x40540FDC end
+end
+local shiny = shiny_chunk({shiny=getter_words}, fake_rom)
+set_rom(true)
 local a,verified=shiny(1,0,0); assert(a==1 and verified,'standard shiny')
 a,verified=shiny(1,0,0x40); assert(a==0 and verified,'shiny override off')
 a,verified=shiny(8,0,0x40); assert(a==1 and verified,'shiny override on')
-fake_emu.code='unknown'; a,verified=shiny(8,0,0x40); assert(a==0 and not verified,'unknown ROM must not verify shiny')
+fake_rom[0x0818AC80] = 0x68036841 - 4294967296; a,verified=shiny(8,0,0x40); assert(a==1 and verified,'signed read32 must still match')
+set_rom(false); a,verified=shiny(8,0,0x40); assert(a==0 and not verified,'a different ROM must not verify shiny')
+set_rom(true)
+for _, map in ipairs({{}, {shiny={}}}) do
+    a,verified=shiny_chunk(map, fake_rom)(8,0,0x40); assert(a==0 and not verified,'a map without the getter must not verify shiny')
+end
 -- Anche il lettore Party usato dal bridge deve propagare il risultato del
 -- getter solo dopo un checksum valido. Il resto della memoria è simulato.
 local read_start=assert(source:find('local function read_mon(address)',1,true))
@@ -217,10 +230,10 @@ local function party_ability() return -1 end
 ]]
 local make_reader=assert(compile(read_prefix .. source:sub(read_start,read_finish-1) .. '\nreturn read_mon,state end'))()
 local read_mon,state=make_reader(shiny)
-fake_emu.code=string.char(0x41,0x68,0x03,0x68,0x0A,0x04,0x4A,0x40,0x5A,0x40,0x1B,0x04,0x53,0x40,0x07,0x21,0x00,0x22,0x1B,0x0C,0x99,0x42,0x52,0x41,0xC3,0x7F,0x5B,0x06,0xDB,0x0F,0x53,0x40,0x9C,0x46)
+set_rom(true)
 local checked=read_mon(0)
 assert(checked and checked.party_verified and checked.shiny_verified and checked.shiny==1,'verified Party must carry the actual shiny bit')
 state.checksum=24; assert(read_mon(0)==nil,'invalid checksum must not establish ownership or shiny')
-state.checksum=25; fake_emu.code='unknown'; checked=read_mon(0)
+state.checksum=25; set_rom(false); checked=read_mon(0)
 assert(checked and not checked.shiny_verified,'unrecognized ROM must not verify shiny')
 print('Pokédex producer, ownership, shiny, persistence guards and ROM getter OK')

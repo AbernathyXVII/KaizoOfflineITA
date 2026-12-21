@@ -144,6 +144,27 @@ public static class KaizoMapEngine {
         }
         return found;
     }
+
+    // Caso MON_DATA_IS_SHINY di GetBoxMonData: shiny = (metà di otId e personalità in XOR < 8) XOR bit 6 del byte +0x1F
+    // (shinyModifier). LDR r1,[r0,#4]; LDR r3,[r0]; LSLS r2,r1,#16; EORS r2,r1; EORS r2,r3; LSLS r3,r3,#16; EORS r3,r2;
+    // MOVS r1,#7; MOVS r2,#0; LSRS r3,r3,#16; CMP r1,r3; ADCS r2,r2; LDRB r3,[r0,#0x1F]; LSLS r3,r3,#25 sono uguali in
+    // tutte le settimane; poi LSRS Rd,r3,#31 e EORS Rd,r2, ma Rd cambia (r4 il 3/11 e il 5/12, r3 il 15/12).
+    // Restituisce l'indirizzo, o -1 se manca o non è unico.
+    static readonly int[] ShinyCode = { 0x6841, 0x6803, 0x040A, 0x404A, 0x405A, 0x041B, 0x4053, 0x2107, 0x2200, 0x0C1B, 0x4299, 0x4152, 0x7FC3, 0x065B };
+    public static long FindShinyGetter(byte[] rom) {
+        int end = Math.Min(CodeEnd, rom.Length);
+        long found = -1;
+        for (int i = 0; i + 32 <= end; i += 2) {
+            int k = 0;
+            while (k < ShinyCode.Length && U16(rom, i + 2 * k) == ShinyCode[k]) k++;
+            if (k < ShinyCode.Length) continue;
+            int lsrs = U16(rom, i + 28), eors = U16(rom, i + 30);
+            if ((lsrs & 0xFFF8) != 0x0FD8 || eors != (0x4050 | (lsrs & 7))) continue;
+            if (found >= 0) return -1;
+            found = 0x08000000L + i;
+        }
+        return found;
+    }
 }
 '@
 
@@ -270,6 +291,8 @@ function Write-KaizoBridgeMap {
     # Per schiudere le uova il bridge risponde come il sito, nella sua casella dei comandi.
     $box = [KaizoMapEngine]::FindHostMailbox($Rom)
     $map['egg_mailbox'] = if ($box -ge 0) { $box } else { $null }
+    $shiny = [KaizoMapEngine]::FindShinyGetter($Rom)
+    $map['shiny_getter'] = if ($shiny -ge 0) { $shiny } else { $null }
     foreach ($name in $required + 'battle_info', 'weather', 'map_header', 'mapsec_names', 'item_table', 'egg_mailbox') {
         if ($name -in 'startup_cb', 'field_cb' -or $null -eq $map[$name]) { continue }
         $lines.Add("    $name = $(& $hex $map[$name]),")
@@ -284,6 +307,12 @@ function Write-KaizoBridgeMap {
     $rival = 1..10 | ForEach-Object { $map["rival_$_"] }
     if (@($rival | Where-Object { $null -eq $_ }).Count -eq 0) {
         $lines.Add('    rival = {' + (($rival | ForEach-Object { '{' + (& $hex $_) + ',' + (& $word $_) + '}' }) -join ',') + '},')
+    }
+    # Lo shiny con lo shinyModifier solo se la ROM lo calcola così: le parole del codice ritrovato, a indirizzi
+    # multipli di 4 perché mGBA legge così le parole.
+    if ($null -ne $map.shiny_getter) {
+        $words = for ($a = $map.shiny_getter -band -4; $a -lt $map.shiny_getter + 32; $a += 4) { '{' + (& $hex $a) + ',' + (& $word $a) + '}' }
+        $lines.Add('    shiny = {' + ($words -join ',') + '},')
     }
     $lines.Add('}')
     [IO.File]::WriteAllLines($Path, $lines, (New-Object System.Text.UTF8Encoding($false)))

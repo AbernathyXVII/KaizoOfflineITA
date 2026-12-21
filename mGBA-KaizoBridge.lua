@@ -86,7 +86,7 @@ do
         return text
     end
 end
-local BRIDGE_REVISION = "R95"
+local BRIDGE_REVISION = "R96"
 local SCRIPT_BUFFER = console:createBuffer("Kaizo Bridge")
 SCRIPT_BUFFER:print("Bridge " .. BRIDGE_REVISION .. " caricato.\n")
 -- Poly ricompila la ROM ogni settimana e gli indirizzi cambiano: il launcher li ritrova
@@ -631,22 +631,21 @@ function natures.battle(personality)
     return natures.seen[personality] or personality % 25
 end
 
--- La patch del 15/12 espone lo shiny nel campo 11 di GetBoxMonData:
--- XOR<8, invertito dal bit 6 del byte +0x1F. Usiamo il bit aggiuntivo
--- solo quando le istruzioni della ROM coincidono con il getter verificato.
+-- Le ROM di Poly calcolano lo shiny in GetBoxMonData (MON_DATA_IS_SHINY):
+-- XOR<8, invertito dal bit 6 del byte +0x1F (shinyModifier). Il launcher
+-- ritrova quel codice in ogni settimana e ne scrive le parole nella mappa:
+-- il bit in più si usa solo se la ROM caricata le ha ancora uguali.
 do
-    local signature = string.char(0x41,0x68,0x03,0x68,0x0A,0x04,0x4A,0x40,
-        0x5A,0x40,0x1B,0x04,0x53,0x40,0x07,0x21,0x00,0x22,
-        0x1B,0x0C,0x99,0x42,0x52,0x41,0xC3,0x7F,0x5B,0x06,
-        0xDB,0x0F,0x53,0x40,0x9C,0x46)
+    local getter = ROM_MAP.shiny
     function natures.shiny(personality, ot_id, flags)
         local value = bxor(ot_id % 65536, math.floor(ot_id / 65536), personality % 65536, math.floor(personality / 65536))
         local base = value < 8 and 1 or 0
-        local ok, code = pcall(function() return emu:readRange(0x0818AC80, #signature) end)
-        if ok and code == signature then
-            return bxor(base, math.floor(flags / 64) % 2), true
+        if type(getter) ~= "table" or #getter == 0 then return base, false end
+        for _, word in ipairs(getter) do
+            local ok, same = pcall(function() return u32(word[1]) % 4294967296 == word[2] end)
+            if not ok or not same then return base, false end
         end
-        return base, false
+        return bxor(base, math.floor(flags / 64) % 2), true
     end
 end
 

@@ -24,7 +24,7 @@ try {
         $sha = Get-KaizoSha256 ([IO.File]::ReadAllBytes($out))
         if ($known[$week] -and $sha -ne $known[$week]) { throw "ROM del $week diversa da quella nota" }
         $text = Get-Content $map -Raw
-        if ($text -notmatch "rom_label = 'startab-$($week -replace '-', '')'" -or $text -notmatch 'egg_mailbox') { throw "Mappa del $week senza nome o senza uova" }
+        if ($text -notmatch "rom_label = 'startab-$($week -replace '-', '')'" -or $text -notmatch 'egg_mailbox' -or $text -notmatch 'shiny = \{') { throw "Mappa del $week senza nome, uova o shiny" }
         "OK: $week, tutti gli indirizzi$(if ($known[$week]) { ', ROM identica a quella nota' })"
     }
 
