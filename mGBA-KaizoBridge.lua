@@ -86,7 +86,7 @@ do
         return text
     end
 end
-local BRIDGE_REVISION = "R97"
+local BRIDGE_REVISION = "R98"
 local SCRIPT_BUFFER = console:createBuffer("Kaizo Bridge")
 SCRIPT_BUFFER:print("Bridge " .. BRIDGE_REVISION .. " caricato.\n")
 -- Poly ricompila la ROM ogni settimana e gli indirizzi cambiano: il launcher li ritrova
@@ -662,7 +662,7 @@ local function read_mon(address)
     if personality == 0 then return nil end
     local key = bxor(personality, ot_id)
     local checksum = 0
-    for offset = 0, 44, 2 do
+    for offset = 0, 46, 2 do -- tutti i 24 valori da 16 bit: senza l'ultimo, metà dei Pokémon non risultava mai verificata
         checksum = (checksum + decrypted_u16(address, offset, key)) % 65536
     end
     if checksum ~= u16(address + 0x1C) then return nil end
@@ -709,7 +709,8 @@ local function read_poly_capture_copy(address)
     if name == "Pokémon" or name:find("%?") or level < 1 or level > 100
         or max_hp < 1 or hp > max_hp or atk < 1 or def < 1 or spe < 1 or spa < 1 or spd < 1 then return nil end
 
-    local key = bxor(personality, unsigned32(u32(address + 4)))
+    local ot_id = unsigned32(u32(address + 4))
+    local key = bxor(personality, ot_id)
     local growth = substruct_position(personality, 0) * 12
     local attacks = substruct_position(personality, 1) * 12
     local moves, pp_word = {}, decrypted_word(address, attacks + 8, key)
@@ -722,7 +723,9 @@ local function read_poly_capture_copy(address)
     return {
         name = name, species = decrypted_u16(address, growth, key) % 2048, personality = personality, level = level,
         hp = hp, max_hp = max_hp, atk = atk, def = def, spe = spe, spa = spa, spd = spd,
-        nature = natures.party(personality, u8(address + 0x12)), shiny = 0, item = decrypted_u16(address, growth + 2, key), ability = party_ability(address, personality, key, decrypted_u16(address, growth, key) % 2048),
+        -- Personalità, allenatore e byte +0x1F non sono cifrati: lo shiny si mostra anche con il checksum provvisorio.
+        -- Senza shiny_verified, però, Pokédex e storico aspettano la copia valida.
+        nature = natures.party(personality, u8(address + 0x12)), shiny = natures.shiny(personality, ot_id, u8(address + 0x1F)), item = decrypted_u16(address, growth + 2, key), ability = party_ability(address, personality, key, decrypted_u16(address, growth, key) % 2048),
         status1 = unsigned32(u32(address + 0x50)),
         moves = table.concat(moves, ";")
     }
@@ -1319,7 +1322,7 @@ local function read_mon_from_buffer(buffer, offset)
         return math.floor(word / 65536) % 65536
     end
     local checksum = 0
-    for relative = 0, 44, 2 do checksum = (checksum + decrypted_u16(relative)) % 65536 end
+    for relative = 0, 46, 2 do checksum = (checksum + decrypted_u16(relative)) % 65536 end
     if checksum ~= buffer_u16(buffer, offset + 0x1C) then return nil end
 
     local growth = substruct_position(personality, 0) * 12
@@ -1870,6 +1873,7 @@ local function apply_verified_party_metadata(mon, side)
     local poly_buffer_copy = find_poly_buffer_metadata_copy(mon, side)
     if poly_buffer_copy then
         mon.nature = poly_buffer_copy.nature
+        mon.shiny = poly_buffer_copy.shiny
         mon.item = poly_buffer_copy.item
         if live_ability > 0 then mon.ability = live_ability end
         return mon

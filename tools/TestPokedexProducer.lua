@@ -211,29 +211,46 @@ end
 -- Anche il lettore Party usato dal bridge deve propagare il risultato del
 -- getter solo dopo un checksum valido. Il resto della memoria è simulato.
 local read_start=assert(source:find('local function read_mon(address)',1,true))
-local read_finish=assert(source:find('\n-- Durante la chiusura di una cattura',read_start,true))
+local read_finish=assert(source:find('\n-- Helper per analizzare le copie EWRAM',read_start,true))
 local read_prefix=[[
 return function(shiny_fn)
-local state={flags=0x40, checksum=25, personality=8}
+local state={flags=0x40, checksum=28, personality=8}
 local natures={shiny=shiny_fn, party=function() return 0 end}
 local function unsigned32(v) return v end
 local function bxor() return 0 end
 local function u32(a) if a==0 then return state.personality else return 0 end end
 local function u8(a) if a==0x1F then return state.flags elseif a==0x54 then return 8 else return 0 end end
 local function u16(a) if a==0x1C then return state.checksum elseif a==0x56 then return 20 elseif a==0x58 then return 25 else return 10 end end
-local function decrypted_u16(address,offset,key) if offset==0 then return 25 else return 0 end end
+-- L'ultimo dei 24 valori non è zero, come in quasi metà dei Pokémon veri: deve contare nel checksum.
+local function decrypted_u16(address,offset,key) if offset==0 then return 25 elseif offset==46 then return 3 else return 0 end end
 local function decrypted_word() return 0 end
 local function substruct_position() return 0 end
 local function serialized_move() return 'move' end
 local function decoded_name() return 'PIKACHU' end
 local function party_ability() return -1 end
 ]]
-local make_reader=assert(compile(read_prefix .. source:sub(read_start,read_finish-1) .. '\nreturn read_mon,state end'))()
-local read_mon,state=make_reader(shiny)
+local make_reader=assert(compile(read_prefix .. source:sub(read_start,read_finish-1) .. '\nreturn read_mon,state,read_poly_capture_copy end'))()
+local read_mon,state,read_capture=make_reader(shiny)
 set_rom(true)
 local checked=read_mon(0)
 assert(checked and checked.party_verified and checked.shiny_verified and checked.shiny==1,'verified Party must carry the actual shiny bit')
-state.checksum=24; assert(read_mon(0)==nil,'invalid checksum must not establish ownership or shiny')
-state.checksum=25; set_rom(false); checked=read_mon(0)
+state.checksum=25; assert(read_mon(0)==nil,'invalid checksum must not establish ownership or shiny')
+-- La copia provvisoria (squadra in scrittura) mostra comunque lo shiny, senza certificarlo per Pokédex e storico.
+local transient=read_capture(0)
+assert(transient and transient.shiny==1 and not transient.shiny_verified and not transient.party_verified,'transient copy must show the shiny without verifying it')
+state.flags=0; assert(read_capture(0).shiny==0,'transient copy of a normal Pokemon'); state.flags=0x40
+state.checksum=28; set_rom(false); checked=read_mon(0)
 assert(checked and not checked.shiny_verified,'unrecognized ROM must not verify shiny')
+-- Il Pokémon letto dai dati di lotta prende lo shiny dalla copia provvisoria, quando è l'unica.
+local merge_start=assert(source:find('local function apply_verified_party_metadata(mon, side)',1,true))
+local merge_finish=assert(source:find('\nlocal function discover_battle_from_visible_names',merge_start,true))
+local apply=assert(compile([[
+local function none() return nil end
+local find_fixed_party_metadata,find_party_metadata_copy,find_battle_metadata_copy,same_metadata_identity,last_player,last_enemy=none,none,none,none
+local function save_missing_enemy_nature_probe() end
+local function find_poly_buffer_metadata_copy() return {nature=3,item=7,shiny=1} end
+]] .. source:sub(merge_start,merge_finish-1) .. '\nreturn apply_verified_party_metadata'))()
+for _, side in ipairs({'player','enemy'}) do
+    assert(apply({shiny=0,ability=5},side).shiny==1,'battle data must keep the shiny of the '..side)
+end
 print('Pokédex producer, ownership, shiny, persistence guards and ROM getter OK')
