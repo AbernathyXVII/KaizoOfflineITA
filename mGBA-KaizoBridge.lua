@@ -86,7 +86,7 @@ do
         return text
     end
 end
-local BRIDGE_REVISION = "R99"
+local BRIDGE_REVISION = "R100"
 local SCRIPT_BUFFER = console:createBuffer("Kaizo Bridge")
 SCRIPT_BUFFER:print("Bridge " .. BRIDGE_REVISION .. " caricato.\n")
 -- Poly ricompila la ROM ogni settimana e gli indirizzi cambiano: il launcher li ritrova
@@ -2443,17 +2443,6 @@ local function resolve_live_parties()
     return nil, nil, "not_found"
 end
 
-local function serialize(mon)
-    if mon == nil then return "" end
-    -- In coda a ogni mossa potenza e precisione della ROM: vuote dove il riepilogo del gioco mette i trattini.
-    local moves = (mon.moves or ""):gsub("[^;]+", function(entry)
-        local record = POLY_MOVE_DATA_BASE + tonumber(entry:match("^%d+")) * POLY_MOVE_DATA_SIZE
-        local power, accuracy = math.floor(u16(record + 0x0A) / 128), u16(record + 0x0C) % 128
-        return entry .. ":" .. (power > 1 and power or "") .. ":" .. (accuracy > 0 and accuracy or "")
-    end)
-    return table.concat({ mon.name, mon.species, mon.level, mon.hp, mon.max_hp, mon.atk, mon.def, mon.spa, mon.spd, mon.spe, mon.nature, mon.shiny, mon.item, mon.ability or -1, moves }, ",")
-end
-
 -- Gli stadi sono separati dalle statistiche base inviate nell'oggetto mon.
 -- La copia BattleMon può restare in RAM dopo la lotta o durante un cambio:
 -- leggila solo col flag di battaglia e un'identità compatibile col pannello.
@@ -2483,6 +2472,20 @@ end
 -- a 0x020003C0; status1/status2 ai rispettivi offset +0x4E/+0x52 dei
 -- record live compatti. Non pubblicare il vecchio BattleMon fuori lotta.
 local battle_conditions = {}
+
+local function serialize(mon)
+    if mon == nil then return "" end
+    -- In coda a ogni mossa i dati della ROM: potenza e precisione (vuote dove il riepilogo del gioco mette i trattini), tipo e classe.
+    local moves = (mon.moves or ""):gsub("[^;]+", function(entry)
+        local record = POLY_MOVE_DATA_BASE + tonumber(entry:match("^%d+")) * POLY_MOVE_DATA_SIZE
+        local packed, accuracy = u16(record + 0x0A), u16(record + 0x0C) % 128
+        local kind, class, power = packed % 32, math.floor(packed / 32) % 4, math.floor(packed / 128)
+        return table.concat({ entry, power > 1 and power or "", accuracy > 0 and accuracy or "",
+            battle_conditions.type_text(kind, kind) or "", ({ [0] = "Physical", "Special", "Status" })[class] or "" }, ":")
+    end)
+    return table.concat({ mon.name, mon.species, mon.level, mon.hp, mon.max_hp, mon.atk, mon.def, mon.spa, mon.spd, mon.spe, mon.nature, mon.shiny, mon.item, mon.ability or -1, moves }, ",")
+end
+
 -- Stato separato dal diario: soltanto un CMD_BATTLE_START nuovo e osservato
 -- dal vivo conferma il tipo della lotta corrente. Mai usare la coda storica.
 function battle_conditions.new_opponent_kind_guard()

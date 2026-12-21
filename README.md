@@ -126,7 +126,7 @@ Per le hack che non consentono salvataggi, il pacchetto include un overlay da st
 
 Sopra i due Pokémon, `Pokémon dell'avversario` mostra una Poké Ball per ogni Pokémon dell'allenatore avversario (grigia quando è esausto), oppure `Pokémon selvatico` con un Pokémon selvatico. Negli incontri selvatici confermati indica anche se l'avversario può megaevolvere; se i dati non sono sufficienti mostra `Mega: —` o attende la conferma. Accanto, `Il mio Pokémon` dice se il tuo Pokémon ha una Mega e in quale città trovi la sua megapietra.
 
-Potenza e precisione delle mosse sono lette dalla ROM e sono le stesse del riepilogo del gioco: per molte mosse non coincidono con quelle dei giochi più recenti (Lanciafiamme ha potenza 95, non 90). Dove il gioco mette dei trattini, il tracker mostra `—`.
+Tipo, classe, potenza e precisione delle mosse sono letti dalla ROM: per molte mosse non coincidono con quelli dei giochi più recenti (Lanciafiamme ha potenza 95, non 90; Fascino è di tipo Normale, non Folletto). Potenza e precisione sono quelle del riepilogo del gioco: dove lì ci sono dei trattini, il tracker mostra `—`.
 
 Potenza, precisione e PP di una mossa sono in verde quando ha lo STAB, cioè quando il suo tipo è uno dei tipi di chi la usa. Vale per il tuo Pokémon e per l'avversario, con i tipi del momento: se una Mega Evoluzione li cambia (Sceptile da Erba diventa Erba/Drago), cambiano anche le mosse in verde. Le mosse di stato e quelle a danno fisso non hanno lo STAB e restano bianche.
 

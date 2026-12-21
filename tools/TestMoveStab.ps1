@@ -12,7 +12,11 @@ try {
     function Set-PokemonSprite { }   # niente download nella prova
     function Get-PokeBallImages { return $null }
 
-    function Get-Moves([string[]]$Names) { ($Names | ForEach-Object -Begin { $id = 10 } { $id++; "${id}:9:10:${_}:0:100:85" }) -join ';' }
+    # Tipo e classe come li manda il bridge, che li legge dalla ROM.
+    $romMoves = @{ 'METEOR MASH' = 'Steel:Physical'; 'PSYCHIC' = 'Psychic:Special'; 'EARTHQUAKE' = 'Ground:Physical'; 'IRON DEFENSE' = 'Steel:Status'; 'MOONBLAST' = 'Fairy:Special'
+        'POUND' = 'Normal:Physical'; 'LEAF BLADE' = 'Grass:Physical'; 'DRAGON CLAW' = 'Dragon:Physical'; 'DRAGON RAGE' = 'Dragon:Special'; 'QUICK ATTACK' = 'Normal:Physical'
+        'FLAMETHROWER' = 'Fire:Special'; 'AIR SLASH' = 'Flying:Special'; 'SWORDS DANCE' = 'Normal:Status'; 'REVELATION DANCE' = 'Normal:Special' }
+    function Get-Moves([string[]]$Names) { ($Names | ForEach-Object -Begin { $id = 10 } { $id++; "${id}:9:10:${_}:0:100:85:$($romMoves[$_])" }) -join ';' }
     function Write-Live([string]$Player, [string]$PlayerTypes, [string]$Enemy = '', [string]$EnemyTypes = '') {
         $lines = @('version=1', 'bridge=mGBA', 'frame=1', 'status=active', "player=$Player", "enemy=$Enemy", "battleover=$(if ($Enemy) { 0 } else { 1 })", 'enemyparty=', "enemytypes=$EnemyTypes")
         if ($PlayerTypes -ne 'old bridge') { $lines += "playertypes=$PlayerTypes" }

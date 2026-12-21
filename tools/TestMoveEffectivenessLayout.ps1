@@ -15,8 +15,6 @@ foreach ($name in @('Get-MoveActualType','Test-MoveStab','Get-MoveEffectiveness'
     if ($null -eq $fn) { throw "Missing $name" }
     Invoke-Expression $fn.Extent.Text
 }
-. (Join-Path $root 'MoveTypeData.ps1')
-. (Join-Path $root 'MoveCategoryData.ps1')
 $window = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($xaml))
 $window.WindowStartupLocation = 'Manual'
 $window.Left = -32000
@@ -33,19 +31,19 @@ foreach ($index in 1..4) {
         if ($null -eq $controls[$key]) { throw "Missing $key" }
     }
 }
-Set-MoveRow 1 '1:10:10:FLAMETHROWER:0' -DefenderTypes 'Grass|Bug'
+Set-MoveRow 1 '1:10:10:FLAMETHROWER:0:95:100:Fire:Special' -DefenderTypes 'Grass|Bug'
 if ($controls.MoveEffect1.Text -cne '(x4)') { throw 'Wrong rendered multiplier' }
-Set-MoveRow 2 '1:10:10:FREEZE-DRY:0' -DefenderTypes 'Water|Dragon'
+Set-MoveRow 2 '1:10:10:FREEZE-DRY:0:70:100:Ice:Special' -DefenderTypes 'Water|Dragon'
 if ($controls.MoveEffect2.Text -cne '(x4)') { throw 'Wrong rendered Freeze-Dry multiplier' }
-Set-MoveRow 3 '1:10:10:GROWL:0' -DefenderTypes 'Water'
+Set-MoveRow 3 '1:10:10:GROWL:0::100:Normal:Status' -DefenderTypes 'Water'
 if ($controls.MoveEffect3.Text -cne '') { throw 'Status move has damage multiplier' }
-Set-MoveRow 4 '672:10:10:MULTI-ATTACK:2' -DefenderTypes 'Fire|Ghost' -UserItem 0
+Set-MoveRow 4 '672:10:10:MULTI-ATTACK:2:90:100:Normal:Physical' -DefenderTypes 'Fire|Ghost' -UserItem 0
 if ($controls.MoveEffect4.Text -cne '(x0)') { throw 'Multi-Attack without held item must show Ghost immunity' }
-Set-MoveRow 4 '649:10:10:REVELATION DANCE:2' -DefenderTypes 'Water|Ground' -UserTypes 'Grass'
+Set-MoveRow 4 '649:10:10:REVELATION DANCE:2:90:100:Normal:Special' -DefenderTypes 'Water|Ground' -UserTypes 'Grass'
 if ($controls.MoveEffect4.Text -cne '(x4)' -or $controls.MoveType4.Text -cne 'GRASS') { throw 'Revelation Dance must show its live type and multiplier' }
-Set-MoveRow 1 '1:10:10:FLAMETHROWER:0' -DefenderTypes ''
+Set-MoveRow 1 '1:10:10:FLAMETHROWER:0:95:100:Fire:Special' -DefenderTypes ''
 if ($controls.MoveEffect1.Text -cne '') { throw 'Multiplier retained after opponent disappears' }
-Set-MoveRow 1 '1:10:10:FLAMETHROWER:0' -DefenderTypes 'Grass|Bug'
+Set-MoveRow 1 '1:10:10:FLAMETHROWER:0:95:100:Fire:Special' -DefenderTypes 'Grass|Bug'
 $window.Width = 980
 $window.Height = 740
 $window.UpdateLayout()
@@ -56,8 +54,8 @@ foreach ($index in 1..2) {
 # A short move must not stretch its name cell to the far edge: the multiplier
 # belongs directly after the rendered text. A long name may be trimmed, but the
 # multiplier must remain inside the move column at minimum and default widths.
-Set-MoveRow 1 '1:10:10:TACKLE:0' -DefenderTypes 'Normal'
-Set-MoveRow 2 '1:10:10:HYPERSPACE FURY:0' -DefenderTypes 'Ghost'
+Set-MoveRow 1 '1:10:10:TACKLE:0:50:100:Normal:Physical' -DefenderTypes 'Normal'
+Set-MoveRow 2 '1:10:10:HYPERSPACE FURY:0:100::Dark:Physical' -DefenderTypes 'Ghost'
 foreach ($width in @(980, 1100, 1400)) {
     $window.Width = $width
     $window.UpdateLayout()

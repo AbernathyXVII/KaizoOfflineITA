@@ -3,23 +3,22 @@
 # chart and Get-MoveEffectiveness implementation; unknown moves stay unknown.
 
 function ConvertTo-CoverageMoves {
-    param([string]$SnapshotMoves, [hashtable]$TypeByKey, [hashtable]$CategoryByKey,
-          [hashtable]$CategoryNames, [int]$UserItem = -1, [string]$UserTypes = '')
+    param([string]$SnapshotMoves, [int]$UserItem = -1, [string]$UserTypes = '')
     $result = [System.Collections.Generic.List[object]]::new()
     foreach ($raw in @($SnapshotMoves -split ';')) {
         if ([string]::IsNullOrWhiteSpace($raw)) { continue }
-        $parts = $raw -split ':', 5
+        $parts = $raw -split ':', 9
         if ($parts.Count -lt 4) { continue }
         $id = 0
         if (-not [int]::TryParse($parts[0], [ref]$id) -or $id -le 0) { continue }
         $name = [string]$parts[3]
-        $key = ($name -replace '[^A-Za-z0-9]', '').ToUpperInvariant() -replace '^VISEGRIP$', 'VICEGRIP'
-        $category = [string]$CategoryNames[[string]$CategoryByKey[$key]]
+        $key = ($name -replace '[^A-Za-z0-9]', '').ToUpperInvariant()
+        $category = [string]$parts[8]
         # A known status move does not cause damage. Unknown categories are
         # retained as unknown so the panel cannot claim complete coverage.
         if ($category -eq 'Status') { continue }
         $result.Add([pscustomobject]@{
-            Id = $id; Name = $name; Key = $key; Type = [string]$TypeByKey[$key]
+            Id = $id; Name = $name; Key = $key; Type = [string]$parts[7]
             Category = $category; UserItem = $UserItem; UserTypes = $UserTypes
         })
     }

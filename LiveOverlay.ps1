@@ -37,12 +37,6 @@ $natureStatChanges = @{
 # Nomi della tabella mosse espansa usata dalla ROM Poly. Manteniamo il codice
 # come fallback per eventuali mosse non ancora presenti nel dizionario.
 $moveNames = @{ '631' = 'Strength Sap'; '778' = 'Take Heart'; '811' = 'Trailblaze'; '813' = 'Hyper Drill' }
-$moveTypeByKey = @{}
-$moveTypeDataPath = Join-Path $PSScriptRoot 'MoveTypeData.ps1'
-if (Test-Path -LiteralPath $moveTypeDataPath) { . $moveTypeDataPath }
-$moveCategoryByKey = @{}
-$moveCategoryDataPath = Join-Path $PSScriptRoot 'MoveCategoryData.ps1'
-if (Test-Path -LiteralPath $moveCategoryDataPath) { . $moveCategoryDataPath }
 $moveDescriptions = @()
 $moveDescriptionDataPath = Join-Path $PSScriptRoot 'MoveDescriptionData.ps1'
 if (Test-Path -LiteralPath $moveDescriptionDataPath) { . $moveDescriptionDataPath }
@@ -96,7 +90,7 @@ $moveTypeColors = @{
     'Electric' = '#FAC000'; 'Psychic' = '#EF4179'; 'Ice' = '#3DCEF3'; 'Dragon' = '#5060E1'
     'Dark' = '#624D4E'; 'Fairy' = '#EF70EF'; 'Stellar' = '#40B5A5'
 }
-$moveCategoryNames = @{ 'Fisica' = 'Physical'; 'Speciale' = 'Special'; 'Stato' = 'Status' }
+$moveCategoryNames = @{ 'Physical' = 'Fisica'; 'Special' = 'Speciale'; 'Status' = 'Stato' }
 $moveCategoryColors = @{ 'Physical' = '#FF9D69'; 'Special' = '#81B9EF'; 'Status' = '#B9C6DE' }
 
 [xml]$xaml = @'
@@ -785,8 +779,8 @@ function Set-MoveRow {
     }
     # R41 aggiunge lo slot sorgente come quinto campo: il quarto rimane il
     # nome della mossa e gli apostrofi vengono passati intatti.
-    # R99 aggiunge in coda potenza e precisione della ROM, vuote se il gioco non le mostra.
-    $parts = $Value -split ':', 7
+    # R100 aggiunge in coda i dati della ROM: potenza e precisione (vuote se il gioco non le mostra), tipo e classe.
+    $parts = $Value -split ':', 9
     $moveName = $moveNames[[string]$parts[0]]
     # R35: ID:PP attuali:PP massimi:nome. I vecchi snapshot ID:PP:nome
     # restano leggibili per non mostrare valori sbagliati nel passaggio.
@@ -814,16 +808,15 @@ function Set-MoveRow {
     $maximumPp = if ($isR35Format) { $parts[2] } else { '' }
     $ppControl.Text = if ([string]::IsNullOrWhiteSpace($currentPp)) { '—' } elseif ([string]::IsNullOrWhiteSpace($maximumPp)) { $currentPp } else { "$currentPp / $maximumPp" }
 
-    # La ROM usa il nome moderno VISE GRIP, i dati di PokeAPI la vecchia chiave VICEGRIP.
     # Dal nome della ROM (inglese), non da quello a schermo che può essere tradotto.
-    $typeKey = (($romName -replace '[^A-Za-z0-9]', '').ToUpperInvariant()) -replace '^VISEGRIP$', 'VICEGRIP'
+    $moveKey = ($romName -replace '[^A-Za-z0-9]', '').ToUpperInvariant()
     $powerText = if ($parts[5]) { $parts[5] } else { '—' }
     $accuracyText = if ($parts[6]) { "$($parts[6])%" } else { '—' }
     $dataControl.Text = "$powerText / $accuracyText"
 
-    # [string]: una mossa assente dai dati (mosse Z, G-Max) non deve svuotare le altre righe.
-    $typeName = [string]$moveTypeByKey[$typeKey]
-    if ($typeKey -eq 'REVELATIONDANCE' -and -not [string]::IsNullOrWhiteSpace($UserTypes)) {
+    # [string]: se il bridge è più vecchio tipo e classe mancano, e non devono svuotare le altre righe.
+    $typeName = [string]$parts[7]
+    if ($moveKey -eq 'REVELATIONDANCE' -and -not [string]::IsNullOrWhiteSpace($UserTypes)) {
         $primaryType = @($UserTypes -split '\|')[0]
         if ($typeMatchups.ContainsKey($primaryType)) { $typeName = $primaryType }
     }
@@ -833,13 +826,13 @@ function Set-MoveRow {
     $nameControl.Foreground = $typeBrush
     $typeControl.Text = if ([string]::IsNullOrWhiteSpace($typeName)) { '—' } else { (Get-TrackerTypeName $typeName).ToUpperInvariant() }
     $typeControl.Foreground = $typeBrush
-    $category = [string]$moveCategoryNames[[string]$moveCategoryByKey[$typeKey]]
-    if ($null -ne $effectControl) { $effectControl.Text = Get-MoveEffectiveness -MoveType $typeName -DefenderTypes $DefenderTypes -MoveKey $typeKey -Category $category -UserItem $UserItem -UserTypes $UserTypes }
+    $category = [string]$parts[8]
+    if ($null -ne $effectControl) { $effectControl.Text = Get-MoveEffectiveness -MoveType $typeName -DefenderTypes $DefenderTypes -MoveKey $moveKey -Category $category -UserItem $UserItem -UserTypes $UserTypes }
     # Potenza, precisione e PP in verde quando la mossa ha lo STAB.
-    $stab = Test-MoveStab -MoveType $typeName -MoveKey $typeKey -Category $category -UserItem $UserItem -UserTypes $UserTypes
+    $stab = Test-MoveStab -MoveType $typeName -MoveKey $moveKey -Category $category -UserItem $UserItem -UserTypes $UserTypes
     $dataControl.Foreground = if ($stab) { '#4CEB76' } else { '#F7F8FF' }
     $ppControl.Foreground = $dataControl.Foreground
-    $classControl.Text = if ([string]::IsNullOrWhiteSpace($category)) { '—' } else { (L ([string]$moveCategoryByKey[$typeKey]) $category).ToUpperInvariant() }
+    $classControl.Text = if ([string]::IsNullOrWhiteSpace($category)) { '—' } else { (L $moveCategoryNames[$category] $category).ToUpperInvariant() }
     $classColor = $moveCategoryColors[$category]
     if ([string]::IsNullOrWhiteSpace($classColor)) { $classColor = '#F7F8FF' }
     $classControl.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString($classColor)
@@ -1353,7 +1346,7 @@ function Sync-TrackerExtrasCoverage {
     param($Player, [string]$PlayerTypes)
     try {
         $script:latestCoverageMoves = if ($null -eq $Player) { @() } else {
-            @(ConvertTo-CoverageMoves -SnapshotMoves $Player.Moves -TypeByKey $moveTypeByKey -CategoryByKey $moveCategoryByKey -CategoryNames $moveCategoryNames -UserItem $Player.Item -UserTypes $PlayerTypes)
+            @(ConvertTo-CoverageMoves -SnapshotMoves $Player.Moves -UserItem $Player.Item -UserTypes $PlayerTypes)
         }
         if ($script:trackerExtras.ActiveView -eq 'clipboard') {
             Update-CoveragePanel -Panel $script:coveragePanel -Moves @($script:latestCoverageMoves)
