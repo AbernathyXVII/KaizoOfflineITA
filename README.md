@@ -23,22 +23,31 @@ Ti servono solo un PC con Windows 10 o 11 e la tua copia di **Pokémon Rossofuoc
 5. **Scegli la lingua**, se vuoi: `Italiano` o `English` in alto a destra.
 6. **Carica la tua ROM.** Nel riquadro della ROM di Rossofuoco premi `Sfoglia` e scegli il file `.gba` della tua Rossofuoco. Il launcher se lo ricorda per le volte dopo e non lo modifica.
 7. **Premi `▶ AVVIA LA ROM`.** In `SETTIMANA DELLA KAIZO` è già scelta la patch più recente. Il launcher crea la ROM della Kaizo e la apre in mGBA; per un attimo compare la finestra `Scripting` di mGBA, che carica il collegamento col tracker, e poi il tracker si apre attaccato a mGBA. Bastano pochi secondi: nel frattempo non cliccare e non chiudere niente.
-8. **Gioca.** I tasti di mGBA sono: frecce per muoversi, `X` = A, `Z` = B, `Invio` = Start, `Backspace` = Select, `A` = L, `S` = R. Puoi cambiarli in mGBA da `Tools` › `Settings...` › `Keyboard`. Il gioco si salva dal suo menu, come sempre.
+8. **Gioca.** I tasti di mGBA sono: frecce per muoversi, `X` = A, `Z` = B, `Invio` = Start, `Backspace` = Select, `A` = L, `S` = R. Puoi cambiarli in mGBA da `Tools` › `Settings...` › `Keyboard`. Non devi salvare: la run [si salva da sola](#salvare-lo-stato-della-run).
 
 ### Le volte dopo
 
-Doppio clic su `Avvia-Run-Desk.cmd`, poi `▶ AVVIA LA ROM`: la ROM è già scelta.
+Doppio clic su `Avvia-Run-Desk.cmd`, poi `▶ AVVIA LA ROM`: la ROM è già scelta. Se avevi una run in corso, il launcher ti chiede se riprenderla: con `Sì` riparti da lì, con `No` ne cominci una nuova.
 
-Hai scaricato una versione nuova? Se hai una run in corso salva lo stato (vedi sotto), chiudi mGBA e fai lo stesso dalla cartella nuova: se il tracker di prima è rimasto aperto, `▶ AVVIA LA ROM` lo chiude e apre quello nuovo. Finché mGBA resta aperto con quella ROM, invece, il tracker non cambia.
+Hai scaricato una versione nuova? Chiudi mGBA e fai lo stesso dalla cartella nuova: la run in corso la ritrovi anche lì, e se il tracker di prima è rimasto aperto `▶ AVVIA LA ROM` lo chiude e apre quello nuovo. Finché mGBA resta aperto con quella ROM, invece, il tracker non cambia. Le versioni prima della v1.52 non salvano da sole: se la tua è una di quelle, prima di chiudere mGBA salva lo stato a mano (vedi sotto).
 
 Nel launcher puoi anche, se vuoi:
 
-- in `Team dal .sav` premere `Leggi team` per leggere la squadra dall'ultimo salvataggio: il salvataggio della settimana scelta è già impostato;
+- in `Team dal .sav` premere `LEGGI LIVE mGBA` per vedere il tuo Pokémon letto dal gioco aperto (`LEGGI TEAM DAL .SAV` con la Kaizo non serve: il gioco non salva);
 - creare una run e segnare badge, traguardi, tentativi, KO, PB e note.
 
 ### Salvare lo stato della run
 
-Oltre al salvataggio del gioco, mGBA può salvare in qualsiasi momento lo stato della run in corso, così com'è. Per impostazione predefinita, gli stati restano sul tuo PC, accanto alla ROM della Kaizo in `%LOCALAPPDATA%\KaizoIronmonRunDesk`.
+La Kaizo non ha un salvataggio da cui ripartire: nel menu del gioco non c'è la voce per salvare e a ogni avvio la ROM comincia una run nuova. Per questo la run si salva sul tuo PC, accanto alla ROM della Kaizo in `%LOCALAPPDATA%\KaizoIronmonRunDesk`.
+
+**Da sola, con `Auto-save`.** Il bridge salva la run ogni 10 secondi e all'inizio di ogni lotta. Se chiudi mGBA, o se si chiude all'improvviso, premi di nuovo `▶ AVVIA LA ROM` e rispondi `Sì` (`Yes` se il tuo Windows è in inglese).
+
+- Durante una lotta non salva: se chiudi a metà, riparti dall'inizio di quella lotta.
+- Quando il tuo Pokémon è esausto la run è finita, quindi il suo salvataggio viene tolto.
+- Ogni settimana della Kaizo ha il suo. È uno solo: una run nuova prende il posto di quella di prima appena hai un Pokémon.
+- Per spegnerlo togli la spunta ad `Auto-save`, in alto a destra nel tracker: il bridge smette di salvare e il launcher non chiede più niente. La scelta resta salvata.
+
+**A mano, con gli stati di mGBA.** Servono se vuoi tenere più di un salvataggio.
 
 - **Salvare:** in mGBA scegli `File` › `Save state` (con mGBA in italiano: `File` › `Salva stato`), oppure premi `Shift+F10`, e clicca uno slot.
 - **Riprendere:** scegli `File` › `Load state` (`File` › `Carica stato`), oppure premi `F10`, e clicca lo slot. Funziona anche dopo aver chiuso mGBA: riapri tutto con `Avvia-Run-Desk.cmd` e `▶ AVVIA LA ROM`, poi carica lo stato.
@@ -93,7 +102,7 @@ Il launcher non contiene ROM. Contiene le patch `.mxp` di StartAB, una per setti
 3. Nel riquadro della ROM di Rossofuoco premi `Sfoglia` e scegli la tua Rossofuoco. Il launcher rifiuta una ROM diversa o modificata.
 4. Scegli la settimana e premi `AVVIA LA ROM`. Il launcher applica la patch di quella settimana e le modifiche di KaizoOfflineITA (scouting a 8, 11 e 42, saggi rimossi, schermata «Save failed» bloccata), crea la ROM da giocare, per esempio `KaizoOfflineITA-2026-12-15.gba`, in `%LOCALAPPDATA%\KaizoIronmonRunDesk` e la apre in mGBA. Poi carica da solo il bridge in mGBA (per un attimo si vede la finestra `Scripting`) e apre il tracker in diretta, se non è già aperto. I tuoi file originali non vengono modificati.
 
-**Settimane.** In `SETTIMANA DELLA KAIZO` scegli quale patch giocare: la più recente è in cima ed è quella scelta la prima volta. Ogni settimana ha la sua ROM, il suo salvataggio `.sav` e i suoi stati di mGBA. `AVVIA LA ROM` ricrea la ROM ogni volta, così ha sempre le modifiche più recenti di KaizoOfflineITA.
+**Settimane.** In `SETTIMANA DELLA KAIZO` scegli quale patch giocare: la più recente è in cima ed è quella scelta la prima volta. Ogni settimana ha la sua ROM, la sua run salvata e i suoi stati di mGBA. `AVVIA LA ROM` ricrea la ROM ogni volta, così ha sempre le modifiche più recenti di KaizoOfflineITA.
 
 - Le patch in `settimane` hanno la data nel nome, per esempio `2026-12-15.mxp`. Ogni settimana la patch nuova si aggiunge lì.
 - La patch del 3/11/2026 è rifatta dalla ROM già patchata da Poly di quella settimana, perché la `.mxp` non c'era più: dà la stessa ROM byte per byte.
@@ -114,7 +123,7 @@ Per controllare una patch nuova: `.\tools\TestKaizoRomBuilder.ps1 <Rossofuoco.gb
 
 ## Lettura automatica del team
 
-Il launcher legge localmente il salvataggio da 128 KiB di Pokémon Rossofuoco: squadra, livello, PS, natura e cromatismo. Dopo aver ottenuto o modificato un Pokémon, esegui un salvataggio nel gioco e premi di nuovo `Leggi team`.
+Il launcher legge localmente il salvataggio da 128 KiB di Pokémon Rossofuoco: squadra, livello, PS, natura e cromatismo. Dopo aver ottenuto o modificato un Pokémon, esegui un salvataggio nel gioco e premi di nuovo `LEGGI TEAM DAL .SAV`. La Kaizo di Poly nel gioco non salva: con lei usa `LEGGI LIVE mGBA`.
 
 Per proteggere la privacy, la ROM e il salvataggio non vengono caricati o trasmessi online. Le hack che cambiano la struttura del salvataggio di Rossofuoco potrebbero non essere compatibili.
 
@@ -146,7 +155,7 @@ Dopo ogni lotta vinta c'è il 10% di trovare un uovo, che finisce nella scheda `
 
 Con `Aggancia a mGBA` attivo (in alto a destra), il tracker si attacca a destra della finestra di mGBA, oppure a sinistra se a destra non c'è spazio, e la segue quando la sposti. Se riduci a icona una delle due finestre si riduce anche l'altra, e quando ne riapri una torna anche l'altra; vengono portate in primo piano insieme anche quando selezioni mGBA con `Alt+Tab`. Togli la spunta per spostare il tracker liberamente e usare le due finestre separatamente.
 
-Il bridge scrive solo in `%LOCALAPPDATA%\KaizoIronmonRunDesk` (`vbam-live.txt`, `pokedex-events.jsonl`, lo storico delle run, il log `run-log.jsonl` e la borsa `egg-bag.txt`) e non modifica la ROM, l'emulatore o i salvataggi. Per schiudere un uovo scrive nella RAM del gioco la stessa risposta che darebbe il sito. Le hack che spostano le strutture RAM rispetto a Rossofuoco potrebbero richiedere indirizzi personalizzati nel file Lua. Gli strumenti tenuti dai Pokémon sono mostrati come numero, per non attribuire un nome sbagliato a una hack che ha cambiato gli strumenti.
+Il bridge scrive solo in `%LOCALAPPDATA%\KaizoIronmonRunDesk` (`vbam-live.txt`, `pokedex-events.jsonl`, lo storico delle run, il log `run-log.jsonl`, la borsa `egg-bag.txt` e la run salvata da sola) e non modifica la ROM, l'emulatore o i salvataggi. Per schiudere un uovo scrive nella RAM del gioco la stessa risposta che darebbe il sito. Le hack che spostano le strutture RAM rispetto a Rossofuoco potrebbero richiedere indirizzi personalizzati nel file Lua. Gli strumenti tenuti dai Pokémon sono mostrati come numero, per non attribuire un nome sbagliato a una hack che ha cambiato gli strumenti.
 
 La configurazione e l'archivio sono salvati solo in `%LOCALAPPDATA%\KaizoIronmonRunDesk`.
 

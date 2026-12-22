@@ -399,6 +399,12 @@ function Set-SavePath {
 
 function Get-WeekRomPath { param([string]$Week) return Join-Path $appRoot "KaizoOfflineITA-$Week.gba" }
 
+# La run in corso salvata dal bridge accanto alla ROM (log.autosave), se c'è e se l'auto-save non è spento nel tracker.
+function Get-AutoSavePath { param([string]$Rom)
+    $path = $Rom -replace '\.gba$', '-autosave.ss0'; $switch = Join-Path $appRoot 'auto-save.txt'
+    if ([IO.File]::Exists($path) -and -not ([IO.File]::Exists($switch) -and [IO.File]::ReadAllText($switch).Trim() -eq 'off')) { return $path }
+}
+
 # Riempie la lista delle settimane (la più recente in cima) e seleziona quella delle impostazioni.
 function Update-WeekList {
     $script:weekListBusy = $true
@@ -528,17 +534,26 @@ $controls.StartGame.Add_Click({
         $controls.LaunchStatus.Text = L 'mGBA è già aperto con questa ROM: riaperto solo il tracker.' 'mGBA is already running this ROM: only the tracker was reopened.'
         return
     }
+    # La ROM comincia sempre una run nuova: per continuare quella di prima mGBA deve aprirsi col suo stato.
+    $isMgba = [IO.Path]::GetFileNameWithoutExtension($emulator) -eq 'mGBA'
+    $arguments = '"' + $rom + '"'
+    $autoSave = if ($isMgba) { Get-AutoSavePath $rom }
+    if ($autoSave) {
+        $when = [IO.File]::GetLastWriteTime($autoSave)
+        $answer = [System.Windows.MessageBox]::Show($window, (L "Vuoi riprendere la run del $($when.ToString('dd/MM/yyyy')) alle $($when.ToString('HH:mm'))?`n`nCon No ne comincia una nuova." "Do you want to resume the run of $($when.ToString('dd/MM/yyyy')) at $($when.ToString('HH:mm'))?`n`nNo starts a new one."), 'Run Desk', 'YesNo', 'Question')
+        if ($answer -eq 'Yes') { $arguments = '-t "' + $autoSave + '" ' + $arguments }
+    }
     try {
         $window.Cursor = [System.Windows.Input.Cursors]::Wait
         $null = New-KaizoWeekRom -FireRedPath $fireRed -WeeksDir $weeksPath -Week $settings.Week -OutputPath $rom -MapPath $bridgeMapPath -LegacyRomPath $legacyRomPath
     } catch { [System.Windows.MessageBox]::Show((L 'ROM della settimana non creata:' 'Week ROM not built:') + " $($_.Exception.Message)", 'Run Desk') | Out-Null; return }
     finally { $window.Cursor = $null }
     try {
-        $process = Start-Process -FilePath $emulator -ArgumentList ('"' + $rom + '"') -PassThru
+        $process = Start-Process -FilePath $emulator -ArgumentList $arguments -PassThru
         $controls.LaunchStatus.Text = (L 'Emulatore avviato:' 'Emulator started:') + " $rom"
         # Poi il bridge (solo nell'mGBA con le finestre, non in mgba-sdl) e il tracker, senza fermare il launcher.
         $auto = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $autoStart, '-ProcessId', $process.Id, '-ScriptPath', ('"' + (Join-Path $PSScriptRoot 'mGBA-KaizoBridge.lua') + '"'))
-        if ([IO.Path]::GetFileNameWithoutExtension($emulator) -ne 'mGBA') { $auto += '-NoBridge' }
+        if (-not $isMgba) { $auto += '-NoBridge' }
         Start-Process -FilePath powershell.exe -ArgumentList $auto -WindowStyle Hidden
     }
     catch { [System.Windows.MessageBox]::Show((L 'Impossibile avviare l''emulatore:' 'Unable to start the emulator:') + " $($_.Exception.Message)", 'Run Desk') | Out-Null }

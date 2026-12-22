@@ -92,12 +92,12 @@ try {
     if (-not $auto.IsChecked) { throw 'Automatic restart checkbox is not on' }
     $auto.IsChecked = $false
     $auto.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
-    if ($runEndState.AutoStartOver -or (Read-TrackerAutoStartOver $autoStartOverPath)) { throw 'Disabled preference did not persist' }
+    if ($runEndState.AutoStartOver -or (Read-TrackerSwitch $autoStartOverPath)) { throw 'Disabled preference did not persist' }
     # Reload preference as a fresh tracker process would, including ON again.
-    if (Read-TrackerAutoStartOver $autoStartOverPath) { throw 'OFF lost after reload' }
-    Save-TrackerAutoStartOver $autoStartOverPath $true
-    if (-not (Read-TrackerAutoStartOver $autoStartOverPath)) { throw 'ON lost after reload' }
-    Save-TrackerAutoStartOver $autoStartOverPath $false
+    if (Read-TrackerSwitch $autoStartOverPath) { throw 'OFF lost after reload' }
+    Save-TrackerSwitch $autoStartOverPath $true
+    if (-not (Read-TrackerSwitch $autoStartOverPath)) { throw 'ON lost after reload' }
+    Save-TrackerSwitch $autoStartOverPath $false
     Show-TrackerExtrasView -State $script:trackerExtras -Key 'tracker'
 
     Write-Live 'wild' 1

@@ -17,7 +17,7 @@ Il gioco è quello della patch: mappe, Pokémon, allenatori e regole li decide P
 
 Si aggancia alla finestra di mGBA e la segue. Il colore dello sfondo lo scegli tu. È in italiano o in inglese, a scelta: in italiano mosse, abilità, strumenti, tipi e nature hanno i nomi e le descrizioni ufficiali.
 
-**Pannello `FINE RUN`.** Quando il tuo Pokémon è esausto il gioco si ferma e puoi scegliere:
+**Pannello `FINE RUN`.** Quando il tuo Pokémon è esausto la run ricomincia da sola. Se in `FINE RUN` togli la spunta a `Ricomincia automaticamente dopo un KO`, invece, il gioco si ferma e puoi scegliere:
 
 - `Ricomincia da capo`;
 - `Riprova la lotta`, che torna all'inizio della lotta persa;
@@ -40,11 +40,11 @@ Lo storico conta le run fatte. Tutto resta sul PC.
 
 **Funzione degli abbonati Twitch attiva per tutti.** Sul sito due NPC, i «saggi», danno una funzione solo agli abbonati. Qui la funzione è già attiva nella ROM: lo scouting usa sempre il livello più alto di ogni gruppo (8, 11 e 42). I due saggi sono tolti dalla mappa.
 
-**Fine della run.** Sul sito, quando il Pokémon è esausto, è il sito a chiudere il tentativo e a mostrare la schermata per ricominciare. Offline la patch non trova il sito: dopo che l'avversario ha parlato, al messaggio dei soldi persi va in crash. Il bridge ferma il gioco un attimo prima e apre `FINE RUN`.
+**Fine della run.** Sul sito, quando il Pokémon è esausto, è il sito a chiudere il tentativo e a mostrare la schermata per ricominciare. Offline la patch non trova il sito: dopo che l'avversario ha parlato, al messaggio dei soldi persi va in crash. Un attimo prima la run ricomincia da sola oppure, se hai spento il riavvio automatico, il bridge ferma il gioco e apre `FINE RUN`.
 
 **Schermata «Save failed».** Nella patch di Poly non segnala un vero errore di salvataggio. Parte quando un'altra parte del gioco scrive per sbaglio sul suo segnale, salva di nuovo e lascia la grafica della mappa rovinata. Offline è bloccata; sul sito può ancora comparire.
 
-**Emulatore e salvataggi.** Si gioca con mGBA sul PC invece che nel browser. Il salvataggio è il file `.sav` accanto alla ROM, più gli stati di mGBA.
+**Emulatore e salvataggi.** Si gioca con mGBA sul PC invece che nel browser. Dal menu del gioco non si salva e a ogni avvio la ROM comincia una run nuova. Offline il bridge salva da solo la run in corso, ogni 10 secondi e all'inizio di ogni lotta, e il launcher ti chiede se riprenderla: si spegne con la casella `Auto-save` del tracker. Ci sono anche gli stati di mGBA.
 
 **Patch nuove.** Ogni settimana la `.mxp` nuova va aggiunta nella cartella `settimane`. Il launcher rifà da solo le modifiche qui sopra e ritrova gli indirizzi che servono al tracker. Se non li trova, lo dice invece di creare una ROM sbagliata.
 
@@ -65,7 +65,7 @@ Le differenze del catalogo:
 - l'uovo Lotta e l'uovo Volante non si fondono: il sito elenca la loro fusione, ma la patch del 15/12 non ha i suoi Pokémon;
 - gli effetti delle uova speciali ed extra li decide la ROM. Sono stati provati uno per uno fuori dal gioco, ma non tutti in una run vera. L'uovo Easy il gioco non lo schiude più quando l'avventura è avanti (nella prova, con il primo Pokémon al livello 24): in quel caso resta nella borsa.
 
-**Pokédex e catalogo uova nel tracker.** Sono registri che compili tu e restano sul PC: non si sincronizzano con StartAB.
+**Pokédex e catalogo uova nel tracker.** Il `POKÉDEX` si compila da solo con i Pokémon visti e catturati, shiny compresi. Il catalogo della scheda `UOVA` lo compili tu. Restano sul PC: non si sincronizzano con StartAB.
 
 **Punti.** La scheda `PUNTI` calcola i punti dal BST della specie, ma non finiscono in nessuna classifica.
 
@@ -75,6 +75,6 @@ Le differenze del catalogo:
 
 **Tornei e altri eventi.** Sul sito, oltre alla Season 4, ci sono altri eventi, come il Wonka Tournament. Offline ci sono solo le patch della Season 4.
 
-**Le altre risposte del sito.** Tutto quello che la ROM chiede al sito resta senza risposta. C'è, per esempio, la richiesta di salvataggio forzato. I salvataggi normali del gioco invece funzionano.
+**Le altre risposte del sito.** Tutto quello che la ROM chiede al sito resta senza risposta. C'è, per esempio, la richiesta di salvataggio forzato: al suo posto offline c'è l'auto-save.
 
 **Gli altri comandi del sito.** Oltre ai due per schiudere le uova, che offline manda il bridge, il sito può mandare alla ROM un comando per il suo tracker e altri 17, con nomi come Pokémon in regalo, soldi, strumenti, medaglie, Master Ball, vittoria automatica e invincibilità. Offline non li manda nessuno, ma non si perde niente: nelle patch del 3/11, del 5/12 e del 15/12 quei 17 comandi nel gioco non fanno nulla, rimandano solo un messaggio al sito.

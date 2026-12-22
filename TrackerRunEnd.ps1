@@ -102,9 +102,9 @@ function Save-TrackerRunAttempt {
     return $path
 }
 
-# Preferenza separata dalle impostazioni riscritte dal launcher.
-# In assenza di una scelta esplicita, il riavvio automatico è attivo.
-function Read-TrackerAutoStartOver([string]$Path) {
+# Preferenze on/off (riavvio automatico, auto-save), separate dalle impostazioni riscritte dal launcher.
+# In assenza di una scelta esplicita sono attive.
+function Read-TrackerSwitch([string]$Path) {
     try {
         if (-not [IO.File]::Exists($Path)) { return $true }
         $value = [IO.File]::ReadAllText($Path).Trim()
@@ -113,7 +113,7 @@ function Read-TrackerAutoStartOver([string]$Path) {
     return $true
 }
 
-function Save-TrackerAutoStartOver([string]$Path, [bool]$Enabled) {
+function Save-TrackerSwitch([string]$Path, [bool]$Enabled) {
     [IO.File]::WriteAllText($Path, $(if ($Enabled) { 'on' } else { 'off' }), [Text.Encoding]::ASCII)
 }
 
@@ -153,7 +153,7 @@ function New-TrackerRunEndView {
     $autoStart.Add_Click(({
         $enabled = $autoStart.IsChecked -eq $true
         try {
-            Save-TrackerAutoStartOver -Path $AutoStartOverPath -Enabled $enabled
+            Save-TrackerSwitch -Path $AutoStartOverPath -Enabled $enabled
             $RunEndState.AutoStartOver = $enabled
             $status.Text = ''
         } catch {

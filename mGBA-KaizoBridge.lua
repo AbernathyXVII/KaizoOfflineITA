@@ -86,7 +86,7 @@ do
         return text
     end
 end
-local BRIDGE_REVISION = "R100"
+local BRIDGE_REVISION = "R101"
 local SCRIPT_BUFFER = console:createBuffer("Kaizo Bridge")
 SCRIPT_BUFFER:print("Bridge " .. BRIDGE_REVISION .. " caricato.\n")
 -- Poly ricompila la ROM ogni settimana e gli indirizzi cambiano: il launcher li ritrova
@@ -3615,7 +3615,7 @@ end
 do
     local LOG_PATH = (os.getenv("LOCALAPPDATA") or ".") .. "\\KaizoIronmonRunDesk\\run-log.jsonl"
     local log = { last_producer = nil, wild = nil, prev = nil, battle = false, ko = nil, over = false,
-        baseline = nil, battle_state = nil, was_active = false }
+        baseline = nil, battle_state = nil, was_active = false, autosave_at = 0 }
     battle_conditions.run_log = log
 
     local CHARS = { [0x00] = " ", [0x1B] = "é", [0xAB] = "!", [0xAC] = "?", [0xAD] = ".", [0xAE] = "-",
@@ -3733,13 +3733,40 @@ do
         end
     end
 
-    -- Stato salvato all'inizio di ogni lotta, per "Riprova la lotta".
+    -- Auto-save: riaperta, la ROM comincia sempre una run nuova, quindi quella in corso si salva in un file a parte
+    -- accanto alla ROM (mai negli slot di mGBA) e il launcher propone di riprenderla. Si spegne dal tracker.
+    log.autosave_dir = (os.getenv("LOCALAPPDATA") or ".") .. "\\KaizoIronmonRunDesk\\"
+    log.autosave_path = log.autosave_dir .. (ROM_MAP.rom_label or "rom"):gsub("^startab%-(%d%d%d%d)(%d%d)(%d%d)$", "KaizoOfflineITA-%1-%2-%3") .. "-autosave.ss0"
+    function log.autosave(state)
+        log.autosave_at = os.time() + 10
+        local switch = io.open(log.autosave_dir .. "auto-save.txt", "r")
+        local off = switch and (switch:read("*l") or ""):match("^%s*off")
+        if switch then switch:close() end
+        -- Senza un Pokémon la run non è ancora cominciata: lo stato della run di prima resta finché non ce n'è uno nuovo.
+        if off or log.ko or not last_player then return end
+        state = state or emu:saveStateBuffer()
+        local file = state and io.open(log.autosave_path .. ".tmp", "wb")
+        if not file then return end
+        local written = file:write(state)
+        if file:close() and written then
+            os.remove(log.autosave_path)
+            os.rename(log.autosave_path .. ".tmp", log.autosave_path)
+        end
+    end
+
+    -- Stato salvato all'inizio di ogni lotta, per "Riprova la lotta" e per l'auto-save; fuori dalle lotte ogni 10 secondi.
     function log.battle_watch(active)
-        if active and not log.was_active then
+        local started = active and not log.was_active
+        log.was_active = active
+        if started then
             local ok, state = pcall(function() return emu:saveStateBuffer() end)
             log.battle_state = ok and state or nil
+            log.autosave(log.battle_state)
+        -- gMain.intrCheck: il gioco azzera il bit 0 quando aspetta il prossimo frame. Se resta acceso è bloccato, e quello stato
+        -- non deve prendere il posto dell'ultimo buono.
+        elseif not active and os.time() >= log.autosave_at and u8(ROM_MAP.gmain + 0x1C) % 2 == 0 then
+            log.autosave()
         end
-        log.was_active = active
     end
 
     local function screen_light()
@@ -3769,6 +3796,7 @@ do
     end
     function log.player_ko(player, enemy)
         log.ko, log.over, log.baseline = emu:currentFrame(), false, nil
+        os.remove(log.autosave_path)
         append("ko", (player and (player.name .. " Lv " .. player.level) or "Il tuo Pokémon") .. " è esausto"
             .. (enemy and (" contro " .. enemy.name .. " Lv " .. enemy.level) or "") .. where(),
             { s(player and player.name), s(player and player.level), s(enemy and enemy.name), s(enemy and enemy.level), s(place()) })
@@ -3813,6 +3841,7 @@ do
         log.frozen = nil
         log.ko, log.over, log.baseline, log.prev, log.battle = nil, false, nil, nil, false
         log.last_producer, log.was_active = nil, true
+        log.autosave(log.battle_state)
         append("retry", "Lotta ripresa dall'inizio", {})
         return true
     end
