@@ -3,6 +3,7 @@
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 . (Join-Path $PSScriptRoot 'TrackerLanguage.ps1')
+. (Join-Path $PSScriptRoot 'TrackerVersion.ps1')
 . (Join-Path $PSScriptRoot 'TrackerBackground.ps1')
 
 $appRoot = Join-Path $env:LOCALAPPDATA 'KaizoIronmonRunDesk'
@@ -201,7 +202,7 @@ $moveCategoryColors = @{ 'Physical' = '#FF9D69'; 'Special' = '#81B9EF'; 'Status'
         </Border>
       </Grid>
       <ContentControl x:Name="ExtrasNavigation" Grid.Row="3" Margin="0,6,0,0"/>
-      <DockPanel Grid.Row="4" Margin="0,10,0,0"><TextBlock x:Name="LastUpdate" Text="Nessun dato ricevuto." Foreground="#6E829F" FontSize="10"/></DockPanel>
+      <DockPanel Grid.Row="4" Margin="0,10,0,0"><TextBlock x:Name="Version" Foreground="#6E829F" FontSize="10" Margin="0,0,14,0"/><TextBlock x:Name="LastUpdate" Text="Nessun dato ricevuto." Foreground="#6E829F" FontSize="10"/></DockPanel>
     </Grid>
   </Border>
 </Window>
@@ -1387,5 +1388,6 @@ $timer.Start()
 $window.Add_Closed({ $timer.Stop() })
 . (Join-Path $PSScriptRoot 'MgbaDock.ps1')
 Start-MgbaDock -Window $window -Toggle $window.FindName('DockToMgba')
+Show-TrackerVersion $window.FindName('Version')
 Update-Overlay
 $window.ShowDialog() | Out-Null

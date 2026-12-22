@@ -4,6 +4,7 @@
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 . (Join-Path $PSScriptRoot 'KaizoRomBuilder.ps1')
 . (Join-Path $PSScriptRoot 'TrackerLanguage.ps1')
+. (Join-Path $PSScriptRoot 'TrackerVersion.ps1')
 
 $appRoot = Join-Path $env:LOCALAPPDATA 'KaizoIronmonRunDesk'
 $settingsPath = Join-Path $appRoot 'settings.json'
@@ -261,7 +262,7 @@ foreach ($run in $savedRuns) {
         <Border Grid.Row="1" Background="#1B2030" CornerRadius="14" Padding="10"><DataGrid x:Name="HistoryGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#1B2030" Foreground="#F6F7FB" BorderThickness="0" RowBackground="#1B2030" AlternatingRowBackground="#20283A"><DataGrid.Columns><DataGridTextColumn Header="Run" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Modalità" Binding="{Binding Mode}" Width="110"/><DataGridTextColumn Header="Starter" Binding="{Binding Starter}" Width="150"/><DataGridTextColumn Header="Tentativi" Binding="{Binding Attempts}" Width="90"/><DataGridTextColumn Header="Stato" Binding="{Binding Status}" Width="100"/><DataGridTextColumn Header="Ultimo salvataggio" Binding="{Binding Updated}" Width="170"/></DataGrid.Columns></DataGrid></Border>
       </Grid>
     </Grid>
-    <TextBlock Grid.Row="2" Grid.ColumnSpan="3" Text="Kaizo / Ironmon Run Desk · Il software avvia solo file da te scelti; controlla licenze e regole della tua hack." Foreground="#75819B" FontSize="11" Margin="0,16,0,0"/>
+    <DockPanel Grid.Row="2" Grid.ColumnSpan="3" Margin="0,16,0,0"><TextBlock x:Name="Version" Foreground="#75819B" FontSize="11" Margin="0,0,14,0"/><TextBlock Text="Kaizo / Ironmon Run Desk · Il software avvia solo file da te scelti; controlla licenze e regole della tua hack." Foreground="#75819B" FontSize="11"/></DockPanel>
   </Grid>
 </Window>
 '@
@@ -326,6 +327,7 @@ $controls = @{}
 $languageBox = New-TrackerLanguageBox -ScriptPath $PSCommandPath -Window $window
 $languageBox.Margin = '0,0,12,0'; $languageBox.Foreground = '#172032'
 $window.FindName('HeaderRight').Children.Insert(0, $languageBox)
+Show-TrackerVersion $window.FindName('Version')
 
 $controls.EmulatorPath.Text = [string]$settings.EmulatorPath
 $controls.FireRedPath.Text = [string]$settings.FireRedPath

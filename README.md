@@ -29,6 +29,8 @@ Ti servono solo un PC con Windows 10 o 11 e la tua copia di **Pokémon Rossofuoc
 
 Doppio clic su `Avvia-Run-Desk.cmd`, poi `▶ AVVIA LA ROM`: la ROM è già scelta. Se avevi una run in corso, il launcher ti chiede se riprenderla: con `Sì` riparti da lì, con `No` ne cominci una nuova.
 
+La versione che usi è scritta in basso a sinistra, nel launcher e nel tracker. Quando ne esce una nuova, lì accanto compare `Scarica la v…`: cliccalo e il browser scarica lo ZIP. Per saperlo, all'apertura chiedono a GitHub qual è l'ultima versione; senza internet si vede solo il numero.
+
 Hai scaricato una versione nuova? Chiudi mGBA e fai lo stesso dalla cartella nuova: la run in corso la ritrovi anche lì, e se il tracker di prima è rimasto aperto `▶ AVVIA LA ROM` lo chiude e apre quello nuovo. Finché mGBA resta aperto con quella ROM, invece, il tracker non cambia. Le versioni prima della v1.52 non salvano da sole: se la tua è una di quelle, prima di chiudere mGBA salva lo stato a mano (vedi sotto).
 
 Nel launcher puoi anche, se vuoi:
@@ -72,7 +74,7 @@ Le versioni della recomp sono nella pagina [Release](https://github.com/Abernath
 
 1. Apri il link. Se GitHub te lo chiede, accedi con il tuo account oppure creane uno gratis con `Sign up`.
 2. In `Title` scrivi il problema in poche parole, per esempio «Il tracker non mostra le mosse».
-3. Nel riquadro grande sotto racconta cosa stavi facendo, quale settimana della Kaizo giocavi e cosa è successo. Se puoi, trascinaci dentro uno screenshot.
+3. Nel riquadro grande sotto racconta cosa stavi facendo, quale settimana della Kaizo giocavi, che versione usi (è scritta in basso a sinistra nel tracker) e cosa è successo. Se puoi, trascinaci dentro uno screenshot.
 4. Premi il pulsante verde in basso per inviare. La segnalazione resta nella scheda `Issues` del repo, dove vedi anche le risposte.
 
 ## Lingua
