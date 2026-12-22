@@ -29,6 +29,8 @@ Ti servono solo un PC con Windows 10 o 11 e la tua copia di **Pokémon Rossofuoc
 
 Doppio clic su `Avvia-Run-Desk.cmd`, poi `▶ AVVIA LA ROM`: la ROM è già scelta.
 
+Hai scaricato una versione nuova? Se hai una run in corso salva lo stato (vedi sotto), chiudi mGBA e fai lo stesso dalla cartella nuova: se il tracker di prima è rimasto aperto, `▶ AVVIA LA ROM` lo chiude e apre quello nuovo. Finché mGBA resta aperto con quella ROM, invece, il tracker non cambia.
+
 Nel launcher puoi anche, se vuoi:
 
 - in `Team dal .sav` premere `Leggi team` per leggere la squadra dall'ultimo salvataggio: il salvataggio della settimana scelta è già impostato;

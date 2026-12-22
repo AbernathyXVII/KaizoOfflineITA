@@ -1,4 +1,4 @@
-﻿# Parte da AVVIA LA ROM: carica mGBA-KaizoBridge.lua nell'mGBA appena aperto e poi apre il tracker, se non è già aperto.
+﻿# Parte da AVVIA LA ROM: carica mGBA-KaizoBridge.lua nell'mGBA appena aperto e poi apre il tracker; quello di un'altra versione rimasto aperto viene sostituito.
 # mGBA 0.10 non sa caricare uno script all'avvio (lo farà la 0.11 con --script): qui si usano i suoi menu
 # Tools › Scripting... › File › Load script... con UI Automation, poi si chiude la finestra Scripting (il bridge resta attivo).
 # Solo su un mGBA appena avviato: in uno già aperto il bridge potrebbe esserci già, e due bridge scriverebbero gli stessi file.
@@ -96,12 +96,28 @@ function Import-Bridge {
     try { $scripting.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close() } catch {}
 }
 
+# Il tracker non si chiude con mGBA e resta com'era quando è partito. In fondo alla sua riga di comando c'è l'impronta dei suoi file:
+# se non è quella di questa cartella, è di un'altra versione.
+$sha = [Security.Cryptography.SHA256]::Create()
+$hashes = Get-ChildItem -LiteralPath $PSScriptRoot -File | Where-Object { $_.Extension -eq '.ps1' -or $_.Name -like 'Tracker*.json' } | ForEach-Object { $sha.ComputeHash([IO.File]::ReadAllBytes($_.FullName)) }
+$stamp = [BitConverter]::ToString($sha.ComputeHash([byte[]]$hashes), 0, 8) -replace '-'
+# I tracker aperti, anche a mano dal file .ps1.
+function Get-Tracker { Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" | Where-Object { $_.CommandLine -match '(-File|&)["'' ]+[^"]*LiveOverlay\.ps1' } }
+# Chiude i tracker di un'altra versione come con la X; chi non risponde viene fermato.
+function Close-OldTracker {
+    foreach ($old in @(Get-Tracker | Where-Object { $_.CommandLine -notlike "*$stamp*" })) {
+        $process = Get-Process -Id $old.ProcessId -ErrorAction SilentlyContinue
+        if ($process -and -not ($process.CloseMainWindow() -and $process.WaitForExit(5000))) { $process.Kill(); [void]$process.WaitForExit(5000) }
+    }
+}
+
+# Senza -ScriptPath l'emulatore era già aperto, col suo bridge: il tracker aperto va d'accordo con quello e non si tocca.
+if ($ScriptPath) { try { Close-OldTracker } catch {} }   # se non si riesce, il bridge si carica lo stesso
 $failure = $null
 if (-not $NoBridge) {
     try { Import-Bridge } catch { if ((Get-Process -Id $ProcessId -ErrorAction SilentlyContinue) -ne $null) { $failure = $_.Exception.Message } }
 }
-$trackerOpen = @(Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" | Where-Object { $_.CommandLine -match 'LiveOverlay\.ps1' }).Count -gt 0
-if (-not $trackerOpen) { Start-Process -FilePath powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $PSScriptRoot 'LiveOverlay.ps1') + '"')) -WindowStyle Hidden }
+if (-not (Get-Tracker)) { Start-Process -FilePath powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $PSScriptRoot 'LiveOverlay.ps1') + '"'), $stamp) -WindowStyle Hidden }
 if ($failure) {
     [Windows.MessageBox]::Show((L "Il bridge non si è caricato da solo ($failure).`n`nIn mGBA scegli Tools › Scripting... › File › Load script... e apri mGBA-KaizoBridge.lua dalla cartella del Run Desk." "The bridge did not load by itself ($failure).`n`nIn mGBA choose Tools › Scripting... › File › Load script... and open mGBA-KaizoBridge.lua from the Run Desk folder."), 'Run Desk') | Out-Null
 }
