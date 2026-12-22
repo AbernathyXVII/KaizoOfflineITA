@@ -36,7 +36,8 @@ Hai scaricato una versione nuova? Chiudi mGBA e fai lo stesso dalla cartella nuo
 Nel launcher puoi anche, se vuoi:
 
 - in `Team dal .sav` premere `LEGGI LIVE mGBA` per vedere il tuo Pokémon letto dal gioco aperto (`LEGGI TEAM DAL .SAV` con la Kaizo non serve: il gioco non salva);
-- creare una run e segnare badge, traguardi, tentativi, KO, PB e note.
+- creare una run e segnare badge, traguardi, tentativi, KO, PB e note;
+- [copiare i tuoi dati](#copiare-i-tuoi-dati) in uno ZIP e rimetterli, anche su un altro PC.
 
 ### Salvare lo stato della run
 
@@ -54,6 +55,15 @@ La Kaizo non ha un salvataggio da cui ripartire: nel menu del gioco non c'è la 
 - **Salvare:** in mGBA scegli `File` › `Save state` (con mGBA in italiano: `File` › `Salva stato`), oppure premi `Shift+F10`, e clicca uno slot.
 - **Riprendere:** scegli `File` › `Load state` (`File` › `Carica stato`), oppure premi `F10`, e clicca lo slot. Funziona anche dopo aver chiuso mGBA: riapri tutto con `Avvia-Run-Desk.cmd` e `▶ AVVIA LA ROM`, poi carica lo stato.
 - Caricare uno stato non cambia la borsa uova, che sta sul PC fuori dal gioco: un uovo schiuso dopo aver salvato lo stato non torna nella borsa.
+
+### Copiare i tuoi dati
+
+Borsa uova, Pokédex, storico, tentativi salvati, run salvate e preferenze stanno solo sul tuo PC. Per non perderli, o per portarli su un altro PC, usa i due pulsanti in alto a destra nel launcher:
+
+- **`Copia dei dati…`** li mette in uno ZIP, dove vuoi tu. Puoi farlo anche mentre giochi.
+- **`Ripristina…`** rimette i dati di uno ZIP al posto di quelli di adesso. Prima chiudi mGBA e il tracker. I dati di adesso non vanno persi: finiscono in un'altra copia, e alla fine il launcher ti dice dove.
+
+Nello ZIP non ci sono la ROM e il percorso della tua Rossofuoco: su un altro PC la scegli di nuovo.
 
 ### Una versione vecchia
 
@@ -147,9 +157,9 @@ Quando il tuo Pokémon o quello avversario è shiny, a destra del suo nome compa
 
 Il tracker usa le icone dei box Pokémon HOME, con varianti per molte forme, Mega e Pokémon cromatici. Quando l'icona specifica non è disponibile o non è identificabile con sicurezza, può usare un'altra immagine o la forma base. Le icone mancanti vengono scaricate in locale al primo utilizzo.
 
-Il `POKÉDEX` registra automaticamente i Pokémon visti e quelli catturati o ricevuti, distinguendo anche gli shiny quando la ROM e la lettura li confermano. Gli incontri avvenuti prima di questa funzione non possono essere ricostruiti automaticamente; le vecchie spunte manuali restano visibili come tali. I dati automatici sono in `%LOCALAPPDATA%\KaizoIronmonRunDesk\pokedex-events.jsonl` e le spunte manuali precedenti in `tracker-collections.json`: entrambi i file restano sul PC dopo il reset della run e quando si scarica una nuova versione. Per un backup, copia entrambi i file.
+Il `POKÉDEX` registra automaticamente i Pokémon visti e quelli catturati o ricevuti, distinguendo anche gli shiny quando la ROM e la lettura li confermano. Gli incontri avvenuti prima di questa funzione non possono essere ricostruiti automaticamente; le vecchie spunte manuali restano visibili come tali. I dati automatici sono in `%LOCALAPPDATA%\KaizoIronmonRunDesk\pokedex-events.jsonl` e le spunte manuali precedenti in `tracker-collections.json`: entrambi i file restano sul PC dopo il reset della run e quando si scarica una nuova versione. Per conservarne una copia usa [`Copia dei dati…`](#copiare-i-tuoi-dati) nel launcher.
 
-Anche `STORICO` registra automaticamente gli shiny riconosciuti con certezza, associandoli alla run corrente. Sono inclusi quelli incontrati e quelli nella squadra; lo stesso Pokémon non viene contato di nuovo se viene catturato. Rimane possibile aggiungere manualmente gli shiny non rilevati. Le registrazioni precedenti non possono essere ricostruite automaticamente. Lo storico è salvato in `%LOCALAPPDATA%\KaizoIronmonRunDesk\run-history.jsonl`: copia anche questo file per conservarne un backup.
+Anche `STORICO` registra automaticamente gli shiny riconosciuti con certezza, associandoli alla run corrente. Sono inclusi quelli incontrati e quelli nella squadra; lo stesso Pokémon non viene contato di nuovo se viene catturato. Rimane possibile aggiungere manualmente gli shiny non rilevati. Le registrazioni precedenti non possono essere ricostruite automaticamente. Lo storico è salvato in `%LOCALAPPDATA%\KaizoIronmonRunDesk\run-history.jsonl`, compreso in [`Copia dei dati…`](#copiare-i-tuoi-dati).
 
 Quando il tuo Pokémon è esausto, per impostazione predefinita la run ricomincia automaticamente: l'avversario parla e il reset avviene quando lo schermo inizia a diventare nero, prima del messaggio dei soldi persi (dove offline la patch va in crash). Per scegliere invece cosa fare, apri `FINE RUN` in basso, accanto a `STORICO`, anche durante una run, e disattiva `Ricomincia automaticamente dopo un KO`. La preferenza rimane salvata. Alla successiva sconfitta il gioco resta fermo e si apre il pannello `FINE RUN`. Mostra le run totali e offre `Ricomincia da capo`, `Riprova la lotta` (torna all'inizio della lotta persa, se lo script era già caricato quando è cominciata), `Salva questo tentativo` (statistiche e log in `tentativi-salvati`) e `View log`, con tutto quello che è successo nella run: lotte, Pokémon sconfitti con luogo, livello, PS e PP, mosse usate e subite, mosse imparate, livelli, evoluzioni, catture e oggetti trovati.
 

@@ -5,6 +5,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 . (Join-Path $PSScriptRoot 'KaizoRomBuilder.ps1')
 . (Join-Path $PSScriptRoot 'TrackerLanguage.ps1')
 . (Join-Path $PSScriptRoot 'TrackerVersion.ps1')
+. (Join-Path $PSScriptRoot 'KaizoBackup.ps1')
 
 $appRoot = Join-Path $env:LOCALAPPDATA 'KaizoIronmonRunDesk'
 $settingsPath = Join-Path $appRoot 'settings.json'
@@ -166,7 +167,9 @@ foreach ($run in $savedRuns) {
     <Border Grid.ColumnSpan="3" Background="#1B2030" CornerRadius="14" Padding="20" Margin="0,0,0,18">
       <DockPanel>
         <StackPanel x:Name="HeaderRight" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-          <Border Background="#223C42" CornerRadius="12" Padding="10,5"><TextBlock Text="SALVATAGGIO LOCALE" Foreground="#7AF4E8" FontSize="11" FontWeight="Bold"/></Border>
+          <Button x:Name="BackupData" Content="Copia dei dati…" ToolTip="Mette in uno ZIP borsa uova, Pokédex, storico, run salvate e preferenze"/>
+          <Button x:Name="RestoreData" Content="Ripristina…" Margin="0,0,12,0" ToolTip="Rimette i dati di una copia al posto di quelli di adesso"/>
+          <Border Background="#223C42" CornerRadius="12" Padding="10,5" VerticalAlignment="Center"><TextBlock Text="SALVATAGGIO LOCALE" Foreground="#7AF4E8" FontSize="11" FontWeight="Bold"/></Border>
         </StackPanel>
         <StackPanel>
           <TextBlock Text="KAIZO / IRONMON" Foreground="#F9B84A" FontSize="12" FontWeight="Bold"/>
@@ -294,6 +297,7 @@ if ($global:TrackerLanguage -eq 'en') {
         '▶  Avvio & ROM' = '▶  Launch & ROM'; '◉  Tracker run' = '◉  Run tracker'; '▦  Team live / .sav' = '▦  Live team / .sav'; '▤  Archivio run' = '▤  Run archive'
         'Sfoglia' = 'Browse'; 'Scarica mGBA' = 'Download mGBA'; '▶  AVVIA LA ROM' = '▶  LAUNCH ROM'; '＋ CREA E APRI TRACKER' = '＋ CREATE & OPEN TRACKER'
         'Salva' = 'Save'; 'Chiudi come vittoria' = 'Finish as victory'; '+ tentativo' = '+ attempt'; '+ KO' = '+ faint'
+        'Copia dei dati…' = 'Back up data…'; 'Ripristina…' = 'Restore…'
         '↻  LEGGI TEAM DAL .SAV' = '↻  READ TEAM FROM .SAV'; '◉  LEGGI LIVE mGBA' = '◉  READ LIVE FROM mGBA'
     }
     foreach ($node in @($xaml.SelectNodes('//*[@Content]'))) {
@@ -305,6 +309,8 @@ if ($global:TrackerLanguage -eq 'en') {
         'Seleziona il file .sav creato da VisualBoyAdvance-M' = 'Select the .sav file created by VisualBoyAdvance-M'
         'Apre la pagina ufficiale di mGBA: serve per il tracker in diretta' = 'Opens the official mGBA page: needed for the live tracker'
         'La tua Pokémon Rossofuoco USA 1.0 originale: la ROM della Kaizo si crea da questa, solo sul tuo PC' = 'Your original Pokémon Fire Red USA 1.0: the Kaizo ROM is built from it, only on your PC'
+        'Mette in uno ZIP borsa uova, Pokédex, storico, run salvate e preferenze' = 'Puts egg bag, Pokédex, history, saved runs and preferences in a ZIP'
+        'Rimette i dati di una copia al posto di quelli di adesso' = 'Puts the data of a copy back in place of the current data'
         "La patch di Poly da giocare: ogni settimana ha la sua ROM e il suo salvataggio" = "The Poly patch to play: each week has its own ROM and save"
     }
     foreach ($node in @($xaml.SelectNodes('//*[@ToolTip]'))) {
@@ -321,7 +327,7 @@ if ($global:TrackerLanguage -eq 'en') {
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [Windows.Markup.XamlReader]::Load($reader)
 $controls = @{}
-@('LaunchTab','TrackerTab','TeamTab','HistoryTab','ModeBox','PickEmulator','GetMgba','PickFireRed','WeekBox','PickSaveFromTeam','EmulatorPath','FireRedPath','SavePathFromTeam','StartGame','LaunchStatus','RunName','TrainerName','StarterName','NewRun','LaunchPanel','TrackerPanel','TeamPanel','HistoryPanel','TrackerTitle','TrackerSubtitle','SaveRun','FinishRun','ReadParty','ReadLiveParty','TeamStatus','TeamGrid','AttemptValue','DeathsValue','PbValue','AttemptPlus','DeathsPlus','PbPlus','NotesBox','BadgeList','MilestoneList','HistoryGrid') | ForEach-Object { $controls[$_] = $window.FindName($_) }
+@('BackupData','RestoreData','LaunchTab','TrackerTab','TeamTab','HistoryTab','ModeBox','PickEmulator','GetMgba','PickFireRed','WeekBox','PickSaveFromTeam','EmulatorPath','FireRedPath','SavePathFromTeam','StartGame','LaunchStatus','RunName','TrainerName','StarterName','NewRun','LaunchPanel','TrackerPanel','TeamPanel','HistoryPanel','TrackerTitle','TrackerSubtitle','SaveRun','FinishRun','ReadParty','ReadLiveParty','TeamStatus','TeamGrid','AttemptValue','DeathsValue','PbValue','AttemptPlus','DeathsPlus','PbPlus','NotesBox','BadgeList','MilestoneList','HistoryGrid') | ForEach-Object { $controls[$_] = $window.FindName($_) }
 
 # Scelta della lingua in alto a destra: cambiandola il launcher si riapre nella lingua nuova.
 $languageBox = New-TrackerLanguageBox -ScriptPath $PSCommandPath -Window $window
@@ -507,6 +513,35 @@ $controls.PickFireRed.Add_Click({
         [System.Windows.MessageBox]::Show((L 'Questa non è Pokémon Rossofuoco USA 1.0 (BPRE) originale e non modificata.' 'This is not an original, unmodified Pokémon Fire Red USA 1.0 (BPRE).'), 'Run Desk') | Out-Null; return
     }
     $controls.FireRedPath.Text = $dialog.FileName; $settings.FireRedPath = $dialog.FileName; Save-JsonFile $settingsPath $settings
+})
+$controls.BackupData.Add_Click({
+    $dialog = New-Object Microsoft.Win32.SaveFileDialog; $dialog.Filter = 'ZIP (*.zip)|*.zip'; $dialog.Title = L 'Dove salvare la copia dei tuoi dati' 'Where to save the copy of your data'
+    $dialog.FileName = "KaizoOfflineITA-dati-$(Get-Date -Format 'yyyy-MM-dd').zip"
+    if (-not $dialog.ShowDialog()) { return }
+    try {
+        if ($script:activeRun -and $script:activeRun.Dirty) { Save-ActiveRun }
+        Export-KaizoData $appRoot $dialog.FileName
+        [System.Windows.MessageBox]::Show((L 'Copia dei dati salvata in:' 'Copy of your data saved to:') + "`n$($dialog.FileName)", 'Run Desk') | Out-Null
+    } catch { [System.Windows.MessageBox]::Show((L 'Copia non riuscita:' 'Copy failed:') + " $($_.Exception.Message)", 'Run Desk') | Out-Null }
+})
+$controls.RestoreData.Add_Click({
+    # Aperti, riscriverebbero i dati rimessi con quelli che hanno in memoria.
+    if (Get-CimInstance Win32_Process -Filter "Name = 'mGBA.exe' OR Name = 'mgba-sdl.exe' OR (Name = 'powershell.exe' AND CommandLine LIKE '%LiveOverlay.ps1%')") {
+        [System.Windows.MessageBox]::Show((L 'Chiudi mGBA e il tracker, poi riprova.' 'Close mGBA and the tracker, then try again.'), 'Run Desk') | Out-Null; return
+    }
+    $dialog = New-Object Microsoft.Win32.OpenFileDialog; $dialog.Filter = 'ZIP (*.zip)|*.zip'; $dialog.Title = L 'Scegli la copia da ripristinare' 'Choose the copy to restore'
+    if (-not $dialog.ShowDialog()) { return }
+    $question = L "Rimettere i dati di $($dialog.SafeFileName)?`n`nPrendono il posto di quelli di adesso, che prima vengono messi in un'altra copia." "Restore the data of $($dialog.SafeFileName)?`n`nThey replace the current data, which is first put in another copy."
+    if ([System.Windows.MessageBox]::Show($window, $question, 'Run Desk', 'YesNo', 'Warning') -ne 'Yes') { return }
+    try {
+        if ($script:activeRun -and $script:activeRun.Dirty) { Save-ActiveRun }
+        $previous = Import-KaizoData $appRoot $dialog.FileName
+    } catch { [System.Windows.MessageBox]::Show((L 'Ripristino non riuscito:' 'Restore failed:') + " $($_.Exception.Message)", 'Run Desk') | Out-Null; return }
+    [System.Windows.MessageBox]::Show((L 'Dati ripristinati. Quelli di prima sono in:' 'Data restored. The previous data is in:') + "`n$previous", 'Run Desk') | Out-Null
+    # Il launcher si riapre per rileggere tutto; la run a schermo è di prima e, chiudendo, non deve finire sopra i dati rimessi.
+    $script:activeRun = $null
+    Start-Process -FilePath powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $PSCommandPath + '"'))
+    $window.Close()
 })
 $controls.GetMgba.Add_Click({ Start-Process 'https://mgba.io/downloads.html' })
 $controls.WeekBox.Add_SelectionChanged({
