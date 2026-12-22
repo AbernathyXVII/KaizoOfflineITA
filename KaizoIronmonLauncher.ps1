@@ -61,13 +61,16 @@ foreach ($run in $savedRuns) {
     <SolidColorBrush x:Key="Panel2" Color="#242B3E"/>
     <SolidColorBrush x:Key="Accent" Color="#F9B84A"/>
     <SolidColorBrush x:Key="Cyan" Color="#4AE0D0"/>
+    <!-- Pulsanti sotto il mouse, menu a tendina e intestazioni hanno lo sfondo chiaro di Windows: lì il testo è scuro. -->
     <Style TargetType="Button">
       <Setter Property="Background" Value="#2A334A"/><Setter Property="Foreground" Value="#F6F7FB"/>
       <Setter Property="BorderBrush" Value="#43516D"/><Setter Property="Padding" Value="13,8"/>
       <Setter Property="Margin" Value="0,0,8,0"/><Setter Property="Cursor" Value="Hand"/>
+      <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="#172032"/></Trigger></Style.Triggers>
     </Style>
+    <Style TargetType="DataGridColumnHeader"><Setter Property="Foreground" Value="#172032"/></Style>
     <Style TargetType="TextBox"><Setter Property="Background" Value="#111722"/><Setter Property="Foreground" Value="#F6F7FB"/><Setter Property="BorderBrush" Value="#43516D"/><Setter Property="Padding" Value="8,6"/><Setter Property="Margin" Value="0,4,0,9"/></Style>
-    <Style TargetType="ComboBox"><Setter Property="Background" Value="#111722"/><Setter Property="Foreground" Value="#F6F7FB"/><Setter Property="BorderBrush" Value="#43516D"/><Setter Property="Padding" Value="6"/><Setter Property="Margin" Value="0,4,0,9"/></Style>
+    <Style TargetType="ComboBox"><Setter Property="Foreground" Value="#172032"/><Setter Property="BorderBrush" Value="#43516D"/><Setter Property="Padding" Value="6"/><Setter Property="Margin" Value="0,4,0,9"/></Style>
     <Style TargetType="CheckBox"><Setter Property="Margin" Value="0,5,12,5"/><Setter Property="Foreground" Value="#E7EAF3"/></Style>
   </Window.Resources>
   <Grid Margin="24">
@@ -116,7 +119,7 @@ foreach ($run in $savedRuns) {
             <TextBlock Text="POKÉMON ROSSOFUOCO USA 1.0 (.gba)" Foreground="#AEB8CF" FontSize="11" FontWeight="Bold"/>
             <DockPanel><Button x:Name="PickFireRed" Content="Sfoglia" DockPanel.Dock="Right" Margin="8,4,0,9"/><TextBox x:Name="FireRedPath" IsReadOnly="True" ToolTip="La tua Pokémon Rossofuoco USA 1.0 originale: la ROM della Kaizo si crea da questa, solo sul tuo PC"/></DockPanel>
             <TextBlock Text="SETTIMANA DELLA KAIZO" Foreground="#AEB8CF" FontSize="11" FontWeight="Bold"/>
-            <ComboBox x:Name="WeekBox" Margin="0,4,0,6" Foreground="#172032" FontWeight="Bold" ToolTip="La patch di Poly da giocare: ogni settimana ha la sua ROM e il suo salvataggio"/>
+            <ComboBox x:Name="WeekBox" Margin="0,4,0,6" FontWeight="Bold" ToolTip="La patch di Poly da giocare: ogni settimana ha la sua ROM e il suo salvataggio"/>
             <Button x:Name="StartGame" Content="▶  AVVIA LA ROM" Background="#F9B84A" Foreground="#172032" FontWeight="Bold" FontSize="15" Padding="16,12" Margin="0,13,0,0"/>
             <TextBlock x:Name="LaunchStatus" Foreground="#7AF4E8" Margin="0,13,0,0" TextWrapping="Wrap"/>
           </StackPanel></Border>
@@ -236,7 +239,7 @@ $controls = @{}
 
 # Scelta della lingua in alto a destra: cambiandola il launcher si riapre nella lingua nuova.
 $languageBox = New-TrackerLanguageBox -ScriptPath $PSCommandPath -Window $window
-$languageBox.Margin = '0,0,12,0'; $languageBox.Foreground = '#172032'
+$languageBox.Margin = '0,0,12,0'
 $window.FindName('HeaderRight').Children.Insert(0, $languageBox)
 Show-TrackerVersion $window.FindName('Version')
 
@@ -250,7 +253,8 @@ function Set-Tab {
     $controls.TrackerPanel.Visibility = if ($Tab -eq 'Tracker') { 'Visible' } else { 'Collapsed' }
     $controls.TeamPanel.Visibility = if ($Tab -eq 'Team') { 'Visible' } else { 'Collapsed' }
     $controls.HistoryPanel.Visibility = if ($Tab -eq 'History') { 'Visible' } else { 'Collapsed' }
-    foreach ($name in @('LaunchTab','TrackerTab','TeamTab','HistoryTab')) { $controls[$name].Background = '#2A334A'; $controls[$name].Foreground = '#F6F7FB' }
+    # Le altre schede tornano ai colori dello stile: scritti qui a mano, vincerebbero su quello sotto il mouse.
+    foreach ($name in @('LaunchTab','TrackerTab','TeamTab','HistoryTab')) { $controls[$name].ClearValue([System.Windows.Controls.Control]::BackgroundProperty); $controls[$name].ClearValue([System.Windows.Controls.Control]::ForegroundProperty) }
     $controls[($Tab + 'Tab')].Background = '#F9B84A'; $controls[($Tab + 'Tab')].Foreground = '#172032'
     if ($Tab -eq 'History') { Update-History }
 }

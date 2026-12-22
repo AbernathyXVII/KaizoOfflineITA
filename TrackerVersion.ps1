@@ -1,6 +1,6 @@
 ﻿# Versione del pacchetto, in basso a sinistra nel launcher e nel tracker, e avviso quando su GitHub ne è uscita una nuova.
 # Da cambiare a ogni Release: se non è il numero del tag, release-zip.yml non allega lo ZIP.
-$global:TrackerVersion = '1.55'
+$global:TrackerVersion = '1.56'
 $global:TrackerReleases = 'https://github.com/AbernathyXVII/KaizoOfflineITA/releases/latest'
 
 function Show-TrackerVersion([System.Windows.Controls.TextBlock]$Label) {
