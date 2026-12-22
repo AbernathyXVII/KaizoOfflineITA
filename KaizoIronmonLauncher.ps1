@@ -29,101 +29,10 @@ function Save-JsonFile {
     $Value | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $Path -Encoding UTF8
 }
 
-function Get-UInt16LE {
-    param([byte[]]$Bytes, [int]$Offset)
-    return [BitConverter]::ToUInt16($Bytes, $Offset)
-}
-
-function Get-UInt32LE {
-    param([byte[]]$Bytes, [int]$Offset)
-    return [BitConverter]::ToUInt32($Bytes, $Offset)
-}
-
-# Ordine dei quattro sotto-blocchi di un Pokémon di terza generazione.
-$monSubstructureOrders = @(
-    [int[]](0,1,2,3), [int[]](0,1,3,2), [int[]](0,2,1,3), [int[]](0,3,1,2), [int[]](0,2,3,1), [int[]](0,3,2,1),
-    [int[]](1,0,2,3), [int[]](1,0,3,2), [int[]](2,0,1,3), [int[]](3,0,1,2), [int[]](2,0,3,1), [int[]](3,0,2,1),
-    [int[]](1,2,0,3), [int[]](1,3,0,2), [int[]](2,1,0,3), [int[]](3,1,0,2), [int[]](2,3,0,1), [int[]](3,2,0,1),
-    [int[]](1,2,3,0), [int[]](1,3,2,0), [int[]](2,1,3,0), [int[]](3,1,2,0), [int[]](2,3,1,0), [int[]](3,2,1,0)
-)
 $natureNames = @('Hardy','Lonely','Brave','Adamant','Naughty','Bold','Docile','Relaxed','Impish','Lax','Timid','Hasty','Serious','Jolly','Naive','Modest','Mild','Quiet','Bashful','Rash','Calm','Gentle','Sassy','Careful','Quirky')
-$speciesNames = @(
-    '—','Bulbasaur','Ivysaur','Venusaur','Charmander','Charmeleon','Charizard','Squirtle','Wartortle','Blastoise','Caterpie','Metapod','Butterfree','Weedle','Kakuna','Beedrill','Pidgey','Pidgeotto','Pidgeot','Rattata','Raticate','Spearow','Fearow','Ekans','Arbok','Pikachu','Raichu','Sandshrew','Sandslash','Nidoran♀','Nidorina','Nidoqueen','Nidoran♂','Nidorino','Nidoking','Clefairy','Clefable','Vulpix','Ninetales','Jigglypuff','Wigglytuff','Zubat','Golbat','Oddish','Gloom','Vileplume','Paras','Parasect','Venonat','Venomoth','Diglett','Dugtrio','Meowth','Persian','Psyduck','Golduck','Mankey','Primeape','Growlithe','Arcanine','Poliwag','Poliwhirl','Poliwrath','Abra','Kadabra','Alakazam','Machop','Machoke','Machamp','Bellsprout','Weepinbell','Victreebel','Tentacool','Tentacruel','Geodude','Graveler','Golem','Ponyta','Rapidash','Slowpoke','Slowbro','Magnemite','Magneton','Farfetch''d','Doduo','Dodrio','Seel','Dewgong','Grimer','Muk','Shellder','Cloyster','Gastly','Haunter','Gengar','Onix','Drowzee','Hypno','Krabby','Kingler','Voltorb','Electrode','Exeggcute','Exeggutor','Cubone','Marowak','Hitmonlee','Hitmonchan','Lickitung','Koffing','Weezing','Rhyhorn','Rhydon','Chansey','Tangela','Kangaskhan','Horsea','Seadra','Goldeen','Seaking','Staryu','Starmie','Mr. Mime','Scyther','Jynx','Electabuzz','Magmar','Pinsir','Tauros','Magikarp','Gyarados','Lapras','Ditto','Eevee','Vaporeon','Jolteon','Flareon','Porygon','Omanyte','Omastar','Kabuto','Kabutops','Aerodactyl','Snorlax','Articuno','Zapdos','Moltres','Dratini','Dragonair','Dragonite','Mewtwo','Mew','Chikorita','Bayleef','Meganium','Cyndaquil','Quilava','Typhlosion','Totodile','Croconaw','Feraligatr','Sentret','Furret','Hoothoot','Noctowl','Ledyba','Ledian','Spinarak','Ariados','Crobat','Chinchou','Lanturn','Pichu','Cleffa','Igglybuff','Togepi','Togetic','Natu','Xatu','Mareep','Flaaffy','Ampharos','Bellossom','Marill','Azumarill','Sudowoodo','Politoed','Hoppip','Skiploom','Jumpluff','Aipom','Sunkern','Sunflora','Yanma','Wooper','Quagsire','Espeon','Umbreon','Murkrow','Slowking','Misdreavus','Unown','Wobbuffet','Girafarig','Pineco','Forretress','Dunsparce','Gligar','Steelix','Snubbull','Granbull','Qwilfish','Scizor','Shuckle','Heracross','Sneasel','Teddiursa','Ursaring','Slugma','Magcargo','Swinub','Piloswine','Corsola','Remoraid','Octillery','Delibird','Mantine','Skarmory','Houndour','Houndoom','Kingdra','Phanpy','Donphan','Porygon2','Stantler','Smeargle','Tyrogue','Hitmontop','Smoochum','Elekid','Magby','Miltank','Blissey','Raikou','Entei','Suicune','Larvitar','Pupitar','Tyranitar','Lugia','Ho-Oh','Celebi','Treecko','Grovyle','Sceptile','Torchic','Combusken','Blaziken','Mudkip','Marshtomp','Swampert','Poochyena','Mightyena','Zigzagoon','Linoone','Wurmple','Silcoon','Beautifly','Cascoon','Dustox','Lotad','Lombre','Ludicolo','Seedot','Nuzleaf','Shiftry','Taillow','Swellow','Wingull','Pelipper','Ralts','Kirlia','Gardevoir','Surskit','Masquerain','Shroomish','Breloom','Slakoth','Vigoroth','Slaking','Nincada','Ninjask','Shedinja','Whismur','Loudred','Exploud','Makuhita','Hariyama','Azurill','Nosepass','Skitty','Delcatty','Sableye','Mawile','Aron','Lairon','Aggron','Meditite','Medicham','Electrike','Manectric','Plusle','Minun','Volbeat','Illumise','Roselia','Gulpin','Swalot','Carvanha','Sharpedo','Wailmer','Wailord','Numel','Camerupt','Torkoal','Spoink','Grumpig','Spinda','Trapinch','Vibrava','Flygon','Cacnea','Cacturne','Swablu','Altaria','Zangoose','Seviper','Lunatone','Solrock','Barboach','Whiscash','Corphish','Crawdaunt','Baltoy','Claydol','Lileep','Cradily','Anorith','Armaldo','Feebas','Milotic','Castform','Kecleon','Shuppet','Banette','Duskull','Dusclops','Tropius','Chimecho','Absol','Wynaut','Snorunt','Glalie','Spheal','Sealeo','Walrein','Clamperl','Huntail','Gorebyss','Relicanth','Luvdisc','Bagon','Shelgon','Salamence','Beldum','Metang','Metagross','Regirock','Regice','Registeel','Latias','Latios','Kyogre','Groudon','Rayquaza','Jirachi','Deoxys'
-)
-
-function Get-FireRedParty {
-    param([Parameter(Mandatory)][string]$Path)
-
-    $save = [IO.File]::ReadAllBytes($Path)
-    if ($save.Length -lt 0x1C000) { throw 'This does not appear to be a 128 KiB FireRed Flash save (.sav).' }
-
-    $slots = @()
-    for ($slot = 0; $slot -lt 2; $slot++) {
-        $sections = @{}
-        $counters = @()
-        for ($physicalSector = 0; $physicalSector -lt 14; $physicalSector++) {
-            $sectorOffset = (($slot * 14) + $physicalSector) * 0x1000
-            $sectionId = Get-UInt16LE $save ($sectorOffset + 0xFF4)
-            $signature = Get-UInt32LE $save ($sectorOffset + 0xFF8)
-            if ($sectionId -le 13 -and $signature -eq [uint32]0x08012025) {
-                $chunk = New-Object byte[] 0xF80
-                [Array]::Copy($save, $sectorOffset, $chunk, 0, 0xF80)
-                $sections[$sectionId] = $chunk
-                $counters += Get-UInt32LE $save ($sectorOffset + 0xFFC)
-            }
-        }
-        if ((0..4 | Where-Object { -not $sections.ContainsKey($_) }).Count -eq 0) {
-            $slots += [pscustomobject]@{ Sections = $sections; Counter = [uint32](($counters | Measure-Object -Maximum).Maximum) }
-        }
-    }
-    if ($slots.Count -eq 0) { throw 'No valid FireRed save was found. Save in-game, then try again.' }
-
-    $current = $slots | Sort-Object Counter -Descending | Select-Object -First 1
-    [byte[]]$block1 = $current.Sections[1]
-    $partyCount = [Math]::Min([int]$block1[0x34], 6)
-    if ($partyCount -lt 1) { throw 'The save does not contain any party Pokémon yet.' }
-
-    $party = @()
-    for ($slotIndex = 0; $slotIndex -lt $partyCount; $slotIndex++) {
-        $mon = New-Object byte[] 100
-        [Array]::Copy($block1, 0x38 + ($slotIndex * 100), $mon, 0, 100)
-        [uint32]$personality = Get-UInt32LE $mon 0
-        [uint32]$otId = Get-UInt32LE $mon 4
-        if ($personality -eq 0) { continue }
-
-        [uint32]$key = $personality -bxor $otId
-        $decrypted = New-Object byte[] 48
-        for ($offset = 0; $offset -lt 48; $offset += 4) {
-            [uint32]$word = (Get-UInt32LE $mon (0x20 + $offset)) -bxor $key
-            [Array]::Copy([BitConverter]::GetBytes($word), 0, $decrypted, $offset, 4)
-        }
-        $sum = 0
-        for ($offset = 0; $offset -lt 48; $offset += 2) { $sum = ($sum + (Get-UInt16LE $decrypted $offset)) -band 0xFFFF }
-        if ($sum -ne (Get-UInt16LE $mon 0x1C)) { continue }
-
-        $growthPosition = [Array]::IndexOf([int[]]$monSubstructureOrders[$personality % 24], 0)
-        $species = Get-UInt16LE $decrypted ($growthPosition * 12)
-        if ($species -eq 0) { continue }
-        $name = if ($species -lt $speciesNames.Count) { $speciesNames[$species] } else { "Species #$species" }
-        $hp = Get-UInt16LE $mon 0x56
-        $maxHp = Get-UInt16LE $mon 0x58
-        $shinyValue = (($otId -band 0xFFFF) -bxor ($otId -shr 16) -bxor ($personality -band 0xFFFF) -bxor ($personality -shr 16))
-        $party += [pscustomobject]@{
-            Slot = $slotIndex + 1
-            Pokemon = $name
-            Livello = [int]$mon[0x54]
-            HP = "$hp / $maxHp"
-            Natura = Get-TrackerNatureName ($personality % 25) $natureNames[$personality % 25]
-            Cromatico = if ($shinyValue -lt 8) { L 'Sì' 'Yes' } else { 'No' }
-        }
-    }
-    if ($party.Count -eq 0) { throw (L 'La squadra è stata trovata, ma i suoi dati non superano il controllo: verifica che sia un .sav di Rossofuoco.' 'The party was found, but its data failed the integrity check. Verify that this is a FireRed .sav.') }
-    return $party
-}
-
-$settings = Read-JsonFile $settingsPath ([pscustomobject]@{ EmulatorPath = ''; FireRedPath = ''; SavePath = ''; Week = '' })
+$settings = Read-JsonFile $settingsPath ([pscustomobject]@{ EmulatorPath = ''; FireRedPath = ''; Week = '' })
 # Un settings.json scritto senza qualche voce: assegnarla dopo darebbe errore, quindi la aggiungiamo vuota.
-foreach ($name in 'EmulatorPath', 'FireRedPath', 'SavePath', 'Week') { if (-not $settings.PSObject.Properties[$name]) { $settings | Add-Member -NotePropertyName $name -NotePropertyValue '' } }
+foreach ($name in 'EmulatorPath', 'FireRedPath', 'Week') { if (-not $settings.PSObject.Properties[$name]) { $settings | Add-Member -NotePropertyName $name -NotePropertyValue '' } }
 # Senza un emulatore scelto (o se non esiste più) si usa l'mGBA del pacchetto.
 $bundledMgba = Join-Path $PSScriptRoot 'mgba\mGBA.exe'
 if (-not ($settings.EmulatorPath -and (Test-Path -LiteralPath $settings.EmulatorPath)) -and (Test-Path -LiteralPath $bundledMgba)) { $settings.EmulatorPath = $bundledMgba }
@@ -182,7 +91,7 @@ foreach ($run in $savedRuns) {
       <StackPanel>
         <Button x:Name="LaunchTab" Content="▶  Avvio &amp; ROM" HorizontalContentAlignment="Left" Background="#F9B84A" Foreground="#172032" FontWeight="Bold"/>
         <Button x:Name="TrackerTab" Content="◉  Tracker run" HorizontalContentAlignment="Left"/>
-        <Button x:Name="TeamTab" Content="▦  Team live / .sav" HorizontalContentAlignment="Left"/>
+        <Button x:Name="TeamTab" Content="▦  Team live" HorizontalContentAlignment="Left"/>
         <Button x:Name="HistoryTab" Content="▤  Archivio run" HorizontalContentAlignment="Left"/>
         <Separator Margin="0,13,0,13" Background="#43516D"/>
         <TextBlock Text="MODALITÀ" Foreground="#8D9AB7" FontSize="11" FontWeight="Bold"/>
@@ -246,15 +155,12 @@ foreach ($run in $savedRuns) {
       </Grid>
       <Grid x:Name="TeamPanel" Visibility="Collapsed">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-        <StackPanel><TextBlock Text="Team dal .sav o da mGBA" FontSize="24" FontWeight="Bold"/><TextBlock Text="Per ROM senza salvataggi usa la lettura live: il bridge di mGBA parte con AVVIA LA ROM." Foreground="#AEB8CF" Margin="0,5,0,18"/></StackPanel>
+        <StackPanel><TextBlock Text="Team live da mGBA" FontSize="24" FontWeight="Bold"/><TextBlock Text="Il tuo Pokémon, letto dal gioco aperto: il bridge di mGBA parte con AVVIA LA ROM." Foreground="#AEB8CF" Margin="0,5,0,18"/></StackPanel>
         <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="0.62*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="1.38*"/></Grid.ColumnDefinitions>
           <Border Background="#1B2030" CornerRadius="14" Padding="22"><StackPanel>
-            <TextBlock Text="Fonte locale" Foreground="#F9B84A" FontSize="12" FontWeight="Bold"/>
-            <TextBlock Text="FILE .sav" Margin="0,20,0,0" Foreground="#AEB8CF" FontSize="11" FontWeight="Bold"/>
-            <DockPanel><Button x:Name="PickSaveFromTeam" Content="Sfoglia" DockPanel.Dock="Right" Margin="8,4,0,9"/><TextBox x:Name="SavePathFromTeam" IsReadOnly="True" ToolTip="Seleziona il file .sav creato da VisualBoyAdvance-M"/></DockPanel>
-            <Button x:Name="ReadParty" Content="↻  LEGGI TEAM DAL .SAV" Background="#4AE0D0" Foreground="#172032" FontWeight="Bold" FontSize="14" Padding="14,11" Margin="0,13,0,0"/>
-            <Button x:Name="ReadLiveParty" Content="◉  LEGGI LIVE mGBA" FontWeight="Bold" FontSize="14" Padding="14,11" Margin="0,8,0,0"/>
-            <TextBlock x:Name="TeamStatus" Foreground="#AEB8CF" TextWrapping="Wrap" Margin="0,14,0,0" Text="Scegli un .sav oppure premi AVVIA LA ROM, poi usa il pulsante corrispondente."/>
+            <TextBlock Text="Lettura in diretta" Foreground="#F9B84A" FontSize="12" FontWeight="Bold"/>
+            <Button x:Name="ReadLiveParty" Content="◉  LEGGI LIVE mGBA" Background="#4AE0D0" Foreground="#172032" FontWeight="Bold" FontSize="14" Padding="14,11" Margin="0,20,0,0"/>
+            <TextBlock x:Name="TeamStatus" Foreground="#AEB8CF" TextWrapping="Wrap" Margin="0,14,0,0" Text="Premi AVVIA LA ROM, poi LEGGI LIVE mGBA."/>
           </StackPanel></Border>
           <Border Grid.Column="2" Background="#1B2030" CornerRadius="14" Padding="10"><DataGrid x:Name="TeamGrid" AutoGenerateColumns="False" IsReadOnly="True" Background="#1B2030" Foreground="#F6F7FB" BorderThickness="0" RowBackground="#1B2030" AlternatingRowBackground="#20283A"><DataGrid.Columns><DataGridTextColumn Header="#" Binding="{Binding Slot}" Width="40"/><DataGridTextColumn Header="Pokémon" Binding="{Binding Pokemon}" Width="*"/><DataGridTextColumn Header="Livello" Binding="{Binding Livello}" Width="85"/><DataGridTextColumn Header="PS" Binding="{Binding HP}" Width="95"/><DataGridTextColumn Header="Natura" Binding="{Binding Natura}" Width="100"/><DataGridTextColumn Header="Cromatico" Binding="{Binding Cromatico}" Width="95"/></DataGrid.Columns></DataGrid></Border>
         </Grid>
@@ -283,9 +189,9 @@ if ($global:TrackerLanguage -eq 'en') {
         'Tracker classico' = 'Classic tracker'; 'Crea o seleziona una run per iniziare.' = 'Create or select a run to begin.'
         'Contatori' = 'Counters'; 'TENTATIVO' = 'ATTEMPT'; 'DECESSI' = 'FAINTS'; 'Note della run' = 'Run notes'
         "Aggiorna i progressi, poi salva. L'archivio registra data e risultati." = 'Update your progress, then save. The archive records dates and results.'
-        'Badge' = 'Badges'; 'Traguardi' = 'Milestones'; 'Team dal .sav o da mGBA' = 'Team from .sav or mGBA'
-        'Per ROM senza salvataggi usa la lettura live: il bridge di mGBA parte con AVVIA LA ROM.' = 'For ROMs without saves use live reading: the mGBA bridge starts with LAUNCH ROM.'
-        'Fonte locale' = 'Local source'; 'Scegli un .sav oppure premi AVVIA LA ROM, poi usa il pulsante corrispondente.' = 'Choose a .sav or press LAUNCH ROM, then use the matching button.'
+        'Badge' = 'Badges'; 'Traguardi' = 'Milestones'; 'Team live da mGBA' = 'Live team from mGBA'
+        'Il tuo Pokémon, letto dal gioco aperto: il bridge di mGBA parte con AVVIA LA ROM.' = 'Your Pokémon, read from the running game: the mGBA bridge starts with LAUNCH ROM.'
+        'Lettura in diretta' = 'Live reading'; 'Premi AVVIA LA ROM, poi LEGGI LIVE mGBA.' = 'Press LAUNCH ROM, then READ LIVE FROM mGBA.'
         'Archivio delle run' = 'Run archive'; 'Tutto è salvato in locale; non viene sincronizzato online.' = 'Everything is stored locally and is never synced online.'
         'Kaizo / Ironmon Run Desk · Il software avvia solo file da te scelti; controlla licenze e regole della tua hack.' = "Kaizo / Ironmon Run Desk · The software only starts files you choose; check your hack’s licenses and rules."
     }
@@ -294,11 +200,11 @@ if ($global:TrackerLanguage -eq 'en') {
         if ($staticXamlTextTranslations.ContainsKey($text)) { $node.SetAttribute('Text', $staticXamlTextTranslations[$text]) }
     }
     $staticXamlContentTranslations = @{
-        '▶  Avvio & ROM' = '▶  Launch & ROM'; '◉  Tracker run' = '◉  Run tracker'; '▦  Team live / .sav' = '▦  Live team / .sav'; '▤  Archivio run' = '▤  Run archive'
+        '▶  Avvio & ROM' = '▶  Launch & ROM'; '◉  Tracker run' = '◉  Run tracker'; '▦  Team live' = '▦  Live team'; '▤  Archivio run' = '▤  Run archive'
         'Sfoglia' = 'Browse'; 'Scarica mGBA' = 'Download mGBA'; '▶  AVVIA LA ROM' = '▶  LAUNCH ROM'; '＋ CREA E APRI TRACKER' = '＋ CREATE & OPEN TRACKER'
         'Salva' = 'Save'; 'Chiudi come vittoria' = 'Finish as victory'; '+ tentativo' = '+ attempt'; '+ KO' = '+ faint'
         'Copia dei dati…' = 'Back up data…'; 'Ripristina…' = 'Restore…'
-        '↻  LEGGI TEAM DAL .SAV' = '↻  READ TEAM FROM .SAV'; '◉  LEGGI LIVE mGBA' = '◉  READ LIVE FROM mGBA'
+        '◉  LEGGI LIVE mGBA' = '◉  READ LIVE FROM mGBA'
     }
     foreach ($node in @($xaml.SelectNodes('//*[@Content]'))) {
         $content = [string]$node.GetAttribute('Content')
@@ -306,7 +212,6 @@ if ($global:TrackerLanguage -eq 'en') {
     }
     $staticXamlTooltipTranslations = @{
         "Seleziona l'eseguibile del tuo emulatore" = 'Select your emulator executable'
-        'Seleziona il file .sav creato da VisualBoyAdvance-M' = 'Select the .sav file created by VisualBoyAdvance-M'
         'Apre la pagina ufficiale di mGBA: serve per il tracker in diretta' = 'Opens the official mGBA page: needed for the live tracker'
         'La tua Pokémon Rossofuoco USA 1.0 originale: la ROM della Kaizo si crea da questa, solo sul tuo PC' = 'Your original Pokémon Fire Red USA 1.0: the Kaizo ROM is built from it, only on your PC'
         'Mette in uno ZIP borsa uova, Pokédex, storico, run salvate e preferenze' = 'Puts egg bag, Pokédex, history, saved runs and preferences in a ZIP'
@@ -327,7 +232,7 @@ if ($global:TrackerLanguage -eq 'en') {
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [Windows.Markup.XamlReader]::Load($reader)
 $controls = @{}
-@('BackupData','RestoreData','LaunchTab','TrackerTab','TeamTab','HistoryTab','ModeBox','PickEmulator','GetMgba','PickFireRed','WeekBox','PickSaveFromTeam','EmulatorPath','FireRedPath','SavePathFromTeam','StartGame','LaunchStatus','RunName','TrainerName','StarterName','NewRun','LaunchPanel','TrackerPanel','TeamPanel','HistoryPanel','TrackerTitle','TrackerSubtitle','SaveRun','FinishRun','ReadParty','ReadLiveParty','TeamStatus','TeamGrid','AttemptValue','DeathsValue','PbValue','AttemptPlus','DeathsPlus','PbPlus','NotesBox','BadgeList','MilestoneList','HistoryGrid') | ForEach-Object { $controls[$_] = $window.FindName($_) }
+@('BackupData','RestoreData','LaunchTab','TrackerTab','TeamTab','HistoryTab','ModeBox','PickEmulator','GetMgba','PickFireRed','WeekBox','EmulatorPath','FireRedPath','StartGame','LaunchStatus','RunName','TrainerName','StarterName','NewRun','LaunchPanel','TrackerPanel','TeamPanel','HistoryPanel','TrackerTitle','TrackerSubtitle','SaveRun','FinishRun','ReadLiveParty','TeamStatus','TeamGrid','AttemptValue','DeathsValue','PbValue','AttemptPlus','DeathsPlus','PbPlus','NotesBox','BadgeList','MilestoneList','HistoryGrid') | ForEach-Object { $controls[$_] = $window.FindName($_) }
 
 # Scelta della lingua in alto a destra: cambiandola il launcher si riapre nella lingua nuova.
 $languageBox = New-TrackerLanguageBox -ScriptPath $PSCommandPath -Window $window
@@ -337,7 +242,6 @@ Show-TrackerVersion $window.FindName('Version')
 
 $controls.EmulatorPath.Text = [string]$settings.EmulatorPath
 $controls.FireRedPath.Text = [string]$settings.FireRedPath
-$controls.SavePathFromTeam.Text = [string]$settings.SavePath
 $script:activeRun = $null
 
 function Set-Tab {
@@ -398,13 +302,6 @@ function Save-ActiveRun {
     $controls.LaunchStatus.Text = (L 'Run salvata alle' 'Run saved at') + " $($script:activeRun.Updated)."
 }
 
-function Set-SavePath {
-    param([string]$Path)
-    $settings.SavePath = $Path
-    $controls.SavePathFromTeam.Text = $Path
-    Save-JsonFile $settingsPath $settings
-}
-
 function Get-WeekRomPath { param([string]$Week) return Join-Path $appRoot "KaizoOfflineITA-$Week.gba" }
 
 # La run in corso salvata dal bridge accanto alla ROM (log.autosave), se c'è e se l'auto-save non è spento nel tracker.
@@ -429,31 +326,7 @@ function Update-WeekList {
 function Select-Week {
     param([string]$Week)
     $settings.Week = $Week
-    # Il .sav della settimana, per leggere il team dal salvataggio.
-    Set-SavePath ([IO.Path]::ChangeExtension((Get-WeekRomPath $Week), '.sav'))
-}
-
-function Read-PartyFromSave {
-    $savePath = $controls.SavePathFromTeam.Text
-    if (-not (Test-Path -LiteralPath $savePath)) {
-        $controls.TeamStatus.Foreground = '#FFB6B6'
-        $controls.TeamStatus.Text = L 'Scegli prima un file .sav valido.' 'Select a valid .sav file first.'
-        return
-    }
-    try {
-        $party = @(Get-FireRedParty -Path $savePath)
-        $controls.TeamGrid.ItemsSource = $party
-        $controls.TeamStatus.Foreground = '#7AF4E8'
-        $controls.TeamStatus.Text = L "Team aggiornato: $($party.Count) Pokémon letti alle $(Get-Date -Format 'HH:mm:ss'). Se hai appena preso un Pokémon, salva nel gioco e premi di nuovo Leggi team." "Team updated: $($party.Count) Pokémon read at $(Get-Date -Format 'HH:mm:ss'). If you have just obtained a Pokémon, save in-game and click Read team again."
-        if ($script:activeRun -and [string]::IsNullOrWhiteSpace($script:activeRun.Starter) -and $party.Count -gt 0) {
-            $script:activeRun.Starter = $party[0].Pokemon
-            Update-TrackerView
-        }
-    } catch {
-        $controls.TeamGrid.ItemsSource = @()
-        $controls.TeamStatus.Foreground = '#FFB6B6'
-        $controls.TeamStatus.Text = (L 'Lettura non riuscita:' 'Read failed:') + " $($_.Exception.Message)"
-    }
+    Save-JsonFile $settingsPath $settings
 }
 
 function Read-PartyFromLiveBridge {
@@ -549,12 +422,6 @@ $controls.WeekBox.Add_SelectionChanged({
     Select-Week $controls.WeekBox.SelectedItem.Week
     $controls.LaunchStatus.Text = L "Settimana del $($controls.WeekBox.SelectedItem.Label): la sua ROM si crea o si aggiorna con AVVIA LA ROM." "Week of $($controls.WeekBox.SelectedItem.Label): its ROM is built or updated by LAUNCH ROM."
 })
-$pickSave = {
-    $dialog = New-Object Microsoft.Win32.OpenFileDialog; $dialog.Filter = L 'Salvataggi GBA (*.sav)|*.sav|Tutti i file (*.*)|*.*' 'GBA saves (*.sav)|*.sav|All files (*.*)|*.*'
-    if ($dialog.ShowDialog()) { Set-SavePath $dialog.FileName }
-}
-$controls.PickSaveFromTeam.Add_Click($pickSave)
-$controls.ReadParty.Add_Click({ Read-PartyFromSave })
 $controls.ReadLiveParty.Add_Click({ Read-PartyFromLiveBridge })
 $controls.StartGame.Add_Click({
     $emulator = $controls.EmulatorPath.Text; $fireRed = $controls.FireRedPath.Text

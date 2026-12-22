@@ -46,7 +46,7 @@ try {
     Assert-Throws { New-KaizoWeekRom -FireRedPath $FireRed -WeeksDir $weeks -Week '2026-01-01' -OutputPath "$temp\x.gba" -MapPath $map } '*Manca la patch*' 'Settimana senza patch'
     Assert-Throws { New-KaizoWeekRom -FireRedPath $out -WeeksDir $weeks -Week '2026-12-15' -OutputPath "$temp\x.gba" -MapPath $map } '*non è Pokémon Rossofuoco*' 'ROM diversa dalla Rossofuoco'
 
-    # Il launcher senza impostazioni: lista delle settimane, la più recente scelta da sola, la scelta cambia il .sav.
+    # Il launcher senza impostazioni: lista delle settimane, la più recente scelta da sola, la scelta resta salvata.
     $env:LOCALAPPDATA = $temp
     $appData = Join-Path $temp 'KaizoIronmonRunDesk'
     $source = [IO.File]::ReadAllText((Join-Path $PSScriptRoot '..\KaizoIronmonLauncher.ps1')).Replace('$PSScriptRoot', "'$(Join-Path $PSScriptRoot '..')'").Replace('$window.ShowDialog() | Out-Null', '')
@@ -56,6 +56,6 @@ try {
     if (@($controls.WeekBox.Items).Count -ne $list.Count -or $controls.WeekBox.SelectedItem.Week -ne $list[0] -or $saved.Week -ne $list[0]) { throw 'Lista del launcher o settimana di partenza sbagliata' }
     $controls.WeekBox.SelectedIndex = $list.Count - 1
     $saved = Get-Content (Join-Path $appData 'settings.json') -Raw | ConvertFrom-Json
-    if ($saved.Week -ne '2026-11-03' -or $saved.SavePath -ne (Join-Path $appData 'KaizoOfflineITA-2026-11-03.sav') -or $controls.SavePathFromTeam.Text -ne $saved.SavePath) { throw "Scelta della settimana: $($saved.Week) · $($saved.SavePath)" }
-    "OK: il launcher mostra le $($list.Count) settimane, parte dalla più recente e la scelta cambia il salvataggio"
+    if ($saved.Week -ne '2026-11-03') { throw "Scelta della settimana: $($saved.Week)" }
+    "OK: il launcher mostra le $($list.Count) settimane, parte dalla più recente e salva la scelta"
 } finally { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }

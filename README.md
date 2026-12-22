@@ -35,7 +35,7 @@ Hai scaricato una versione nuova? Chiudi mGBA e fai lo stesso dalla cartella nuo
 
 Nel launcher puoi anche, se vuoi:
 
-- in `Team dal .sav` premere `LEGGI LIVE mGBA` per vedere il tuo Pokémon letto dal gioco aperto (`LEGGI TEAM DAL .SAV` con la Kaizo non serve: il gioco non salva);
+- in `Team live` premere `LEGGI LIVE mGBA` per vedere il tuo Pokémon letto dal gioco aperto;
 - creare una run e segnare badge, traguardi, tentativi, KO, PB e note;
 - [copiare i tuoi dati](#copiare-i-tuoi-dati) in uno ZIP e rimetterli, anche su un altro PC.
 
@@ -135,13 +135,13 @@ Per controllare una patch nuova: `.\tools\TestKaizoRomBuilder.ps1 <Rossofuoco.gb
 
 ## Lettura automatica del team
 
-Il launcher legge localmente il salvataggio da 128 KiB di Pokémon Rossofuoco: squadra, livello, PS, natura e cromatismo. Dopo aver ottenuto o modificato un Pokémon, esegui un salvataggio nel gioco e premi di nuovo `LEGGI TEAM DAL .SAV`. La Kaizo di Poly nel gioco non salva: con lei usa `LEGGI LIVE mGBA`.
+In `Team live`, nel launcher, `LEGGI LIVE mGBA` legge dal gioco aperto il primo Pokémon della squadra: livello, PS, natura e cromatismo. Premilo di nuovo per aggiornarlo.
 
-Per proteggere la privacy, la ROM e il salvataggio non vengono caricati o trasmessi online. Le hack che cambiano la struttura del salvataggio di Rossofuoco potrebbero non essere compatibili.
+Per proteggere la privacy, la ROM e le run salvate non vengono caricate o trasmesse online.
 
 ## Overlay live senza salvataggi
 
-Per le hack che non consentono salvataggi, il pacchetto include un overlay da stream e bridge Lua che leggono la RAM: non richiedono né creano salvataggi.
+Per le hack che non consentono salvataggi, il pacchetto include un overlay da stream e bridge Lua che leggono la RAM e non hanno bisogno di salvataggi.
 
 1. Con `AVVIA LA ROM` e mGBA, overlay e bridge partono da soli; se chiudi l'overlay, `AVVIA LA ROM` lo riapre. Puoi posizionare e ridimensionare la finestra per OBS.
 2. Se il bridge non si è caricato da solo (il launcher lo dice) o hai aperto mGBA da te: in **mGBA 0.10.x** scegli `Tools` → `Scripting...` → `File` → `Load script...`, quindi carica **`mGBA-KaizoBridge.lua`**. mGBA 0.10 non sa caricare uno script all'avvio: il launcher usa quei menu al posto tuo.
