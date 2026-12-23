@@ -63,7 +63,7 @@ local function clone(value) local copy = {}; for k, v in pairs(value) do copy[k]
 PARTY_SIZE, MON_SIZE, POLY_HIGH_BUFFER, POLY_LOW_BUFFER, next_transition_probe_frame, battle_was_active = 6, 100, 0, 1000, math.huge, true
 POLY_BATTLE_PLAYER_INFO, POLY_LIVE_BATTLE_PLAYER, POLY_BATTLE_ENEMY_INFO, POLY_LIVE_BATTLE_ENEMY = 'player', 'player', 'copy', 'live'
 first_valid_party = function(bases) return clone(bases[1] == POLY_LOW_BUFFER and party[1] or ram.player) end
-read_poly_battle_info = function(address) return clone(ram[address]) end
+read_poly_battle_info = function(address) return ram[address] and clone(ram[address]) end
 u32 = function(address) local member = party[(address - POLY_LOW_BUFFER) / MON_SIZE + 1]; return member and member.personality or 0 end
 unsigned32, merge_player_battle, merge_live_ability, apply_cached_live_ability, apply_verified_party_metadata = same, same, same, same, same
 game_reports_active_battle, remember_live_ability, serialized_move_count = function() return true end, same, function() return 4 end
@@ -85,4 +85,10 @@ for label, order in pairs({ ['lead first in the party'] = { cottonee, bronzong }
     expect(label, 'Lotta con un allenatore: COTTONEE Lv 12', 'Sconfitto COTTONEE Lv 12' .. down,
         "L'avversario manda in campo BRONZONG Lv 10", 'Sconfitto BRONZONG Lv 10' .. down)
 end
-print('Run log: stale opponent, stale PP, late trainer command, restart, older state and opponent on the field OK')
+-- Dopo una fuga si ritrova lo stesso Pokémon allo stesso livello: la copia live è ancora quella di prima, l'altra è già vuota.
+local fled, met = mon('HOUNDOOM', 11, 12, 10, 5), mon('HOUNDOOM', 11, 30, 10, 6)
+party, ram = { clone(met) }, { player = rested, live = fled }
+assert(select(2, resolve()).hp == 30, 'HP of the Pokémon the player ran away from')
+ram.live = clone(met); ram.live.hp = 17
+assert(select(2, resolve()).hp == 17, 'live HP during the battle')
+print('Run log: stale opponent, stale PP, late trainer command, restart, older state, opponent on the field and same Pokemon met again OK')

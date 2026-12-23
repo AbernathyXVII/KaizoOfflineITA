@@ -86,7 +86,7 @@ do
         return text
     end
 end
-local BRIDGE_REVISION = "R102"
+local BRIDGE_REVISION = "R103"
 local SCRIPT_BUFFER = console:createBuffer("Kaizo Bridge")
 SCRIPT_BUFFER:print("Bridge " .. BRIDGE_REVISION .. " caricato.\n")
 -- Poly ricompila la ROM ogni settimana e gli indirizzi cambiano: il launcher li ritrova
@@ -2306,7 +2306,8 @@ local function resolve_live_parties()
             low = apply_verified_party_metadata(enemy_battle_live, "enemy")
             switched_enemy = true
             scan_diagnostic = "Avversario attivo verificato dalle due copie live."
-        else
+        elseif live_in_party then
+            -- Dopo una fuga o una cattura capita di ritrovare lo stesso Pokémon allo stesso livello: nome e livello non bastano.
             low = merge_live_hp(low, enemy_battle_live, false)
             low = merge_live_ability(low, enemy_battle_live)
         end
