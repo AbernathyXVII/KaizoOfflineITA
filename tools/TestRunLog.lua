@@ -19,7 +19,7 @@ assert((loadstring or load)(source:sub(first, last)))()
 local log = battle_conditions.run_log
 
 local function mon(name, level, hp, pp, personality)
-    return { name = name, level = level, hp = hp, max_hp = 30, personality = personality, moves = '542:' .. pp .. ':10:HURRICANE:' }
+    return { name = name, level = level, hp = hp, max_hp = 30, personality = personality, ability = -1, moves = '542:' .. pp .. ':10:HURRICANE:' }
 end
 local function ticks(count, player, enemy, battle)
     for _ = 1, count do frame = frame + 15; log.tick(player, enemy, battle) end
@@ -67,7 +67,7 @@ read_poly_battle_info = function(address) local record = ram[address == POLY_LIV
 u32 = function(address) local mon = address == POLY_LIVE_BATTLE_ENEMY + 0x4A and ram.live or party[(address - POLY_LOW_BUFFER) / MON_SIZE + 1]; return mon and mon.personality or 0 end
 unsigned32, merge_player_battle, merge_live_ability, apply_cached_live_ability, apply_verified_party_metadata = same, same, same, same, same
 game_reports_active_battle, remember_live_ability, serialized_move_count = function() return true end, same, function() return 4 end
-normalized_species_name = string.upper
+normalized_species_name, live_ability_cache = string.upper, { player = {}, enemy = {}, entered = {} }
 merge_live_hp = function(low, live) if low.name == live.name then low.hp = live.hp end return low end
 local resolve = assert((loadstring or load)(block('battle_conditions.live_is_current = function()', '\nlocal function read_poly_battle_info')
     .. block('local function same_mon_identity', '\nlocal function ability_signature')
@@ -93,4 +93,26 @@ party, ram = { clone(met) }, { player = rested, live = fled }
 assert(select(2, resolve()).hp == 30, 'HP of the Pokémon the player ran away from')
 ram.live = clone(met); ram.live.hp = 17
 assert(select(2, resolve()).hp == 17, 'live HP during the battle')
-print('Run log: stale opponent, stale PP, late trainer command, restart, older state, opponent on the field and same Pokemon met again OK')
+
+-- L'abilità: in lotta può cambiare (Traccia, o una Mega che cambia anche le statistiche). Finita la lotta torna quella d'ingresso.
+-- Nella squadra non è scritta (-1), quindi si vede solo quella che il bridge ricorda.
+local fighting = true
+game_reports_active_battle, POLY_LIVE_BATTLE_PLAYER = function() return fighting end, 'mine'
+looks_like_captured_residue, move_probe = function() return false end, {}
+resolve = assert((loadstring or load)(block('battle_conditions.live_is_current = function()', '\nlocal function read_poly_battle_info')
+    .. block('local function same_mon_identity', '\n-- Fuori battaglia il PartyPokemon')
+    .. block('local function merge_live_ability', '\nlocal function read_battle_mon_from_buffer')
+    .. block('local function resolve_live_parties()', '\n-- Gli stadi sono separati') .. 'return resolve_live_parties'))()
+local function shown(ability, attack)
+    fighting, ram.mine = ability ~= nil, ability and clone(ram.player) or ram.mine
+    if ability then ram.mine.ability, ram.mine.atk = ability, attack end
+    return resolve().ability
+end
+ram.player = rested
+assert(shown(36) == 36 and shown(22) == 22, 'ability in battle')
+assert(shown() == 36, 'own ability after Trace'); assert(shown() == 36, 'and it stays')
+assert(shown(36) == 36); shown(55, 140); assert(shown() == 36, 'own ability after a Mega Evolution')
+ram.mine, fighting = nil, true; assert(resolve().ability == 36, 'first moments of the next battle')
+assert(shown(50) == 50 and shown() == 50, 'ability changed between two battles')
+ram.player = tired; assert(shown() == 50, 'same Pokemon'); ram.player = cottonee; assert(shown() == -1, 'another Pokemon')
+print('Run log: stale opponent, stale PP, late trainer command, restart, older state, opponent on the field, same Pokemon met again and own ability after a battle OK')

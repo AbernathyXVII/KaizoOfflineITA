@@ -86,7 +86,7 @@ do
         return text
     end
 end
-local BRIDGE_REVISION = "R104"
+local BRIDGE_REVISION = "R105"
 local SCRIPT_BUFFER = console:createBuffer("Kaizo Bridge")
 SCRIPT_BUFFER:print("Bridge " .. BRIDGE_REVISION .. " caricato.\n")
 -- Poly ricompila la ROM ogni settimana e gli indirizzi cambiano: il launcher li ritrova
@@ -165,7 +165,9 @@ local orders = {
 -- trasferirsi a un altro Pokémon con lo stesso nome o livello.
 local live_ability_cache = {
     player = { signature = nil, ability = -1 },
-    enemy = { signature = nil, ability = -1 }
+    enemy = { signature = nil, ability = -1 },
+    -- Per PID, l'abilità con cui ogni tuo Pokémon è entrato in lotta: quella vera, prima di Traccia, Baratto o di una Mega.
+    entered = {}
 }
 
 -- mGBA usa metodi con ':'. Le operazioni sono mantenute senza librerie bit
@@ -2135,6 +2137,13 @@ local function resolve_live_parties()
             or (last_player and same_ability_identity(last_player, residual_player_live))) then
             remember_live_ability("player", residual_player_live)
         end
+        -- Finita la lotta torna l'abilità vera. Conta il PID: dopo una Mega o un livello nuovo le statistiche non coincidono più.
+        local entered, mine = live_ability_cache.entered, high or last_player
+        entered.active = nil
+        if mine and same_player_pid(mine, entered[mine.personality]) then
+            mine.ability = entered[mine.personality].ability
+            remember_live_ability("player", mine)
+        end
         if high then
             high = merge_live_ability(high, residual_player_live)
             high = apply_cached_live_ability(high, "player")
@@ -2195,7 +2204,13 @@ local function resolve_live_parties()
     local enemy_battle_live = read_poly_battle_info(POLY_LIVE_BATTLE_ENEMY, true)
     -- Questi sono gli unici record che contengono l'ID abilità randomizzato
     -- assegnato dalla patch. La cache non usa mai lo slot statico specie.
-    if player_battle_live then remember_live_ability("player", player_battle_live) end
+    if player_battle_live then
+        remember_live_ability("player", player_battle_live)
+        local entered, pid = live_ability_cache.entered, player_battle_live.personality
+        if entered.active ~= pid and player_battle_live.ability > 0 then
+            entered.active, entered[pid] = pid, { name = player_battle_live.name, personality = pid, ability = player_battle_live.ability }
+        end
+    end
     if enemy_battle_live then remember_live_ability("enemy", enemy_battle_live) end
 
     -- Fallback immediato soltanto nella breve finestra in cui il nemico non
@@ -3515,6 +3530,7 @@ local function reset_run_state()
     battle_metadata_probe.enemy = { signature = nil, result = nil, next_frame = 0 }
     live_ability_cache.player = { signature = nil, ability = -1 }
     live_ability_cache.enemy = { signature = nil, ability = -1 }
+    live_ability_cache.entered = {}
     enemy_nature_probe_signature = nil
     scan_diagnostic = "Nuova run: in attesa del primo Pokémon."
 end
