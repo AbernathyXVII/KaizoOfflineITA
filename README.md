@@ -112,7 +112,7 @@ Il launcher non contiene ROM. Contiene le patch `.mxp` di StartAB, una per setti
 1. Procurati la tua copia di **Pokémon Rossofuoco** (SHA-256 `3d0c79f1…a8ac`).
 2. In `EMULATORE` il launcher usa da solo mGBA 0.10.5 della cartella `mgba` (serve per il tracker in diretta). È in modalità portatile: le sue impostazioni restano in quella cartella. Premi `Sfoglia` solo se vuoi usare un altro emulatore, oppure `Scarica mGBA` per la pagina ufficiale.
 3. Nel riquadro della ROM di Rossofuoco premi `Sfoglia` e scegli la tua Rossofuoco. Il launcher rifiuta una ROM diversa o modificata.
-4. Scegli la settimana e premi `AVVIA LA ROM`. Il launcher applica la patch di quella settimana e le modifiche di KaizoOfflineITA (scouting a 8, 11 e 42, saggi rimossi, schermata «Save failed» bloccata), crea la ROM da giocare, per esempio `KaizoOfflineITA-2026-12-15.gba`, in `%LOCALAPPDATA%\KaizoIronmonRunDesk` e la apre in mGBA. Poi carica da solo il bridge in mGBA (per un attimo si vede la finestra `Scripting`) e apre il tracker in diretta, se non è già aperto. I tuoi file originali non vengono modificati.
+4. Scegli la settimana e premi `AVVIA LA ROM`. Il launcher applica la patch di quella settimana e le modifiche di KaizoOfflineITA (scouting a 8, 11 e 42, saggi rimossi, schermata «Save failed» bloccata, niente crash premendo `A` davanti ai Pokémon selvatici della mappa), crea la ROM da giocare, per esempio `KaizoOfflineITA-2026-12-15.gba`, in `%LOCALAPPDATA%\KaizoIronmonRunDesk` e la apre in mGBA. Poi carica da solo il bridge in mGBA (per un attimo si vede la finestra `Scripting`) e apre il tracker in diretta, se non è già aperto. I tuoi file originali non vengono modificati.
 
 **Settimane.** In `SETTIMANA DELLA KAIZO` scegli quale patch giocare: la più recente è in cima ed è quella scelta la prima volta. Ogni settimana ha la sua ROM, la sua run salvata e i suoi stati di mGBA. `AVVIA LA ROM` ricrea la ROM ogni volta, così ha sempre le modifiche più recenti di KaizoOfflineITA.
 
@@ -124,12 +124,14 @@ Il launcher non contiene ROM. Contiene le patch `.mxp` di StartAB, una per setti
 
 Poly aggiorna la patch ogni settimana e ricompila la ROM, quindi tutto si sposta. Il launcher ritrova da solo:
 
-- la tabella dei livelli dello scouting, i due saggi e l'inizio della schermata «Save failed», per rifare le stesse modifiche;
+- la tabella dei livelli dello scouting, i due saggi, l'inizio della schermata «Save failed» e la routine che dà lo script dei personaggi, per rifare le stesse modifiche;
 - gli indirizzi che servono al bridge, confrontando il codice con le impronte di `KaizoSignatures.json` (solo hash). Li scrive in `%LOCALAPPDATA%\KaizoIronmonRunDesk\KaizoOfflineITA-map.lua` ogni volta che premi `AVVIA LA ROM`; il bridge legge quel file e non funziona su una ROM diversa da quella per cui è stato scritto.
 
 Se qualcosa non si ritrova, il launcher lo dice invece di creare una ROM sbagliata. Il pronostico dello starter del rivale replica una routine di Poly: se Poly la cambia, resta spento finché non si aggiornano le firme in `KaizoSignatures.json`. Con la patch del 15/12/2026 la routine è compilata in modo diverso ma dà gli stessi risultati, e il pronostico funziona.
 
 La schermata «Save failed. Checking the backup memory…» è bloccata perché nella patch di Poly non segnala un vero errore. Un salvataggio fallito davvero non la apre più, perché la funzione che lo faceva è vuota. Parte solo quando un'altra parte del gioco scrive per sbaglio sul suo segnale: allora salva di nuovo e lascia la grafica della mappa rovinata. Sul sito di StartAB può ancora comparire.
+
+Premere `A` davanti a un Pokémon selvatico che gira sulla mappa, nella patch di Poly, fa partire uno script che non esiste, e il gioco può andare in crash. Qui quello script non parte più, in tutte le settimane. Per lottare basta camminargli contro, come sempre.
 
 Per controllare una patch nuova: `.\tools\TestKaizoRomBuilder.ps1 <Rossofuoco.gba> <patch.mxp>` mostra cosa trova e cosa resta spento. `.\tools\TestKaizoWeeks.ps1 <Rossofuoco.gba>` prova tutte le settimane della cartella `settimane`.
 

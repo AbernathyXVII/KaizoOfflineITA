@@ -34,6 +34,8 @@ function Set-KaizoChanges {
     $check = [KaizoMapEngine]::FindSaveFailedCheck($Rom)
     if ($check.Count -ne 1) { throw 'Non trovo la schermata Save failed nella patch: forse Poly l''ha cambiata.' }
     $Rom[$check[0]] = 0x00; $Rom[$check[0] + 1] = 0x20
+    # A davanti a un Pokémon selvatico che cammina sulla mappa: niente più script inesistente, che a volte mandava il gioco in crash.
+    if ([KaizoMapEngine]::FixScriptGetter($Rom) -ne 1) { throw 'Non trovo la routine degli script dei personaggi nella patch: forse Poly l''ha cambiata.' }
 }
 
 # Formato MXP1 (lettore ufficiale di StartAB): intestazione di 32 byte, poi blocchi offset/lunghezza/dati;
@@ -112,11 +114,15 @@ function New-KaizoWeekRom {
     $rom = Read-KaizoMxp -FireRedPath $FireRedPath -MxpPath $source
     $firstTime = -not [IO.File]::Exists($OutputPath)
     $map = Write-KaizoRom -Rom $rom -OutputPath $OutputPath -MapPath $MapPath -Label "startab-$($Week -replace '-', '')"
-    if ($firstTime -and $LegacyRomPath -and [IO.File]::Exists($LegacyRomPath) -and
-        (Get-KaizoSha256 ([IO.File]::ReadAllBytes($LegacyRomPath))) -eq (Get-KaizoSha256 $rom)) {
-        foreach ($ext in @('sav') + @(1..9 | ForEach-Object { "ss$_" })) {
-            $from = [IO.Path]::ChangeExtension($LegacyRomPath, $ext); $to = [IO.Path]::ChangeExtension($OutputPath, $ext)
-            if ([IO.File]::Exists($from) -and -not [IO.File]::Exists($to)) { [IO.File]::Copy($from, $to) }
+    if ($firstTime -and $LegacyRomPath -and [IO.File]::Exists($LegacyRomPath)) {
+        $legacy = [IO.File]::ReadAllBytes($LegacyRomPath)
+        # La vecchia ROM unica è di prima di questa correzione: senza, non sarebbe mai uguale.
+        $null = [KaizoMapEngine]::FixScriptGetter($legacy)
+        if ((Get-KaizoSha256 $legacy) -eq (Get-KaizoSha256 $rom)) {
+            foreach ($ext in @('sav') + @(1..9 | ForEach-Object { "ss$_" })) {
+                $from = [IO.Path]::ChangeExtension($LegacyRomPath, $ext); $to = [IO.Path]::ChangeExtension($OutputPath, $ext)
+                if ([IO.File]::Exists($from) -and -not [IO.File]::Exists($to)) { [IO.File]::Copy($from, $to) }
+            }
         }
     }
     return $map

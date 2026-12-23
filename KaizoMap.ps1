@@ -129,6 +129,37 @@ public static class KaizoMapEngine {
         return list.ToArray();
     }
 
+    // Routine che dà lo script di un personaggio della mappa: ne cerca la scheda nell'elenco della mappa (BL) e legge lo script da lì
+    // (LDR r0,[r0,#0x10]) senza guardare se l'ha trovata. I Pokémon selvatici che camminano sulla mappa non sono nell'elenco:
+    // premendo A davanti a loro parte uno script inesistente, che a volte manda il gioco in crash.
+    // Poly la compila in due modi (3/11 e 5/12, poi 15/12): cambia solo l'inizio, che moltiplica per 36 il numero del personaggio.
+    static readonly int[][] ScriptGetter = {
+        new[] { 0x0600, 0x0E02, 0x0D40, 0x4B08, 0x1880, 0x0080, 0x181B, 0x7A18, 0xB500, 0x28FE, 0xD006, 0x7A9A, 0x7A59, -1, -1, 0x6900, 0xBC02, 0x4708, 0x4801, 0xE7FB },
+        new[] { 0x00C2, 0x1812, 0x4B07, 0x0092, 0x189B, 0x7A18, 0xB500, 0x28FE, 0xD006, 0x7A9A, 0x7A59, -1, -1, 0x6900, 0xBC02, 0x4708, 0x4801, 0xE7FB } };
+    // La stessa routine con una moltiplicazione più corta (MOVS r2,#36; MULS r2,r0): nel posto liberato entra CMP r0,#0; BEQ,
+    // e senza scheda il risultato è 0, cioè nessuno script. Le prime due istruzioni servono solo alla prima forma. POP {pc} basta: la chiamano solo routine Thumb.
+    static readonly int[] ScriptGetterFixed = { 0x0600, 0x0E00, 0x2224, 0x4342, 0x4B07, 0x189B, 0x7A18, 0xB500, 0x28FE, 0xD007, 0x7A9A, 0x7A59, -1, -1, 0x2800, 0xD000, 0x6900, 0xBD00, 0x4801, 0xE7FC };
+
+    // Corregge la routine al suo posto, se è una sola. Restituisce quante ne ha trovate.
+    public static int FixScriptGetter(byte[] rom) {
+        int romEnd = Math.Min(CodeEnd, rom.Length), count = 0, size = 0, end = 0;
+        foreach (int[] code in ScriptGetter)
+            for (int i = 0; i + 2 * code.Length <= romEnd; i += 4) {
+                int k = 0;
+                while (k < code.Length && (code[k] < 0 || U16(rom, i + 2 * k) == code[k])) k++;
+                if (k == code.Length) { count++; size = k; end = i + 2 * k; }
+            }
+        if (count != 1) return count;
+        // La BL finisce due byte più indietro: la distanza da saltare aumenta di uno (si conta in mezze parole).
+        int call = ((U16(rom, end - 14) & 0x7FF) << 11 | (U16(rom, end - 12) & 0x7FF)) + 1;
+        for (int k = 1; k <= size; k++) {
+            int h = ScriptGetterFixed[ScriptGetterFixed.Length - k];
+            if (h < 0) h = k == 7 ? 0xF800 | (call & 0x7FF) : 0xF000 | (call >> 11 & 0x7FF);
+            rom[end - 2 * k] = (byte)h; rom[end - 2 * k + 1] = (byte)(h >> 8);
+        }
+        return count;
+    }
+
     // Casella con cui il sito manda i comandi alla ROM (per esempio "CMD_HATCH_EGG;<tipo>$"): il codice che la legge
     // cita il suo indirizzo e subito dopo il magic 0xCD1234AB. Restituisce l'indirizzo, o -1 se manca o non è unico.
     public static long FindHostMailbox(byte[] rom) {

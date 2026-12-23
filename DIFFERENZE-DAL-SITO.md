@@ -44,6 +44,8 @@ Lo storico conta le run fatte. Tutto resta sul PC.
 
 **Schermata «Save failed».** Nella patch di Poly non segnala un vero errore di salvataggio. Parte quando un'altra parte del gioco scrive per sbaglio sul suo segnale, salva di nuovo e lascia la grafica della mappa rovinata. Offline è bloccata; sul sito può ancora comparire.
 
+**`A` davanti ai Pokémon selvatici della mappa.** Nella patch di Poly, premere `A` davanti a un Pokémon selvatico che gira sulla mappa fa partire uno script che non esiste, e il gioco può andare in crash. Offline quello script non parte più: per lottare basta camminargli contro, come sempre. Sul sito non è stato provato.
+
 **Emulatore e salvataggi.** Si gioca con mGBA sul PC invece che nel browser. Dal menu del gioco non si salva e a ogni avvio la ROM comincia una run nuova. Offline il bridge salva da solo la run in corso, ogni 10 secondi e all'inizio di ogni lotta, e il launcher ti chiede se riprenderla: si spegne con la casella `Auto-save` del tracker. Ci sono anche gli stati di mGBA.
 
 **Patch nuove.** Ogni settimana la `.mxp` nuova va aggiunta nella cartella `settimane`. Il launcher rifà da solo le modifiche qui sopra e ritrova gli indirizzi che servono al tracker. Se non li trova, lo dice invece di creare una ROM sbagliata.
