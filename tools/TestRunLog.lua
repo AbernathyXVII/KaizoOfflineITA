@@ -61,15 +61,16 @@ local party, ram = {}, {}
 local function same(value) return value end
 local function clone(value) local copy = {}; for k, v in pairs(value) do copy[k] = v end; return copy end
 PARTY_SIZE, MON_SIZE, POLY_HIGH_BUFFER, POLY_LOW_BUFFER, next_transition_probe_frame, battle_was_active = 6, 100, 0, 1000, math.huge, true
-POLY_BATTLE_PLAYER_INFO, POLY_LIVE_BATTLE_PLAYER, POLY_BATTLE_ENEMY_INFO, POLY_LIVE_BATTLE_ENEMY = 'player', 'player', 'copy', 'live'
+POLY_BATTLE_PLAYER_INFO, POLY_LIVE_BATTLE_PLAYER, POLY_BATTLE_ENEMY_INFO, POLY_LIVE_BATTLE_ENEMY = 'player', 'player', 'copy', 5000
 first_valid_party = function(bases) return clone(bases[1] == POLY_LOW_BUFFER and party[1] or ram.player) end
-read_poly_battle_info = function(address) return ram[address] and clone(ram[address]) end
-u32 = function(address) local member = party[(address - POLY_LOW_BUFFER) / MON_SIZE + 1]; return member and member.personality or 0 end
+read_poly_battle_info = function(address) local record = ram[address == POLY_LIVE_BATTLE_ENEMY and 'live' or address]; return record and clone(record) end
+u32 = function(address) local mon = address == POLY_LIVE_BATTLE_ENEMY + 0x4A and ram.live or party[(address - POLY_LOW_BUFFER) / MON_SIZE + 1]; return mon and mon.personality or 0 end
 unsigned32, merge_player_battle, merge_live_ability, apply_cached_live_ability, apply_verified_party_metadata = same, same, same, same, same
 game_reports_active_battle, remember_live_ability, serialized_move_count = function() return true end, same, function() return 4 end
 normalized_species_name = string.upper
 merge_live_hp = function(low, live) if low.name == live.name then low.hp = live.hp end return low end
-local resolve = assert((loadstring or load)(block('local function same_mon_identity', '\nlocal function ability_signature')
+local resolve = assert((loadstring or load)(block('battle_conditions.live_is_current = function()', '\nlocal function read_poly_battle_info')
+    .. block('local function same_mon_identity', '\nlocal function ability_signature')
     .. block('local function resolve_live_parties()', '\n-- Gli stadi sono separati') .. 'return resolve_live_parties'))()
 local function field(on_field, hp)
     ram.copy, ram.live = clone(on_field), clone(on_field); ram.live.hp = hp
@@ -87,6 +88,7 @@ for label, order in pairs({ ['lead first in the party'] = { cottonee, bronzong }
 end
 -- Dopo una fuga si ritrova lo stesso Pokémon allo stesso livello: la copia live è ancora quella di prima, l'altra è già vuota.
 local fled, met = mon('HOUNDOOM', 11, 12, 10, 5), mon('HOUNDOOM', 11, 30, 10, 6)
+ticks(1, rested, nil, false)
 party, ram = { clone(met) }, { player = rested, live = fled }
 assert(select(2, resolve()).hp == 30, 'HP of the Pokémon the player ran away from')
 ram.live = clone(met); ram.live.hp = 17

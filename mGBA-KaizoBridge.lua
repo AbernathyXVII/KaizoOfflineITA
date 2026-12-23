@@ -86,7 +86,7 @@ do
         return text
     end
 end
-local BRIDGE_REVISION = "R103"
+local BRIDGE_REVISION = "R104"
 local SCRIPT_BUFFER = console:createBuffer("Kaizo Bridge")
 SCRIPT_BUFFER:print("Bridge " .. BRIDGE_REVISION .. " caricato.\n")
 -- Poly ricompila la ROM ogni settimana e gli indirizzi cambiano: il launcher li ritrova
@@ -1235,7 +1235,26 @@ local function read_battle_mon_from_buffer(buffer, offset)
     }
 end
 
+-- Variabili di battaglia Poly ricavate dal codice della ROM: gBattleWeather
+-- a 0x020003C0; status1/status2 ai rispettivi offset +0x4E/+0x52 dei
+-- record live compatti. Non pubblicare il vecchio BattleMon fuori lotta.
+local battle_conditions = {}
+
+-- Le copie live dei due Pokémon si riempiono insieme circa mezzo secondo dopo l'inizio della lotta: fino ad allora sono quelle
+-- della lotta prima. Lo dice l'avversario, che dev'essere nella squadra di adesso; dopo un secondo valgono comunque.
+battle_conditions.live_is_current = function()
+    local from = battle_conditions.run_log and battle_conditions.run_log.battle_from
+    if from and emu:currentFrame() - from >= 60 then return true end
+    local pid = u32(POLY_LIVE_BATTLE_ENEMY + 0x4A)
+    for slot = 0, PARTY_SIZE - 1 do
+        if pid ~= 0 and u32(POLY_LOW_BUFFER + slot * MON_SIZE) == pid then return true end
+    end
+    return false
+end
+
 local function read_poly_battle_info(address, live_pp)
+    -- Il tuo Pokémon è lo stesso della lotta prima: senza questo controllo ne riprenderebbe PS, PP, frecce, tipi e abilità.
+    if address == POLY_LIVE_BATTLE_PLAYER and game_reports_active_battle() and not battle_conditions.live_is_current() then return nil end
     local atk, def, spe = u16(address), u16(address + 2), u16(address + 4)
     local spa, spd = u16(address + 6), u16(address + 8)
     local hp, level, max_hp = u16(address + 0x28), u8(address + 0x2A), u16(address + 0x2C)
@@ -2280,19 +2299,14 @@ local function resolve_live_parties()
         -- subito al nuovo ingresso: quando il primo è a 0 PS e l'altro è un
         -- Pokémon diverso con PS validi, quest'ultimo è l'avversario reale.
         local switched_enemy = false
-        -- A 0 PS le copie live restano sul Pokémon appena sconfitto finché non entra il prossimo. Valgono solo se è della squadra
-        -- di questa lotta: all'inizio sono ancora quelle della lotta di prima.
-        local live_in_party = false
-        for slot = 0, PARTY_SIZE - 1 do
-            live_in_party = live_in_party or (enemy_battle_live ~= nil
-                and unsigned32(u32(POLY_LOW_BUFFER + slot * MON_SIZE)) == enemy_battle_live.personality)
-        end
+        -- A 0 PS le copie live restano sul Pokémon appena sconfitto finché non entra il prossimo: valgono se sono di questa lotta.
+        local live_is_current = battle_conditions.live_is_current()
         if low.hp == 0 and enemy_battle_live and enemy_battle_live.hp > 0
             and not same_mon_identity(low, enemy_battle_live) then
             low = apply_verified_party_metadata(enemy_battle_live, "enemy")
             switched_enemy = true
             scan_diagnostic = "Cambio avversario: BattleMon live preferito alla copia KO."
-        elseif enemy_live and enemy_battle_live and (enemy_battle_live.hp > 0 or live_in_party)
+        elseif enemy_live and enemy_battle_live and (enemy_battle_live.hp > 0 or live_is_current)
             and enemy_live.personality and enemy_live.personality ~= 0
             and enemy_live.personality == enemy_battle_live.personality
             and same_ability_identity(enemy_live, enemy_battle_live)
@@ -2306,7 +2320,7 @@ local function resolve_live_parties()
             low = apply_verified_party_metadata(enemy_battle_live, "enemy")
             switched_enemy = true
             scan_diagnostic = "Avversario attivo verificato dalle due copie live."
-        elseif live_in_party then
+        elseif live_is_current then
             -- Dopo una fuga o una cattura capita di ritrovare lo stesso Pokémon allo stesso livello: nome e livello non bastano.
             low = merge_live_hp(low, enemy_battle_live, false)
             low = merge_live_ability(low, enemy_battle_live)
@@ -2475,11 +2489,6 @@ do
         return table.concat(stages, ":")
     end
 end
-
--- Variabili di battaglia Poly ricavate dal codice della ROM: gBattleWeather
--- a 0x020003C0; status1/status2 ai rispettivi offset +0x4E/+0x52 dei
--- record live compatti. Non pubblicare il vecchio BattleMon fuori lotta.
-local battle_conditions = {}
 
 local function serialize(mon)
     if mon == nil then return "" end
@@ -2823,7 +2832,7 @@ do
     battle_conditions.status = function(mon, address)
         if mon == nil then return nil end
         local status1, status2
-        if game_reports_active_battle() then
+        if game_reports_active_battle() and battle_conditions.live_is_current() then
             local live = read_poly_battle_info(address, true)
             if live == nil or mon.level ~= live.level
                 or not (same_live_ability_identity(mon, live) or same_player_pid(mon, live)) then
@@ -2832,7 +2841,8 @@ do
             status1, status2 = unsigned32(u32(address + 0x4E)), unsigned32(u32(address + 0x52))
         else
             -- PartyPokemon conserva lo stato permanente non cifrato; la
-            -- confusione è transitoria e non si usa fuori battaglia.
+            -- confusione è transitoria e non si usa fuori battaglia, né
+            -- finché la copia live è quella della lotta prima.
             if mon.status1 == nil then return nil end
             status1, status2 = unsigned32(mon.status1), 0
         end

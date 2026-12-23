@@ -30,4 +30,30 @@ expect(0, nil, 'species still unknown'); expect(1573, nil, 'species outside the 
 expect(700, nil, 'empty record')
 assert(conditions.player_types(nil, LIVE) == nil, 'no Pokemon')
 assert(conditions.enemy_types({ species = 254, level = 36 }, LIVE) == nil, 'opponent types are only the live ones')
-print('Player types: live, Mega Evolution, ROM species and unknown data OK')
+
+-- A inizio lotta la copia live del tuo Pokémon è ancora quella della lotta prima: vale quando l'avversario che le sta accanto è
+-- nella squadra di adesso, o dopo un secondo. Del lettore vero basta la prima parte, quella che decide se leggere.
+local function block(from, to) local at = assert(source:find(from, 1, true)); return source:sub(at, assert(source:find(to, at, true)) - 1) end
+local words, frame, fighting = {}, 100, true
+local PLAYER, ENEMY, PARTY = 5000, 5136, 1000
+local read, now = assert(compile([[
+local u32, emu, game_reports_active_battle, same_live_ability_identity, same_player_pid = ...
+local battle_conditions, PARTY_SIZE, MON_SIZE, POLY_LOW_BUFFER, POLY_LIVE_BATTLE_PLAYER, POLY_LIVE_BATTLE_ENEMY = {}, 6, 100, 1000, 5000, 5136
+local function unsigned32(value) return value end
+local function has_bit(value, bit) return math.floor(value / bit) % 2 == 1 end
+]] .. block('battle_conditions.live_is_current = function()', '\n    local atk, def, spe = u16(address)') .. '\n return { level = 36 } end\n'
+    .. block('    battle_conditions.status = function(mon, address)', '\nend\n') .. '\nreturn read_poly_battle_info, battle_conditions'))(
+    function(address) return words[address] or 0 end, { currentFrame = function() return frame end }, function() return fighting end,
+    function() return true end, function() return false end)
+words[PARTY], words[PARTY + 100], words[ENEMY + 0x4A] = 8, 9, 7
+words[PLAYER + 0x52] = 3 -- confuso nella lotta prima
+local mine = { level = 36, status1 = 8 }
+assert(read(PLAYER) == nil, 'your Pokemon as it was in the battle before')
+assert(read(ENEMY), 'the opponent record is checked by the caller')
+assert(now.status(mine, PLAYER) == 'poison', 'status from the party until the live record is current: ' .. tostring(now.status(mine, PLAYER)))
+now.run_log = { battle_from = 90 }; assert(read(PLAYER) == nil, 'too early')
+frame = 150; assert(read(PLAYER), 'after a second the live record counts anyway')
+frame, words[ENEMY + 0x4A] = 100, 9
+assert(read(PLAYER) and now.status(mine, PLAYER) == 'confusion', 'live record of this battle')
+fighting, words[ENEMY + 0x4A] = false, 7; assert(read(PLAYER), 'out of battle the last record is still used for the ability')
+print('Player types: live, Mega Evolution, ROM species and unknown data OK; live record of the battle before ignored OK')
