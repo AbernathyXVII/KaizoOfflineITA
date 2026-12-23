@@ -149,6 +149,11 @@ try {
         $got = Format-TrackerRunEvent $case[0] $case[1] 'x'
         if ($got -ne $case[2]) { throw "Diario: '$got' invece di '$($case[2])'" }
     }
+    # In inglese "an" davanti ad A, E e I; "One" si legge con la W.
+    $global:TrackerLanguage = 'en'
+    $got = (Format-TrackerRunEvent 'egg' @('found', '21') '') + ' ' + (Format-TrackerRunEvent 'egg' @('full', '35', '6') '')
+    $global:TrackerLanguage = 'it'
+    if ($got -ne 'You found an Easy Egg! You found a One Egg, but you already have 6 extra eggs: you left it there.') { throw "Diario in inglese: '$got'" }
     'Borsa uova: tutte le prove passate.'
 } finally {
     Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue

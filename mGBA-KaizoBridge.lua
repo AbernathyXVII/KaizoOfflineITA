@@ -86,7 +86,7 @@ do
         return text
     end
 end
-local BRIDGE_REVISION = "R101"
+local BRIDGE_REVISION = "R102"
 local SCRIPT_BUFFER = console:createBuffer("Kaizo Bridge")
 SCRIPT_BUFFER:print("Bridge " .. BRIDGE_REVISION .. " caricato.\n")
 -- Poly ricompila la ROM ogni settimana e gli indirizzi cambiano: il launcher li ritrova
@@ -2280,12 +2280,19 @@ local function resolve_live_parties()
         -- subito al nuovo ingresso: quando il primo è a 0 PS e l'altro è un
         -- Pokémon diverso con PS validi, quest'ultimo è l'avversario reale.
         local switched_enemy = false
+        -- A 0 PS le copie live restano sul Pokémon appena sconfitto finché non entra il prossimo. Valgono solo se è della squadra
+        -- di questa lotta: all'inizio sono ancora quelle della lotta di prima.
+        local live_in_party = false
+        for slot = 0, PARTY_SIZE - 1 do
+            live_in_party = live_in_party or (enemy_battle_live ~= nil
+                and unsigned32(u32(POLY_LOW_BUFFER + slot * MON_SIZE)) == enemy_battle_live.personality)
+        end
         if low.hp == 0 and enemy_battle_live and enemy_battle_live.hp > 0
             and not same_mon_identity(low, enemy_battle_live) then
             low = apply_verified_party_metadata(enemy_battle_live, "enemy")
             switched_enemy = true
             scan_diagnostic = "Cambio avversario: BattleMon live preferito alla copia KO."
-        elseif enemy_live and enemy_battle_live and enemy_battle_live.hp > 0
+        elseif enemy_live and enemy_battle_live and (enemy_battle_live.hp > 0 or live_in_party)
             and enemy_live.personality and enemy_live.personality ~= 0
             and enemy_live.personality == enemy_battle_live.personality
             and same_ability_identity(enemy_live, enemy_battle_live)
@@ -3876,6 +3883,12 @@ do
 
     -- Ogni snapshot (15 frame): confronta con il precedente e scrive solo i cambiamenti.
     function log.tick(player, enemy, in_battle)
+        -- Quando una lotta comincia, per circa mezzo secondo in RAM ci sono ancora l'avversario e i PP di quella prima: il primo
+        -- secondo, che è l'animazione d'ingresso, non si guarda. Un frame più basso di prima è uno stato ricaricato.
+        local frame = emu:currentFrame()
+        if not in_battle then log.battle_from = nil
+        elseif not log.battle_from or frame < log.battle_from then log.battle_from = frame end
+        if log.battle_from and frame - log.battle_from < 60 then return end
         local prev = log.prev or { known = {} }
         log.prev = prev
         if enemy and in_battle then
@@ -4072,18 +4085,20 @@ end
     end
     local function var(offset) return u16(unsigned32(u32(ROM_MAP.saveblock1_ptr)) + offset) end
 
+    -- Articolo inglese: solo i nomi in A, E e I vogliono "an" ("One Egg" si legge con la W).
+    local function a_an(name) return (name:find("^[AEI]") and "an " or "a ") .. name end
     function eggs.on_win()
         if math.random(100) > DROP_PERCENT then return end
         local key = math.random(100) <= EXTRA_PERCENT and EXTRAS[math.random(#EXTRAS)] or DROPS[math.random(#DROPS)]
         local box = info(key).box
         if count(box) >= SLOTS[box] then
             eggs.note = T("Hai trovato un " .. egg_name(key) .. ", ma le uova " .. BOX_NAMES[box][1] .. " sono già " .. SLOTS[box] .. ": l'hai lasciato lì.",
-                "You found a " .. egg_name(key) .. ", but you already have " .. SLOTS[box] .. " " .. BOX_NAMES[box][2] .. " eggs: you left it there.")
+                "You found " .. a_an(egg_name(key)) .. ", but you already have " .. SLOTS[box] .. " " .. BOX_NAMES[box][2] .. " eggs: you left it there.")
             battle_conditions.run_log.append("egg", eggs.note, { "full", key, tostring(SLOTS[box]) })
         else
             eggs.bag[key] = (eggs.bag[key] or 0) + 1
             save_bag()
-            eggs.note = T("Hai trovato un " .. egg_name(key) .. "!", "You found a " .. egg_name(key) .. "!")
+            eggs.note = T("Hai trovato un " .. egg_name(key) .. "!", "You found " .. a_an(egg_name(key)) .. "!")
             battle_conditions.run_log.append("egg", eggs.note, { "found", key })
         end
     end

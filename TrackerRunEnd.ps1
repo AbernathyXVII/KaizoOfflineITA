@@ -60,11 +60,12 @@ function Format-TrackerRunEvent([string]$Kind, [string[]]$Parts, [string]$Text) 
         'move' { return $p[0] + (L ' usa ' ' uses ') + (Get-TrackerMoveName $p[1]) + (& $against $p[2]) + " (PP $($p[3])/$($p[4]))" }
         'egg' {
             $egg = Get-TrackerEggName $p[1]
+            $an = if ($egg -cmatch '^[AEI]') { 'an' } else { 'a' }   # "One Egg" si legge con la W: "a"
             if ($p[0] -eq 'full') {
                 $box = switch ((Get-TrackerEggInfo $p[1]).Box) { 'special' { L 'speciali' 'special' } 'extra' { L 'extra' 'extra' } default { L 'normali' 'normal' } }
-                return L "Hai trovato un $egg, ma le uova $box sono già $($p[2]): l'hai lasciato lì." "You found a $egg, but you already have $($p[2]) $box eggs: you left it there."
+                return L "Hai trovato un $egg, ma le uova $box sono già $($p[2]): l'hai lasciato lì." "You found $an $egg, but you already have $($p[2]) $box eggs: you left it there."
             }
-            return L "Hai trovato un $egg!" "You found a $egg!"
+            return L "Hai trovato un $egg!" "You found $an $egg!"
         }
         'hatch' {
             $egg = Get-TrackerEggName $p[0]

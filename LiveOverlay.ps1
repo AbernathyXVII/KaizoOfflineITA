@@ -1182,7 +1182,7 @@ function Update-Overlay {
             Clear-LiveMon
             $controls.LiveState.Text = L 'RUN FINITA' 'RUN OVER'
             $controls.LiveState.Foreground = '#FF9D69'
-            $controls.BridgeHint.Text = L 'Il tuo Pokémon è esausto: scegli in FINE RUN cosa fare.' 'Your Pokémon fainted: choose in RUN OVER what to do next.'
+            $controls.BridgeHint.Text = L 'Il tuo Pokémon è esausto: scegli in FINE RUN cosa fare.' 'Your Pokémon fainted: choose in RUN END what to do next.'
             $controls.LastUpdate.Text = (L 'KO rilevato · aggiornato alle' 'Faint detected · updated') + " $(Get-Date -Format 'HH:mm:ss')"
             return
         }

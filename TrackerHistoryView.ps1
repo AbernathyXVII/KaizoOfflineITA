@@ -195,7 +195,7 @@ function New-TrackerHistoryView {
         if ($previousId) { $runChoice.SelectedItem=@($choices | Where-Object { $_.Id -ceq $previousId } | Select-Object -First 1)[0] }
         if ($runChoice.SelectedIndex -lt 0 -and $choices.Count -gt 0) { $runChoice.SelectedIndex=0 }
         $addButton.IsEnabled=$choices.Count -gt 0 -and -not $snapshot.Error
-        $summary.Text="$(@($snapshot.Runs).Count) run  ·  $(@($snapshot.Shinies).Count) " + (L 'shiny salvati (elenco non completo)' 'shinies saved (incomplete list)')
+        $summary.Text="$($choices.Count) " + (L 'run' $(if ($choices.Count -eq 1) {'run'} else {'runs'})) + "  ·  $(@($snapshot.Shinies).Count) " + (L 'shiny salvati (elenco non completo)' 'shinies saved (incomplete list)')
         $status.Text=if ($snapshot.Error) {$snapshot.Error} elseif ($snapshot.Invalid -gt 0) {"$($snapshot.Invalid) " + (L 'righe non leggibili ignorate; archivio non modificato.' 'unreadable lines skipped; archive not changed.')} elseif (@($snapshot.Runs).Count -eq 0) {L 'Non ci sono ancora run registrate.' 'No runs recorded yet.'} else {''}
     }.GetNewClosure()
     $refreshButton.Add_Click({ & $refresh }.GetNewClosure())

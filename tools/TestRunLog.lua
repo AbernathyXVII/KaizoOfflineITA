@@ -1,0 +1,88 @@
+-- Diario della run realmente incorporato nel bridge: quando una lotta comincia, per un po' la RAM ha ancora l'avversario e i
+-- PP di quella prima, e il comando che dice se è un allenatore arriva dopo. Nel diario deve finire solo la lotta nuova.
+local file = assert(io.open('mGBA-KaizoBridge.lua', 'rb'))
+local source = file:read('*a'); file:close()
+local first = assert(source:find('-- Diario della run per il pannello FINE RUN', 1, true))
+local last = assert(source:find('\n-- Uova come sul sito', first, true))
+
+-- Quello che il blocco prende dal resto del bridge; delle righe scritte si tiene solo la frase.
+local rows, frame = {}, 100000
+io.open = function(_, mode)
+    if mode ~= 'ab' then return nil end
+    return { write = function(_, line) rows[#rows + 1] = line:match('"text":"([^"]*)"') end, close = function() return true end }
+end
+os.getenv = function() return 'C:' end
+battle_conditions = { opponent_kind_guard = { reset = function() end }, history = { status = function() return { runId = 'run' } end } }
+ROM_MAP = { gmain = 0 }
+emu = { currentFrame = function() return frame end, loadStateBuffer = function() end }
+assert((loadstring or load)(source:sub(first, last)))()
+local log = battle_conditions.run_log
+
+local function mon(name, level, hp, pp, personality)
+    return { name = name, level = level, hp = hp, max_hp = 30, personality = personality, moves = '542:' .. pp .. ':10:HURRICANE:' }
+end
+local function ticks(count, player, enemy, battle)
+    for _ = 1, count do frame = frame + 15; log.tick(player, enemy, battle) end
+end
+local function expect(label, ...)
+    assert(table.concat(rows, '\n') == table.concat({ ... }, '\n'), label .. ':\n' .. table.concat(rows, '\n'))
+    rows = {}
+end
+local rested, tired = mon('PIDGEOT', 11, 20, 10, 1), mon('PIDGEOT', 11, 20, 9, 1)
+local grovyle, beaten = mon('GROVYLE', 11, 30, 10, 2), mon('GROVYLE', 11, 0, 10, 2)
+local cottonee, bronzong = mon('COTTONEE', 12, 30, 10, 3), mon('BRONZONG', 10, 30, 10, 4)
+
+log.wild = true
+ticks(2, rested, nil, false); ticks(6, rested, grovyle, true); ticks(1, tired, grovyle, true); ticks(1, tired, beaten, true)
+expect('wild battle', 'Pokémon selvatico GROVYLE Lv 11', 'PIDGEOT usa HURRICANE contro GROVYLE (PP 9/10)',
+    'Sconfitto GROVYLE Lv 11. PIDGEOT: PS 20/30, PP HURRICANE 9/10')
+
+-- Fra le due lotte i PP sono tornati pieni.
+local function trainer_battle()
+    ticks(1, tired, beaten, true); log.wild = false; ticks(2, tired, beaten, true); ticks(4, rested, cottonee, true)
+end
+ticks(4, rested, nil, false); expect('nothing between two battles')
+local start = frame
+trainer_battle(); expect('no trace of the battle before', 'Lotta con un allenatore: COTTONEE Lv 12')
+ticks(1, tired, cottonee, true); ticks(1, tired, bronzong, true)
+expect('rest of the battle', 'PIDGEOT usa HURRICANE contro COTTONEE (PP 9/10)', "L'avversario manda in campo BRONZONG Lv 10")
+
+log.battle_state, frame = 'state', start
+assert(log.retry()); trainer_battle()
+expect('battle restarted', "Lotta ripresa dall'inizio", 'Lotta con un allenatore: COTTONEE Lv 12')
+
+-- Stato di mGBA di molto prima, caricato a metà lotta: il diario riprende dopo un secondo, non dopo tutti quei fotogrammi.
+frame = 500; ticks(5, rested, cottonee, true); ticks(1, tired, cottonee, true)
+expect('older state loaded', 'PIDGEOT usa HURRICANE contro COTTONEE (PP 9/10)')
+
+-- Chi è in campo: la scelta vera del bridge con una RAM finta. La copia "live" ha i PS correnti, l'altra quelli d'ingresso.
+local function block(from, to) local at = assert(source:find(from, 1, true)); return source:sub(at, assert(source:find(to, at, true))) end
+local party, ram = {}, {}
+local function same(value) return value end
+local function clone(value) local copy = {}; for k, v in pairs(value) do copy[k] = v end; return copy end
+PARTY_SIZE, MON_SIZE, POLY_HIGH_BUFFER, POLY_LOW_BUFFER, next_transition_probe_frame, battle_was_active = 6, 100, 0, 1000, math.huge, true
+POLY_BATTLE_PLAYER_INFO, POLY_LIVE_BATTLE_PLAYER, POLY_BATTLE_ENEMY_INFO, POLY_LIVE_BATTLE_ENEMY = 'player', 'player', 'copy', 'live'
+first_valid_party = function(bases) return clone(bases[1] == POLY_LOW_BUFFER and party[1] or ram.player) end
+read_poly_battle_info = function(address) return clone(ram[address]) end
+u32 = function(address) local member = party[(address - POLY_LOW_BUFFER) / MON_SIZE + 1]; return member and member.personality or 0 end
+unsigned32, merge_player_battle, merge_live_ability, apply_cached_live_ability, apply_verified_party_metadata = same, same, same, same, same
+game_reports_active_battle, remember_live_ability, serialized_move_count = function() return true end, same, function() return 4 end
+normalized_species_name = string.upper
+merge_live_hp = function(low, live) if low.name == live.name then low.hp = live.hp end return low end
+local resolve = assert((loadstring or load)(block('local function same_mon_identity', '\nlocal function ability_signature')
+    .. block('local function resolve_live_parties()', '\n-- Gli stadi sono separati') .. 'return resolve_live_parties'))()
+local function field(on_field, hp)
+    ram.copy, ram.live = clone(on_field), clone(on_field); ram.live.hp = hp
+    for _, member in ipairs(party) do if member.name == on_field.name then member.hp = hp end end
+    for _ = 1, 4 do frame = frame + 15; local player, enemy = resolve(); log.tick(player, enemy, true) end
+end
+local down = '. PIDGEOT: PS 20/30, PP HURRICANE 10/10'
+for label, order in pairs({ ['lead first in the party'] = { cottonee, bronzong }, ['lead second in the party'] = { bronzong, cottonee } }) do
+    ticks(1, rested, nil, false); rows = {}
+    party, ram = { clone(order[1]), clone(order[2]) }, { player = rested, copy = grovyle, live = beaten }
+    assert(select(2, resolve()).name == order[1].name, 'opponent of the battle before')
+    field(cottonee, 30); field(cottonee, 30); field(cottonee, 0); field(bronzong, 30); field(bronzong, 0)
+    expect(label, 'Lotta con un allenatore: COTTONEE Lv 12', 'Sconfitto COTTONEE Lv 12' .. down,
+        "L'avversario manda in campo BRONZONG Lv 10", 'Sconfitto BRONZONG Lv 10' .. down)
+end
+print('Run log: stale opponent, stale PP, late trainer command, restart, older state and opponent on the field OK')

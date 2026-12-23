@@ -30,6 +30,11 @@ try {
  if($r.Starter -ne 'Eelektross' -or $r.Outcome -ne 'KO' -or $r.ShinyCount -ne 1) {throw 'Run details incorrect'}
  $view=New-TrackerHistoryView -Path $path
  if($view.Tag.Rate.Text -notlike '*Non verificato*' -or $view.Tag.Summary.Text -notlike '*2 run*2 shiny*non completo*') {throw 'View rate or summary incorrect'}
+ [IO.File]::WriteAllText("$path.one",'{"version":1,"kind":"run","runId":"run-1","ts":"2026-12-07T10:00:00Z"}')
+ $global:TrackerLanguage='en'
+ $plural=(New-TrackerHistoryView -Path $path).Tag.Summary.Text; $single=(New-TrackerHistoryView -Path "$path.one").Tag.Summary.Text
+ $global:TrackerLanguage='it'
+ if($plural -notlike '2 runs *' -or $single -notlike '1 run *') {throw "English run count incorrect: $plural / $single"}
  if(@($view.Tag.Runs.ItemsSource).Count -ne 2 -or @($view.Tag.Shinies.ItemsSource).Count -ne 2) {throw 'View tables incorrect'}
  $view.Tag.RefreshButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
  if(([Convert]::ToBase64String($before)) -ne ([Convert]::ToBase64String([IO.File]::ReadAllBytes($path)))) {throw 'Read-only view changed history'}
@@ -52,4 +57,4 @@ try {
  $view.Tag.AddButton.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Primitives.ButtonBase]::ClickEvent))
  if([IO.File]::ReadAllText($path,[Text.Encoding]::UTF8) -ne $last) {throw 'Invalid manual entry modified data'}
  Write-Output 'History UI: isolated runs, duplicates, corruption, rate, read-only refresh and safe manual append OK'
-} finally { Remove-Item -LiteralPath $path -ErrorAction SilentlyContinue }
+} finally { Remove-Item -LiteralPath $path,"$path.one" -ErrorAction SilentlyContinue }
