@@ -112,8 +112,10 @@ $moveCategoryColors = @{ 'Physical' = '#FF9D69'; 'Special' = '#81B9EF'; 'Status'
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
         <StackPanel Grid.Column="0" VerticalAlignment="Center"><TextBlock Text="KAIZO LIVE TRACKER" Foreground="#FFCF4A" FontSize="21" FontWeight="Bold"/><TextBlock Text="STREAM OVERLAY · RAM BRIDGE" Foreground="#89A8DD" FontSize="11"/><TextBlock x:Name="StarterPreview" Text="" Visibility="Collapsed" Foreground="#D8F46B" FontSize="14" TextWrapping="Wrap" FontWeight="Bold" Margin="0,4,0,0"/><TextBlock x:Name="LiveState" Visibility="Collapsed"/></StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
-          <CheckBox x:Name="AutoSave" Content="Auto-save" Foreground="#89A8DD" VerticalAlignment="Center" Margin="0,0,12,0" ToolTip="Ogni 10 secondi e all'inizio di ogni lotta la run si salva sul PC: AVVIA LA ROM ti chiede se riprenderla"/>
-          <CheckBox x:Name="DockToMgba" Content="Aggancia a mGBA" IsChecked="True" Foreground="#89A8DD" VerticalAlignment="Center" Margin="0,0,12,0" ToolTip="Il tracker segue la finestra di mGBA e le due finestre si riducono a icona e tornano insieme"/>
+          <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+          <CheckBox x:Name="AutoSave" Content="Auto-save" Foreground="#89A8DD" Margin="0,0,0,6" ToolTip="Ogni 10 secondi e all'inizio di ogni lotta la run si salva sul PC: AVVIA LA ROM ti chiede se riprenderla"/>
+          <CheckBox x:Name="DockToMgba" Content="Aggancia a mGBA" IsChecked="True" Foreground="#89A8DD" ToolTip="Il tracker segue la finestra di mGBA e le due finestre si riducono a icona e tornano insieme"/>
+          </StackPanel>
           <Button x:Name="NewRun" Content="New run" Width="72" Height="52" Padding="3" Background="#2A1D2F" BorderBrush="#FF9D69"/>
         </StackPanel>
       </Grid>
@@ -245,11 +247,11 @@ $controls = @{}
 @('PlayerStatusBadge','PlayerStatusIcon','PlayerStatusName','EnemyStatusBadge','EnemyStatusIcon','EnemyStatusName','WeatherIcon','WeatherName') | ForEach-Object { $controls[$_] = $window.FindName($_) }
 @('MoveDescriptionName','MoveDescriptionText','MoveDescriptionScroll','MainContent','ExtrasNavigation') | ForEach-Object { $controls[$_] = $window.FindName($_) }
 $controls.StarterPreview = $window.FindName('StarterPreview')
-# Scelta della lingua accanto ad «Aggancia a mGBA»: cambiandola il tracker si riapre nella lingua nuova.
+# Scelta della lingua accanto alle due caselle: cambiandola il tracker si riapre nella lingua nuova.
 $languageBox = New-TrackerLanguageBox -ScriptPath $PSCommandPath -Window $window
 $languageBox.Margin = '0,0,12,0'
-$window.FindName('DockToMgba').Parent.Children.Insert(0, $languageBox)
-$window.FindName('DockToMgba').Parent.Children.Insert(0, (New-TrackerBackgroundPicker $window))
+$window.FindName('NewRun').Parent.Children.Insert(0, $languageBox)
+$window.FindName('NewRun').Parent.Children.Insert(0, (New-TrackerBackgroundPicker $window))
 
 function Parse-Mon {
     param([string]$Value)

@@ -32,13 +32,16 @@ try {
     # Senza scelta il tracker resta com'era.
     Assert-Colors '#0A1019' '#101723' '#121A2A' 'Default colors changed'
     # Il quadratino sta subito a sinistra della lingua.
-    $bar = $window.FindName('DockToMgba').Parent
+    $bar = $window.FindName('NewRun').Parent
     $picker = $bar.Children[0]
     if ($null -eq $picker.FindName('Swatch') -or $bar.Children[1] -isnot [Windows.Controls.ComboBox]) { throw 'The swatch is not at the left of the language box' }
 
     $window.WindowStartupLocation = 'Manual'; $window.Left = -30000; $window.Top = -30000
     $window.ShowInTaskbar = $false; $window.ShowActivated = $false; $window.Opacity = 0
     $window.Show(); $window.UpdateLayout()
+    # Le due caselle stanno in colonna: Auto-save sopra, l'aggancio a mGBA sotto.
+    $top, $bottom = foreach ($name in 'AutoSave', 'DockToMgba') { $window.FindName($name).TransformToAncestor($window).Transform([Windows.Point]::new(0, 0)) }
+    if ($top.X -ne $bottom.X -or $top.Y + $window.FindName('AutoSave').ActualHeight -gt $bottom.Y) { throw "Auto-save at $top, dock at $bottom" }
     $savedPath = Join-Path $appRoot 'background.txt'
     if (Test-Path -LiteralPath $savedPath) { throw 'The color was saved before a choice' }
     # Il quadratino mostra il colore in uso.
