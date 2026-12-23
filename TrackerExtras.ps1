@@ -49,6 +49,8 @@ function New-TrackerExtrasList([object[]]$Columns) {
         [void]$grid.Columns.Add($entry)
     }
     $list.View = $grid
+    # La riga sotto il mouse o scelta ha lo sfondo chiaro di Windows: lì il testo è scuro.
+    $list.ItemContainerStyle = [System.Windows.Markup.XamlReader]::Parse('<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="ListViewItem"><Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="#172032"/></Trigger><Trigger Property="IsSelected" Value="True"><Setter Property="Foreground" Value="#172032"/></Trigger></Style.Triggers></Style>')
     return $list
 }
 
@@ -92,7 +94,8 @@ function New-TrackerExtrasMegaView($State) {
     [void]$root.Children.Add($toolbar)
     $list = New-TrackerExtrasList @(@((L 'CITTÀ' 'CITY'),'City',180),@('POKÉMON','Pokemon',210),@((L 'MEGAPIETRA' 'MEGA STONE'),'Stone',220))
     # Una linea sotto l'ultima megapietra di ogni città, per separarla dalla città sotto.
-    $list.ItemContainerStyle = [System.Windows.Markup.XamlReader]::Parse('<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="ListViewItem"><Style.Triggers><DataTrigger Binding="{Binding GroupEnd}" Value="True"><Setter Property="BorderBrush" Value="#91A0B7"/><Setter Property="BorderThickness" Value="0,0,0,2"/><Setter Property="Margin" Value="1,1,1,0"/></DataTrigger></Style.Triggers></Style>')
+    $groupStyle = [System.Windows.Markup.XamlReader]::Parse('<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="ListViewItem"><Style.Triggers><DataTrigger Binding="{Binding GroupEnd}" Value="True"><Setter Property="BorderBrush" Value="#91A0B7"/><Setter Property="BorderThickness" Value="0,0,0,2"/><Setter Property="Margin" Value="1,1,1,0"/></DataTrigger></Style.Triggers></Style>')
+    $groupStyle.BasedOn = $list.ItemContainerStyle; $list.ItemContainerStyle = $groupStyle
     [void]$root.Children.Add($list)
     $refresh = {
         $query = $search.Text.Trim()

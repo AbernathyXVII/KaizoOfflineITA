@@ -101,7 +101,8 @@ $moveCategoryColors = @{ 'Physical' = '#FF9D69'; 'Special' = '#81B9EF'; 'Status'
         Background="{DynamicResource Bg}" Foreground="#F7F8FF" Topmost="False" WindowStartupLocation="CenterScreen">
   <Window.Resources>
     <Style TargetType="TextBlock"><Setter Property="FontFamily" Value="Consolas"/></Style>
-    <Style TargetType="Button"><Setter Property="FontFamily" Value="Consolas"/><Setter Property="Background" Value="#17243A"/><Setter Property="Foreground" Value="#F7F8FF"/><Setter Property="BorderBrush" Value="#60708C"/><Setter Property="Padding" Value="9,5"/><Setter Property="Cursor" Value="Hand"/></Style>
+    <!-- Sotto il mouse i pulsanti hanno lo sfondo chiaro di Windows: lì il testo è scuro. -->
+    <Style TargetType="Button"><Setter Property="FontFamily" Value="Consolas"/><Setter Property="Background" Value="#17243A"/><Setter Property="Foreground" Value="#F7F8FF"/><Setter Property="BorderBrush" Value="#60708C"/><Setter Property="Padding" Value="9,5"/><Setter Property="Cursor" Value="Hand"/><Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="#172032"/></Trigger></Style.Triggers></Style>
     <Style TargetType="TextBox"><Setter Property="FontFamily" Value="Consolas"/><Setter Property="Background" Value="#0A101B"/><Setter Property="Foreground" Value="#F7F8FF"/><Setter Property="BorderBrush" Value="#60708C"/><Setter Property="Padding" Value="7"/></Style>
   </Window.Resources>
   <Border BorderBrush="#6E7F9D" BorderThickness="2" Padding="12" Margin="4" Background="{DynamicResource Bg}">
@@ -113,7 +114,7 @@ $moveCategoryColors = @{ 'Physical' = '#FF9D69'; 'Special' = '#81B9EF'; 'Status'
         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
           <CheckBox x:Name="AutoSave" Content="Auto-save" Foreground="#89A8DD" VerticalAlignment="Center" Margin="0,0,12,0" ToolTip="Ogni 10 secondi e all'inizio di ogni lotta la run si salva sul PC: AVVIA LA ROM ti chiede se riprenderla"/>
           <CheckBox x:Name="DockToMgba" Content="Aggancia a mGBA" IsChecked="True" Foreground="#89A8DD" VerticalAlignment="Center" Margin="0,0,12,0" ToolTip="Il tracker segue la finestra di mGBA e le due finestre si riducono a icona e tornano insieme"/>
-          <Button x:Name="NewRun" Content="New run" Width="72" Height="52" Padding="3" Background="#2A1D2F" Foreground="#F7F8FF" BorderBrush="#FF9D69"/>
+          <Button x:Name="NewRun" Content="New run" Width="72" Height="52" Padding="3" Background="#2A1D2F" BorderBrush="#FF9D69"/>
         </StackPanel>
       </Grid>
       <Grid Grid.Row="1" Margin="0,0,0,10"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
