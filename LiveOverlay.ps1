@@ -139,11 +139,11 @@ $moveCategoryColors = @{ 'Physical' = '#FF9D69'; 'Special' = '#81B9EF'; 'Status'
           <Grid.ColumnDefinitions><ColumnDefinition Width="0.5*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="0.5*"/></Grid.ColumnDefinitions>
           <Border Grid.Column="0" Background="{DynamicResource BgPanel}" BorderBrush="#91A0B7" BorderThickness="2" Padding="10">
             <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="0.60*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="0.40*"/></Grid.ColumnDefinitions>
-              <Grid Grid.Column="0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+              <Grid Grid.Column="0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <Grid Grid.Row="0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><Viewbox Height="25" Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,6,0"><StackPanel Orientation="Horizontal"><TextBlock x:Name="PlayerName" Text="NESSUN SEGNALE" FontSize="21" FontWeight="Bold" TextWrapping="NoWrap"/><TextBlock x:Name="PlayerShiny" Text="★" Foreground="#4DA6FF" FontSize="18" Margin="6,0,0,0" VerticalAlignment="Center" ToolTip="Shiny" AutomationProperties.Name="Shiny" Visibility="Collapsed"/></StackPanel></Viewbox><TextBlock Grid.Column="1" x:Name="PlayerLevel" Text="LV. —" Foreground="#D4E5FF" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/></Grid>
-                <Grid Grid.Row="1" Height="75" Margin="0,5,0,0">
+                <Grid Grid.Row="1" Height="75" Margin="0,5">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="68"/><ColumnDefinition Width="68"/></Grid.ColumnDefinitions>
-                  <Image x:Name="PlayerSprite" Width="70" Height="70" Stretch="Uniform" HorizontalAlignment="Left" Visibility="Collapsed"/>
+                  <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Top"><StackPanel Orientation="Horizontal"><Grid Width="70" Height="70"><Image x:Name="PlayerSprite" Width="70" Height="70" Stretch="Uniform" Visibility="Collapsed"/></Grid><StackPanel x:Name="PlayerTypes" VerticalAlignment="Center" Margin="5,0,0,0"/></StackPanel></Viewbox>
                   <StackPanel Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Top">
                     <TextBlock Text="STATUS" FontSize="9" Foreground="#89A8DD" HorizontalAlignment="Center"/>
                     <Border x:Name="PlayerStatusBadge" Width="29" Height="29" CornerRadius="15" Background="#263547" HorizontalAlignment="Center" Margin="0,2,0,1"><TextBlock x:Name="PlayerStatusIcon" Text="—" Foreground="#D4E5FF" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
@@ -155,9 +155,8 @@ $moveCategoryColors = @{ 'Physical' = '#FF9D69'; 'Special' = '#81B9EF'; 'Status'
                     <TextBlock x:Name="WeatherName" Text="—" FontSize="9" Foreground="#B9C6DE" TextAlignment="Center"/>
                   </StackPanel>
                 </Grid>
-                <TextBlock Grid.Row="2" x:Name="PlayerTypes" Text="—" Foreground="#D4E5FF" FontSize="12" FontWeight="Bold" Margin="0,5,0,0"/>
-                <Grid Grid.Row="3"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><ProgressBar x:Name="PlayerHpBar" Minimum="0" Maximum="100" Value="0" Height="16" Background="#2A3445" Foreground="#39E66C"/><TextBlock Grid.Column="1" x:Name="PlayerHp" Text="HP — / —" FontSize="14" FontWeight="Bold" Margin="7,0,0,0"/></Grid>
-                <Border Grid.Row="4" Background="{DynamicResource Bg}" BorderBrush="#35445D" BorderThickness="1" Padding="7" Margin="0,9,0,0"><StackPanel><TextBlock Text="NATURA" Foreground="#91A0B7" FontSize="10"/><TextBlock x:Name="PlayerDetails" Text="Natura: —" Foreground="#D8F46B" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap"/><TextBlock Text="OGGETTO" Foreground="#91A0B7" FontSize="10" Margin="0,6,0,0"/><TextBlock x:Name="PlayerItem" Text="Oggetto —" Foreground="#D8F46B" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap"/><TextBlock Text="ABILITY" Foreground="#91A0B7" FontSize="10" Margin="0,6,0,0"/><TextBlock x:Name="PlayerAbility" Text="Ability —" Foreground="#D8F46B" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap"/><TextBlock x:Name="PlayerAbilityDescription" Text="" Foreground="#B9C6DE" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"/></StackPanel></Border>
+                <Grid Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><ProgressBar x:Name="PlayerHpBar" Minimum="0" Maximum="100" Value="0" Height="16" Background="#2A3445" Foreground="#39E66C"/><TextBlock Grid.Column="1" x:Name="PlayerHp" Text="HP — / —" FontSize="14" FontWeight="Bold" Margin="7,0,0,0"/></Grid>
+                <Border Grid.Row="3" Background="{DynamicResource Bg}" BorderBrush="#35445D" BorderThickness="1" Padding="7" Margin="0,9,0,0"><StackPanel><TextBlock Text="NATURA" Foreground="#91A0B7" FontSize="10"/><TextBlock x:Name="PlayerDetails" Text="Natura: —" Foreground="#D8F46B" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap"/><TextBlock Text="OGGETTO" Foreground="#91A0B7" FontSize="10" Margin="0,6,0,0"/><TextBlock x:Name="PlayerItem" Text="Oggetto —" Foreground="#D8F46B" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap"/><TextBlock Text="ABILITY" Foreground="#91A0B7" FontSize="10" Margin="0,6,0,0"/><TextBlock x:Name="PlayerAbility" Text="Ability —" Foreground="#D8F46B" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap"/><TextBlock x:Name="PlayerAbilityDescription" Text="" Foreground="#B9C6DE" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"/></StackPanel></Border>
               </Grid>
               <Border Grid.Column="2" BorderBrush="#60708C" BorderThickness="1,0,0,0" Padding="9,0,0,0"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><TextBlock Text="STAT LIVE" Foreground="#89A8DD" FontSize="11" FontWeight="Bold"/><Grid Grid.Row="1" Margin="0,7,0,0"><Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="StatAtkLabel" Text="ATK" Foreground="#D4E5FF"/><TextBlock x:Name="StatAtk" Grid.Column="1" Text="—" FontWeight="Bold"/><TextBlock x:Name="StatDefLabel" Grid.Row="1" Text="DEF" Foreground="#D4E5FF"/><TextBlock x:Name="StatDef" Grid.Row="1" Grid.Column="1" Text="—" FontWeight="Bold"/><TextBlock x:Name="StatSpaLabel" Grid.Row="2" Text="SPA" Foreground="#D4E5FF"/><TextBlock x:Name="StatSpa" Grid.Row="2" Grid.Column="1" Text="—" FontWeight="Bold"/><TextBlock x:Name="StatSpdLabel" Grid.Row="3" Text="SPD" Foreground="#D4E5FF"/><TextBlock x:Name="StatSpd" Grid.Row="3" Grid.Column="1" Text="—" FontWeight="Bold"/><TextBlock x:Name="StatSpeLabel" Grid.Row="4" Text="SPE" Foreground="#D4E5FF"/><TextBlock x:Name="StatSpe" Grid.Row="4" Grid.Column="1" Text="—" FontWeight="Bold"/><Border Grid.Row="5" Grid.ColumnSpan="2" BorderBrush="#52627A" BorderThickness="0,1,0,0" Margin="0,5,0,0"/><TextBlock Grid.Row="5" Text="BST" Foreground="#D4E5FF" Margin="0,7,0,0"/><TextBlock x:Name="StatBst" Grid.Row="5" Grid.Column="1" Text="—" FontWeight="Bold" Margin="0,7,0,0"/></Grid></Grid></Border>
             </Grid>
@@ -165,20 +164,19 @@ $moveCategoryColors = @{ 'Physical' = '#FF9D69'; 'Special' = '#81B9EF'; 'Status'
 
           <Border Grid.Column="2" Background="{DynamicResource BgPanel}" BorderBrush="#FF9D69" BorderThickness="2" Padding="10">
             <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="0.60*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="0.40*"/></Grid.ColumnDefinitions>
-              <Grid Grid.Column="0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+              <Grid Grid.Column="0"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <Grid Grid.Row="0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><Viewbox Height="25" Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,6,0"><StackPanel Orientation="Horizontal"><TextBlock x:Name="EnemyName" Text="NESSUN AVVERSARIO" FontSize="21" FontWeight="Bold" TextWrapping="NoWrap"/><TextBlock x:Name="EnemyShiny" Text="★" Foreground="#4DA6FF" FontSize="18" Margin="6,0,0,0" VerticalAlignment="Center" ToolTip="Shiny" AutomationProperties.Name="Shiny" Visibility="Collapsed"/></StackPanel></Viewbox><TextBlock Grid.Column="1" x:Name="EnemyLevel" Text="LV. —" Foreground="#FFE1D4" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/></Grid>
-                <Grid Grid.Row="1" Height="75" Margin="0,5,0,0">
+                <Grid Grid.Row="1" Height="75" Margin="0,5">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="68"/></Grid.ColumnDefinitions>
-                  <Image x:Name="EnemySprite" Width="70" Height="70" Stretch="Uniform" HorizontalAlignment="Left" Visibility="Collapsed"/>
+                  <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Top"><StackPanel Orientation="Horizontal"><Grid Width="70" Height="70"><Image x:Name="EnemySprite" Width="70" Height="70" Stretch="Uniform" Visibility="Collapsed"/></Grid><StackPanel x:Name="EnemyTypes" VerticalAlignment="Center" Margin="5,0,0,0"/></StackPanel></Viewbox>
                   <StackPanel Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Top">
                     <TextBlock Text="STATUS" FontSize="9" Foreground="#FF9D69" HorizontalAlignment="Center"/>
                     <Border x:Name="EnemyStatusBadge" Width="29" Height="29" CornerRadius="15" Background="#263547" HorizontalAlignment="Center" Margin="0,2,0,1"><TextBlock x:Name="EnemyStatusIcon" Text="—" Foreground="#D4E5FF" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
                     <TextBlock x:Name="EnemyStatusName" Text="—" FontSize="9" Foreground="#C9A59A" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="68"/>
                   </StackPanel>
                 </Grid>
-                <TextBlock Grid.Row="2" x:Name="EnemyTypes" Text="—" Foreground="#FFE1D4" FontSize="12" FontWeight="Bold" Margin="0,5,0,0"/>
-                <Grid Grid.Row="3"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><ProgressBar x:Name="EnemyHpBar" Minimum="0" Maximum="100" Value="0" Height="16" Background="#2A3445" Foreground="#FF9D69"/><TextBlock Grid.Column="1" x:Name="EnemyHp" Text="HP — / —" FontSize="14" FontWeight="Bold" Margin="7,0,0,0"/></Grid>
-                <Border Grid.Row="4" Background="{DynamicResource Bg}" BorderBrush="#5A3D38" BorderThickness="1" Padding="7" Margin="0,9,0,0"><StackPanel><TextBlock Text="NATURA" Foreground="#C9A59A" FontSize="10"/><TextBlock x:Name="EnemyDetails" Text="Natura: —" Foreground="#FFD18A" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap"/><TextBlock Text="OGGETTO" Foreground="#C9A59A" FontSize="10" Margin="0,6,0,0"/><TextBlock x:Name="EnemyItem" Text="Oggetto —" Foreground="#FFD18A" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap"/><TextBlock Text="ABILITY" Foreground="#C9A59A" FontSize="10" Margin="0,6,0,0"/><TextBlock x:Name="EnemyAbility" Text="Ability —" Foreground="#FFD18A" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap"/><TextBlock x:Name="EnemyAbilityDescription" Text="" Foreground="#C9A59A" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"/></StackPanel></Border>
+                <Grid Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><ProgressBar x:Name="EnemyHpBar" Minimum="0" Maximum="100" Value="0" Height="16" Background="#2A3445" Foreground="#FF9D69"/><TextBlock Grid.Column="1" x:Name="EnemyHp" Text="HP — / —" FontSize="14" FontWeight="Bold" Margin="7,0,0,0"/></Grid>
+                <Border Grid.Row="3" Background="{DynamicResource Bg}" BorderBrush="#5A3D38" BorderThickness="1" Padding="7" Margin="0,9,0,0"><StackPanel><TextBlock Text="NATURA" Foreground="#C9A59A" FontSize="10"/><TextBlock x:Name="EnemyDetails" Text="Natura: —" Foreground="#FFD18A" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap"/><TextBlock Text="OGGETTO" Foreground="#C9A59A" FontSize="10" Margin="0,6,0,0"/><TextBlock x:Name="EnemyItem" Text="Oggetto —" Foreground="#FFD18A" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap"/><TextBlock Text="ABILITY" Foreground="#C9A59A" FontSize="10" Margin="0,6,0,0"/><TextBlock x:Name="EnemyAbility" Text="Ability —" Foreground="#FFD18A" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap"/><TextBlock x:Name="EnemyAbilityDescription" Text="" Foreground="#C9A59A" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"/></StackPanel></Border>
               </Grid>
               <Border Grid.Column="2" BorderBrush="#854E45" BorderThickness="1,0,0,0" Padding="9,0,0,0"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><TextBlock Text="STAT LIVE" Foreground="#FF9D69" FontSize="11" FontWeight="Bold"/><Grid Grid.Row="1" Margin="0,7,0,0"><Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="EnemyStatAtkLabel" Text="ATK" Foreground="#D4E5FF"/><TextBlock x:Name="EnemyStatAtk" Grid.Column="1" Text="—" FontWeight="Bold"/><TextBlock x:Name="EnemyStatDefLabel" Grid.Row="1" Text="DEF" Foreground="#D4E5FF"/><TextBlock x:Name="EnemyStatDef" Grid.Row="1" Grid.Column="1" Text="—" FontWeight="Bold"/><TextBlock x:Name="EnemyStatSpaLabel" Grid.Row="2" Text="SPA" Foreground="#D4E5FF"/><TextBlock x:Name="EnemyStatSpa" Grid.Row="2" Grid.Column="1" Text="—" FontWeight="Bold"/><TextBlock x:Name="EnemyStatSpdLabel" Grid.Row="3" Text="SPD" Foreground="#D4E5FF"/><TextBlock x:Name="EnemyStatSpd" Grid.Row="3" Grid.Column="1" Text="—" FontWeight="Bold"/><TextBlock x:Name="EnemyStatSpeLabel" Grid.Row="4" Text="SPE" Foreground="#D4E5FF"/><TextBlock x:Name="EnemyStatSpe" Grid.Row="4" Grid.Column="1" Text="—" FontWeight="Bold"/><Border Grid.Row="5" Grid.ColumnSpan="2" BorderBrush="#52627A" BorderThickness="0,1,0,0" Margin="0,5,0,0"/><TextBlock Grid.Row="5" Text="BST" Foreground="#D4E5FF" Margin="0,7,0,0"/><TextBlock x:Name="EnemyStatBst" Grid.Row="5" Grid.Column="1" Text="—" FontWeight="Bold" Margin="0,7,0,0"/></Grid></Grid></Border>
             </Grid>
@@ -471,31 +469,22 @@ function Get-PokemonLookupValue {
     return $result
 }
 
+# Un rettangolo per tipo, uno sopra l'altro: il colore è quello del tipo, la scritta è bianca.
 function Set-PokemonTypes {
     param(
         [string]$ControlName,
         [string]$TypeValue
     )
-    $control = $controls[$ControlName]
-    $control.Inlines.Clear()
-    if ([string]::IsNullOrWhiteSpace($typeValue)) {
-        $control.Inlines.Add([System.Windows.Documents.Run]::new('—')) | Out-Null
-        $control.Foreground = '#D4E5FF'
-        return
-    }
-    $types = @($typeValue -split '\|' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
-    for ($index = 0; $index -lt $types.Count; $index++) {
-        if ($index -gt 0) {
-            $separator = [System.Windows.Documents.Run]::new(' / ')
-            $separator.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#D4E5FF')
-            $control.Inlines.Add($separator) | Out-Null
-        }
-        $typeName = $types[$index]
-        $typeColor = $moveTypeColors[$typeName]
-        if ([string]::IsNullOrWhiteSpace($typeColor)) { $typeColor = '#D4E5FF' }
-        $typeRun = [System.Windows.Documents.Run]::new((Get-TrackerTypeName $typeName).ToUpperInvariant())
-        $typeRun.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString($typeColor)
-        $control.Inlines.Add($typeRun) | Out-Null
+    $panel = $controls[$ControlName]
+    $panel.Children.Clear()
+    foreach ($typeName in @($TypeValue -split '\|' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })) {
+        $badge = [System.Windows.Controls.TextBlock]::new()
+        $badge.Text = (Get-TrackerTypeName $typeName).ToUpperInvariant()
+        $badge.Background = if ($moveTypeColors[$typeName]) { $moveTypeColors[$typeName] } else { '#60708C' }
+        $badge.Foreground = 'White'
+        $badge.FontSize = 12; $badge.FontWeight = 'Bold'; $badge.TextAlignment = 'Center'
+        $badge.Width = 74; $badge.Padding = '0,3'; $badge.Margin = '0,2'
+        $panel.Children.Add($badge) | Out-Null
     }
 }
 
@@ -855,9 +844,7 @@ function Clear-EnemyMon {
     $controls.EnemySprite.Tag = $null
     $controls.EnemySprite.Visibility = 'Collapsed'
     $controls.EnemyName.Text = L 'NESSUN AVVERSARIO' 'NO OPPONENT'
-    $controls.EnemyTypes.Inlines.Clear()
-    $controls.EnemyTypes.Inlines.Add([System.Windows.Documents.Run]::new('—')) | Out-Null
-    $controls.EnemyTypes.Foreground = '#FFE1D4'
+    Set-PokemonTypes 'EnemyTypes' ''
     $controls.EnemyLevel.Text = 'LV. —'
     $controls.EnemyHp.Text = (L 'PS' 'HP') + ' — / —'
     $controls.EnemyHpBar.Value = 0
@@ -944,9 +931,7 @@ function Clear-LiveMon {
     $controls.PlayerSprite.Tag = $null
     $controls.PlayerSprite.Visibility = 'Collapsed'
     $controls.PlayerName.Text = L 'NESSUN SEGNALE' 'NO SIGNAL'
-    $controls.PlayerTypes.Inlines.Clear()
-    $controls.PlayerTypes.Inlines.Add([System.Windows.Documents.Run]::new('—')) | Out-Null
-    $controls.PlayerTypes.Foreground = '#D4E5FF'
+    Set-PokemonTypes 'PlayerTypes' ''
     $controls.PlayerLevel.Text = 'LV. —'
     $controls.PlayerHp.Text = (L 'PS' 'HP') + ' — / —'
     $controls.PlayerHpBar.Value = 0
@@ -1247,10 +1232,7 @@ function Update-Overlay {
             Set-BattleStats -Mon $enemy -Stages $enemyStages -Enemy
             Set-StatusIndicator -Value $data.enemystatus -Available ($data.ContainsKey('enemystatus')) -Enemy
             $controls.EnemyStatBst.Text = $enemy.Atk + $enemy.Def + $enemy.Spa + $enemy.Spd + $enemy.Spe
-            try { Set-PokemonTypes -ControlName 'EnemyTypes' -TypeValue $enemyTypes } catch {
-                $controls.EnemyTypes.Inlines.Clear()
-                $controls.EnemyTypes.Inlines.Add([System.Windows.Documents.Run]::new('—')) | Out-Null
-            }
+            try { Set-PokemonTypes -ControlName 'EnemyTypes' -TypeValue $enemyTypes } catch { $controls.EnemyTypes.Children.Clear() }
             try { Set-PokemonSprite -PokemonName $enemy.Name -Shiny ($enemy.Shiny -eq 1) -ControlName 'EnemySprite' -Species $enemy.Species } catch {
                 $controls.EnemySprite.Source = $null
                 $controls.EnemySprite.Visibility = 'Collapsed'

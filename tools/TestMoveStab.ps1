@@ -1,4 +1,4 @@
-﻿# Potenza, precisione e PP in verde per le mosse con STAB: tuo Pokémon e avversario, prima e dopo la Mega Evoluzione.
+﻿# I tipi del Pokémon e potenza, precisione e PP in verde per le mosse con STAB: tuo Pokémon e avversario, prima e dopo la Mega Evoluzione.
 $ErrorActionPreference = 'Stop'
 $temp = Join-Path ([IO.Path]::GetTempPath()) ("kaizo-stab-" + [Guid]::NewGuid())
 New-Item -ItemType Directory -Path $temp | Out-Null
@@ -32,15 +32,16 @@ try {
         }
         if (($green -join ' ') -ne $Expected) { throw "${Why}: green rows '$($green -join ' ')' instead of '$Expected'" }
     }
+    # Un rettangolo per tipo, nell'ordine: scritta bianca sul colore del tipo.
     function Assert-Types([string]$Control, [string]$Expected, [string]$Why) {
-        $text = (@($controls[$Control].Inlines) | ForEach-Object { $_.Text }) -join ''
-        if ($text -ne $Expected) { throw "${Why}: '$text' instead of '$Expected'" }
+        $found = @($controls[$Control].Children | ForEach-Object { "$($_.Text) $($_.Foreground) $($_.Background)" -replace '#FF' }) -join ' / '
+        if ($found -ne $Expected) { throw "${Why}: '$found' instead of '$Expected'" }
     }
 
     $metang = 'METANG,375,34,92,101,84,98,60,71,62,3,0,0,29,' + (Get-Moves 'METEOR MASH', 'PSYCHIC', 'EARTHQUAKE', 'IRON DEFENSE')
     Write-Live $metang 'Steel|Psychic'
     Assert-Green 'Move' '1 2' 'Metang: Steel and Psychic moves, not Ground and not status moves'
-    Assert-Types 'PlayerTypes' 'ACCIAIO / PSICO' 'Metang types'
+    Assert-Types 'PlayerTypes' 'ACCIAIO FFFFFF 60A1B8 / PSICO FFFFFF EF4179' 'Metang types'
     if ($controls.MoveData1.Text -ne '100 / 85%' -or $controls.MovePp1.Text -ne '9 / 10') { throw 'The numbers changed' }
     Write-Live $metang 'old bridge'
     Assert-Green 'Move' '1 2' 'Older bridge: types from the name'
@@ -48,7 +49,7 @@ try {
     # In questa ROM Clefairy è di tipo Normale: vale quello che dice il bridge, non il nome.
     Write-Live ('CLEFAIRY,35,20,50,50,20,20,30,30,20,0,0,0,29,' + (Get-Moves 'MOONBLAST', 'POUND')) 'Normal'
     Assert-Green 'Move' '2' 'Clefairy is Normal in this ROM'
-    Assert-Types 'PlayerTypes' 'NORMALE' 'Clefairy types'
+    Assert-Types 'PlayerTypes' 'NORMALE FFFFFF 9FA19F' 'Clefairy types'
 
     # Sceptile: Erba, poi Erba e Drago con la Mega; Charizard: Fuoco e Volante, poi Fuoco e Drago con la Mega X.
     $sceptile = { param($Species) "SCEPTILE,$Species,36,100,110,90,70,110,85,120,0,0,0,65," + (Get-Moves 'LEAF BLADE', 'DRAGON CLAW', 'DRAGON RAGE', 'QUICK ATTACK') }
@@ -58,11 +59,12 @@ try {
     Assert-Green 'EnemyMove' '1 2' 'Charizard before the Mega Evolution'
     Write-Live (& $sceptile 927) 'Grass|Dragon' (& $charizard 907) 'Fire|Dragon'
     Assert-Green 'Move' '1 2' 'Mega Sceptile is Grass and Dragon; Dragon Rage has fixed damage'
-    Assert-Types 'PlayerTypes' 'ERBA / DRAGO' 'Mega Sceptile types'
+    Assert-Types 'PlayerTypes' 'ERBA FFFFFF 3FA129 / DRAGO FFFFFF 5060E1' 'Mega Sceptile types'
     Assert-Green 'EnemyMove' '1 3' 'Mega Charizard X is Fire and Dragon'
-    Assert-Types 'EnemyTypes' 'FUOCO / DRAGO' 'Mega Charizard X types'
+    Assert-Types 'EnemyTypes' 'FUOCO FFFFFF E62829 / DRAGO FFFFFF 5060E1' 'Mega Charizard X types'
     Write-Live (& $sceptile 927) 'Grass|Dragon' (& $charizard 907) ''
     Assert-Green 'EnemyMove' '' 'Unknown opponent types must not be guessed'
+    Assert-Types 'EnemyTypes' '' 'Unknown opponent types'
     Write-Live (& $sceptile 254) 'Grass'
     Assert-Green 'Move' '1' 'After the battle Sceptile is Grass again'
     Assert-Green 'EnemyMove' '' 'No opponent'

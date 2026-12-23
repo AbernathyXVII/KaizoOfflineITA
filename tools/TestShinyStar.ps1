@@ -1,4 +1,4 @@
-﻿# Il nome sopra lo sprite e, alla sua destra, la stellina blu quando il tuo Pokémon o quello avversario è shiny.
+﻿# Il nome sopra lo sprite, i tipi accanto uno sopra l'altro e la stellina blu a destra del nome quando il tuo Pokémon o quello avversario è shiny.
 $ErrorActionPreference = 'Stop'
 $temp = Join-Path ([IO.Path]::GetTempPath()) ("kaizo-star-" + [Guid]::NewGuid())
 New-Item -ItemType Directory -Path $temp | Out-Null
@@ -19,7 +19,7 @@ try {
         Update-Overlay
         $window.Content.Measure([Windows.Size]::new(1084, 811)); $window.Content.Arrange([Windows.Rect]::new(0, 0, 1084, 811)); $window.Content.UpdateLayout()
     }
-    function Get-Box([string]$Name) { $item = $controls[$Name]; $item.TransformToAncestor($window.Content).TransformBounds([Windows.Rect]::new(0, 0, $item.ActualWidth, $item.ActualHeight)) }
+    function Get-Box($Item) { if ($Item -is [string]) { $Item = $controls[$Item] }; $Item.TransformToAncestor($window.Content).TransformBounds([Windows.Rect]::new(0, 0, $Item.ActualWidth, $Item.ActualHeight)) }
     function Assert-Star([string]$Side, [bool]$Expected, [string]$Why) {
         $star = $controls["${Side}Shiny"]
         if (($star.Visibility -eq 'Visible') -ne $Expected) { throw "${Why}: the star of $Side is $($star.Visibility)" }
@@ -33,10 +33,14 @@ try {
     Write-Live (Get-Mon 'SCEPTILE' 0) (Get-Mon 'GASTRODON' 0)
     Assert-Star 'Player' $false 'Normal Pokemon'; Assert-Star 'Enemy' $false 'Normal Pokemon'
     $plain = Get-Box 'PlayerName'
-    foreach ($side in 'Player', 'Enemy') {
-        $controls["${side}Sprite"].Visibility = 'Visible'; $window.Content.UpdateLayout()
-        $name = Get-Box "${side}Name"; $sprite = Get-Box "${side}Sprite"
-        if ($name.Bottom -gt $sprite.Top -or [Math]::Abs($name.Left - $sprite.Left) -gt 1) { throw "The name of $side ($name) is not above the sprite ($sprite)" }
+    foreach ($width in 1084, 964) {   # finestra normale e alla larghezza minima
+        foreach ($side in 'Player', 'Enemy') { Set-PokemonTypes "${side}Types" 'Bug|Electric' }
+        $window.Content.Measure([Windows.Size]::new($width, 811)); $window.Content.Arrange([Windows.Rect]::new(0, 0, $width, 811)); $window.Content.UpdateLayout()
+        foreach ($side in 'Player', 'Enemy') {
+            $name = Get-Box "${side}Name"; $sprite = Get-Box $controls["${side}Sprite"].Parent; $first, $second = $controls["${side}Types"].Children | ForEach-Object { Get-Box $_ }
+            if ($name.Bottom -gt $sprite.Top -or [Math]::Abs($name.Left - $sprite.Left) -gt 1) { throw "The name of $side ($name) is not above the sprite ($sprite) at $width" }
+            if ($first.Bottom -gt $second.Top -or $first.Left -ne $second.Left -or $first.Left -lt $sprite.Right -or $first.Right -gt (Get-Box "${side}StatusBadge").Left) { throw "The types of $side ($first, $second) are not one above the other beside the sprite ($sprite) at $width" }
+        }
     }
     Write-Live (Get-Mon 'SCEPTILE' 1) (Get-Mon 'GASTRODON' 0)
     Assert-Star 'Player' $true 'Your shiny'; Assert-Star 'Enemy' $false 'Your shiny'
@@ -52,7 +56,7 @@ try {
     $script:missingPlayerSinceUtc = [DateTime]::UtcNow.AddSeconds(-2)   # il tracker tiene i dati per un secondo
     Write-Live '' ''
     Assert-Star 'Player' $false 'No Pokemon'
-    Write-Output 'Name above the sprite and shiny star: player, opponent, Mega Evolution, long names, end of battle and no Pokemon OK'
+    Write-Output 'Name above the sprite, types beside it and shiny star: player, opponent, Mega Evolution, long names, end of battle and no Pokemon OK'
 } finally {
     Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
 }
