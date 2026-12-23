@@ -46,7 +46,7 @@ public static class DockTestNative {
 }
 '@
 . (Join-Path $PSScriptRoot '..\MgbaDock.ps1')
-$proc=$null; $window=$null; $cover=$null
+$games=@(); $window=$null; $cover=$null; $closed=$false
 function Pump([int]$milliseconds) {
     $frame=New-Object Windows.Threading.DispatcherFrame
     $timer=New-Object Windows.Threading.DispatcherTimer
@@ -58,17 +58,28 @@ function Until([scriptblock]$condition,[string]$message) {
     for ($i=0;$i -lt 60;$i++) { if (& $condition) { return }; Pump 100 }
     throw $message
 }
-try {
-    $proc=Start-Process -FilePath $exe -WorkingDirectory $dir -WindowStyle Hidden -PassThru
-    Until { $script:game=[DockTestNative]::FindHidden([uint32]$proc.Id); $script:game -ne [IntPtr]::Zero } 'Hidden test mGBA window not found.'
+function Open-Game {
+    $opened=Start-Process -FilePath $exe -WorkingDirectory $dir -WindowStyle Hidden -PassThru
+    $script:games+=$opened
+    Until { $script:game=[DockTestNative]::FindHidden([uint32]$opened.Id); $script:game -ne [IntPtr]::Zero } 'Hidden test mGBA window not found.'
     [void][DockTestNative]::SetWindowPos($game,[IntPtr]::Zero,-16000,-16000,0,0,0x15)
     [void][DockTestNative]::ShowWindowAsync($game,4)
+    return $opened
+}
+function Close-Game($process) {
+    $process.Refresh(); [void]$process.CloseMainWindow()
+    if (-not $process.WaitForExit(5000)) { throw 'Test mGBA did not close.' }
+    Pump 500
+}
+try {
+    $proc=Open-Game
     try { Until { [MgbaDockNative]::Find() -ne [IntPtr]::Zero } 'Test mGBA window not found.' }
     catch { throw "Test window not found (visible=$([DockTestNative]::IsWindowVisible($game)), owner=$([DockTestNative]::GetWindow($game,4)), process=$($proc.HasExited))." }
     $window=New-Object Windows.Window
     $window.Title='Dock test'; $window.Width=250; $window.Height=200; $window.Left=-15500; $window.Top=-16000
     $window.ShowActivated=$false; $window.ShowInTaskbar=$true
     $toggle=New-Object Windows.Controls.CheckBox; $toggle.IsChecked=$true
+    $window.Add_Closed({ $script:closed=$true })
     $window.Show(); Start-MgbaDock $window $toggle
     Pump 500
     [void][DockTestNative]::ShowWindowAsync($game,6)
@@ -99,11 +110,22 @@ try {
     Until { [MgbaDockNative]::IsIconic($game) } 'Minimizing tracker did not minimize mGBA.'
     $window.WindowState='Normal'
     Until { -not [MgbaDockNative]::IsIconic($game) } 'Restoring tracker did not restore mGBA.'
-    Write-Output "OK: isolated $(if ($RealMgba) {'real mGBA'} else {'mGBA-named WinForms'}) and WPF windows minimize and restore in both directions; both rise above a separate test window."
+    # Con un altro mGBA ancora aperto il tracker resta; chiuso anche quello si chiude subito, pure senza aggancio.
+    $other=Open-Game
+    Close-Game $proc
+    if ($closed) { throw 'The tracker closed while another mGBA was open.' }
+    $toggle.IsChecked=$false
+    Close-Game $other
+    if (-not $closed) { throw 'Closing the last mGBA did not close the tracker at once.' }
+    # Aperto per un mGBA che è già stato chiuso, il tracker vero non si apre.
+    $env:LOCALAPPDATA=$dir
+    $late=Start-Process powershell.exe -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File',('"'+(Join-Path $PSScriptRoot '..\LiveOverlay.ps1')+'"'),'test','mGBA' -WindowStyle Hidden -PassThru
+    if (-not $late.WaitForExit(15000)) { $late.Kill(); throw 'The tracker opened for an mGBA that was already closed.' }
+    Write-Output "OK: isolated $(if ($RealMgba) {'real mGBA'} else {'mGBA-named WinForms'}) and WPF windows minimize and restore in both directions; both rise above a separate test window; the tracker closes with the last mGBA."
 } finally {
     if ($cover) { $cover.Close() }
     if ($window) { $window.Close() }
-    if ($proc -and -not $proc.HasExited) { $proc.Kill(); $proc.WaitForExit() }
+    foreach ($left in $games) { if (-not $left.HasExited) { $left.Kill(); $left.WaitForExit() } }
     # Delete only the randomly named directory created by this invocation.
     $resolved=[IO.Path]::GetFullPath($dir).TrimEnd([IO.Path]::DirectorySeparatorChar)
     $parent=[IO.Path]::GetFullPath($PSScriptRoot).TrimEnd([IO.Path]::DirectorySeparatorChar)

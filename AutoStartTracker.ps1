@@ -96,7 +96,7 @@ function Import-Bridge {
     try { $scripting.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close() } catch {}
 }
 
-# Il tracker non si chiude con mGBA e resta com'era quando è partito. In fondo alla sua riga di comando c'è l'impronta dei suoi file:
+# Un tracker già aperto resta com'era quando è partito (prima della v1.64 non si chiudeva con mGBA). In fondo alla sua riga di comando c'è l'impronta dei suoi file:
 # se non è quella di questa cartella, è di un'altra versione.
 $sha = [Security.Cryptography.SHA256]::Create()
 $hashes = Get-ChildItem -LiteralPath $PSScriptRoot -File | Where-Object { $_.Extension -eq '.ps1' -or $_.Name -like 'Tracker*.json' } | ForEach-Object { $sha.ComputeHash([IO.File]::ReadAllBytes($_.FullName)) }
@@ -117,7 +117,9 @@ $failure = $null
 if (-not $NoBridge) {
     try { Import-Bridge } catch { if ((Get-Process -Id $ProcessId -ErrorAction SilentlyContinue) -ne $null) { $failure = $_.Exception.Message } }
 }
-if (-not (Get-Tracker)) { Start-Process -FilePath powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $PSScriptRoot 'LiveOverlay.ps1') + '"'), $stamp) -WindowStyle Hidden }
+$arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $PSScriptRoot 'LiveOverlay.ps1') + '"'), $stamp)
+if (-not $NoBridge) { $arguments += 'mGBA' }   # se intanto è stato chiuso, il tracker non si apre
+if (-not (Get-Tracker)) { Start-Process -FilePath powershell.exe -ArgumentList $arguments -WindowStyle Hidden }
 if ($failure) {
     [Windows.MessageBox]::Show((L "Il bridge non si è caricato da solo ($failure).`n`nIn mGBA scegli Tools › Scripting... › File › Load script... e apri mGBA-KaizoBridge.lua dalla cartella del Run Desk." "The bridge did not load by itself ($failure).`n`nIn mGBA choose Tools › Scripting... › File › Load script... and open mGBA-KaizoBridge.lua from the Run Desk folder."), 'Run Desk') | Out-Null
 }

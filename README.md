@@ -61,7 +61,7 @@ La Kaizo non ha un salvataggio da cui ripartire: nel menu del gioco non c'è la 
 Borsa uova, Pokédex, storico, tentativi salvati, run salvate e preferenze stanno solo sul tuo PC. Per non perderli, o per portarli su un altro PC, usa i due pulsanti in alto a destra nel launcher:
 
 - **`Copia dei dati…`** li mette in uno ZIP, dove vuoi tu. Puoi farlo anche mentre giochi.
-- **`Ripristina…`** rimette i dati di uno ZIP al posto di quelli di adesso. Prima chiudi mGBA e il tracker. I dati di adesso non vanno persi: finiscono in un'altra copia, e alla fine il launcher ti dice dove.
+- **`Ripristina…`** rimette i dati di uno ZIP al posto di quelli di adesso. Prima chiudi mGBA: il tracker si chiude con lui. I dati di adesso non vanno persi: finiscono in un'altra copia, e alla fine il launcher ti dice dove.
 
 Nello ZIP non ci sono la ROM e il percorso della tua Rossofuoco: su un altro PC la scegli di nuovo.
 
@@ -168,6 +168,8 @@ Quando il tuo Pokémon è esausto, per impostazione predefinita la run ricominci
 Dopo ogni lotta vinta c'è il 10% di trovare un uovo, che finisce nella scheda `BORSA UOVA` e ci resta anche dopo un reset. Escono, tutte con la stessa probabilità, le uova normali e le uova speciali (Tera, Mega, Draft e le altre); una volta su dieci invece esce un uovo extra (Rotom, God, Matrix e gli altri), che sul sito si ottiene con le missioni. La borsa ha i tre scomparti del sito: 16 uova normali, 6 speciali e 6 extra. Nel Centro Pokémon di Smeraldopoli la scheda si apre da sola quando parli con un addetto. Quello a destra schiude le uova normali, speciali ed extra: scegli l'uovo e premi `Schiudi`. Quello a sinistra ha la macchina delle fusioni, come sul sito: premi `Scegli` su un uovo normale per metterlo nella macchina, poi `Fondi` su un secondo uovo fra quelli che si fondono con lui (sugli altri `Fondi` resta spento). Le due uova si consumano e ne nasce un Pokémon. Di solito il primo Pokémon della squadra viene sostituito da quello nato, al livello 8; alcune uova speciali fanno scegliere qualcosa nel gioco. In ogni run il gioco lascia schiudere un uovo a destra e una fusione a sinistra. Le fusioni trovate nelle lotte con le versioni precedenti restano nella borsa e si schiudono a sinistra con `Schiudi`. `Elimina` toglie un uovo dalla borsa.
 
 Con `Aggancia a mGBA` attivo (in alto a destra), il tracker si attacca a destra della finestra di mGBA, oppure a sinistra se a destra non c'è spazio, e la segue quando la sposti. Se riduci a icona una delle due finestre si riduce anche l'altra, e quando ne riapri una torna anche l'altra; vengono portate in primo piano insieme anche quando selezioni mGBA con `Alt+Tab`. Togli la spunta per spostare il tracker liberamente e usare le due finestre separatamente.
+
+Quando chiudi mGBA si chiude subito anche il tracker, con la spunta o senza. Se hai più di un mGBA aperto, si chiude con l'ultimo.
 
 Il bridge scrive solo in `%LOCALAPPDATA%\KaizoIronmonRunDesk` (`vbam-live.txt`, `pokedex-events.jsonl`, lo storico delle run, il log `run-log.jsonl`, la borsa `egg-bag.txt` e la run salvata da sola) e non modifica la ROM, l'emulatore o i salvataggi. Per schiudere un uovo scrive nella RAM del gioco la stessa risposta che darebbe il sito. Le hack che spostano le strutture RAM rispetto a Rossofuoco potrebbero richiedere indirizzi personalizzati nel file Lua. Gli strumenti tenuti dai Pokémon sono mostrati come numero, per non attribuire un nome sbagliato a una hack che ha cambiato gli strumenti.
 

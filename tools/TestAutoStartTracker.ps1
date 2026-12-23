@@ -18,10 +18,11 @@ function Start-Rom([switch]$AlreadyOpen, [switch]$OtherEmulator) {
     if (-not $AlreadyOpen) { $arguments.ScriptPath = 'mGBA-KaizoBridge.lua' }
     & (Join-Path $temp 'AutoStartTracker.ps1') @arguments
 }
-function Assert-One([string]$Why) {
+# $For: « mGBA» quando il tracker si apre per un mGBA appena avviato.
+function Assert-One([string]$Why, [string]$For = '') {
     $open = @(Get-Open)
     if ($open.Count -ne 1) { throw "${Why}: $($open.Count) trackers open" }
-    if ($open[0].CommandLine -notmatch 'LiveOverlay\.ps1" [0-9A-F]{16} *$') { throw "${Why}: $($open[0].CommandLine)" }
+    if ($open[0].CommandLine -notmatch "LiveOverlay\.ps1`" [0-9A-F]{16}$For *`$") { throw "${Why}: $($open[0].CommandLine)" }
     Wait-Window $open[0].ProcessId
     return $open[0].ProcessId
 }
@@ -50,9 +51,9 @@ if ($args -contains 'stuck') { $window.Add_Closing({ $_.Cancel = $true }) }
     if (@($old | Where-Object { -not $_.HasExited }).Count) { throw 'An old tracker is still open' }
     $closed = @($old | Where-Object { Test-Path (Join-Path $temp "closed-$($_.Id)") })
     if ($closed.Count -ne 3 -or $closed.Id -contains $old[3].Id) { throw 'Old trackers must be closed as with the X, and stopped only if they do not answer' }
-    $first = Assert-One 'After replacing the old trackers'
+    $first = Assert-One 'After replacing the old trackers' ' mGBA'
     Start-Rom
-    if ((Assert-One 'Same version') -ne $first) { throw 'The tracker of this version was replaced' }
+    if ((Assert-One 'Same version' ' mGBA') -ne $first) { throw 'The tracker of this version was replaced' }
 
     # Un file cambiato basta per essere un'altra versione.
     [IO.File]::AppendAllText((Join-Path $temp 'TrackerItalianData.ps1'), "`n# aggiornato`n")

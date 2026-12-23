@@ -1,5 +1,6 @@
 ﻿# Aggancia la finestra del tracker a quella di mGBA: la segue quando si sposta; se una delle due
 # si riduce a icona o torna, l'altra fa lo stesso; le due finestre vengono portate in primo piano insieme.
+# Quando mGBA si chiude, si chiude anche il tracker: agganciato o no.
 
 Add-Type -TypeDefinition @'
 using System;
@@ -107,22 +108,22 @@ function Get-MgbaDockStep {
 }
 
 function Start-MgbaDock {
-    param([System.Windows.Window]$Window, [System.Windows.Controls.CheckBox]$Toggle)
-    $state = @{ Me = [IntPtr]::Zero; Mgba = [IntPtr]::Zero; Search = 0; LastFg = [IntPtr]::Zero; LastRaise = [DateTime]::MinValue; MgbaMin = $null; MeMin = $null; Expect = $null; Wait = 0 }
+    param([System.Windows.Window]$Window, [System.Windows.Controls.CheckBox]$Toggle, [IntPtr]$Mgba = [IntPtr]::Zero)
+    $state = @{ Me = [IntPtr]::Zero; Mgba = $Mgba; Search = 0; LastFg = [IntPtr]::Zero; LastRaise = [DateTime]::MinValue; MgbaMin = $null; MeMin = $null; Expect = $null; Wait = 0 }
     # Dentro una GetNewClosure le funzioni dello script non si vedono: si passa la funzione come variabile.
     $step = ${function:Get-MgbaDockStep}
     $dockTimer = New-Object Windows.Threading.DispatcherTimer
     $dockTimer.Interval = [TimeSpan]::FromMilliseconds(50)
     $dockTimer.Add_Tick({
+        if (-not [MgbaDockNative]::IsWindow($state.Mgba)) {
+            $closed = $state.Mgba -ne [IntPtr]::Zero
+            # Cercare i processi costa: finché mGBA non c'è, una volta al secondo basta.
+            if (-not $closed -and ($state.Search++ % 20) -ne 0) { return }
+            $state.Mgba = [MgbaDockNative]::Find(); $state.MgbaMin = $null; $state.Expect = $null; $state.LastFg = [IntPtr]::Zero
+            if ($state.Mgba -eq [IntPtr]::Zero) { if ($closed) { $Window.Close() }; return }
+        }
         if (-not $Toggle.IsChecked) { $state.MgbaMin = $null; $state.Expect = $null; $state.LastFg = [IntPtr]::Zero; return }
         if ($state.Me -eq [IntPtr]::Zero) { $state.Me = (New-Object System.Windows.Interop.WindowInteropHelper($Window)).Handle; if ($state.Me -eq [IntPtr]::Zero) { return } }
-        if (-not [MgbaDockNative]::IsWindow($state.Mgba)) {
-            $state.Mgba = [IntPtr]::Zero; $state.MgbaMin = $null; $state.Expect = $null; $state.LastFg = [IntPtr]::Zero
-            # Cercare i processi costa: una volta al secondo basta.
-            if (($state.Search++ % 20) -ne 0) { return }
-            $state.Mgba = [MgbaDockNative]::Find()
-            if ($state.Mgba -eq [IntPtr]::Zero) { return }
-        }
         switch (& $step $state ([MgbaDockNative]::IsIconic($state.Mgba)) ($Window.WindowState -eq 'Minimized')) {
             'MinimizeMe' { $Window.WindowState = 'Minimized' }
             # Ripristina prima la finestra, poi portala vicina a mGBA nello z-order.

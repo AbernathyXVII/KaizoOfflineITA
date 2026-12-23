@@ -5,6 +5,11 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 . (Join-Path $PSScriptRoot 'TrackerLanguage.ps1')
 . (Join-Path $PSScriptRoot 'TrackerVersion.ps1')
 . (Join-Path $PSScriptRoot 'TrackerBackground.ps1')
+. (Join-Path $PSScriptRoot 'MgbaDock.ps1')
+# Si cerca subito: se mGBA viene chiuso mentre il tracker si sta aprendo, si chiude anche lui. AutoStartTracker.ps1 aggiunge
+# «mGBA» quando lo apre per mGBA: se a questo punto è già stato chiuso, il tracker non si apre.
+$mgbaWindow = [MgbaDockNative]::Find()
+if ($args[1] -eq 'mGBA' -and $mgbaWindow -eq [IntPtr]::Zero) { return }
 
 $appRoot = Join-Path $env:LOCALAPPDATA 'KaizoIronmonRunDesk'
 $livePath = Join-Path $appRoot 'vbam-live.txt'
@@ -1389,8 +1394,7 @@ $timer.Interval = [TimeSpan]::FromMilliseconds(250)
 $timer.Add_Tick({ Update-Overlay })
 $timer.Start()
 $window.Add_Closed({ $timer.Stop() })
-. (Join-Path $PSScriptRoot 'MgbaDock.ps1')
-Start-MgbaDock -Window $window -Toggle $window.FindName('DockToMgba')
+Start-MgbaDock -Window $window -Toggle $window.FindName('DockToMgba') -Mgba $mgbaWindow
 Show-TrackerVersion $window.FindName('Version')
 Update-Overlay
 $window.ShowDialog() | Out-Null
