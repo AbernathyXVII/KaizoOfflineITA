@@ -1,4 +1,4 @@
-﻿# La stellina blu a destra del nome, quando il tuo Pokémon o quello avversario è shiny.
+﻿# Il nome sopra lo sprite e, alla sua destra, la stellina blu quando il tuo Pokémon o quello avversario è shiny.
 $ErrorActionPreference = 'Stop'
 $temp = Join-Path ([IO.Path]::GetTempPath()) ("kaizo-star-" + [Guid]::NewGuid())
 New-Item -ItemType Directory -Path $temp | Out-Null
@@ -33,6 +33,11 @@ try {
     Write-Live (Get-Mon 'SCEPTILE' 0) (Get-Mon 'GASTRODON' 0)
     Assert-Star 'Player' $false 'Normal Pokemon'; Assert-Star 'Enemy' $false 'Normal Pokemon'
     $plain = Get-Box 'PlayerName'
+    foreach ($side in 'Player', 'Enemy') {
+        $controls["${side}Sprite"].Visibility = 'Visible'; $window.Content.UpdateLayout()
+        $name = Get-Box "${side}Name"; $sprite = Get-Box "${side}Sprite"
+        if ($name.Bottom -gt $sprite.Top -or [Math]::Abs($name.Left - $sprite.Left) -gt 1) { throw "The name of $side ($name) is not above the sprite ($sprite)" }
+    }
     Write-Live (Get-Mon 'SCEPTILE' 1) (Get-Mon 'GASTRODON' 0)
     Assert-Star 'Player' $true 'Your shiny'; Assert-Star 'Enemy' $false 'Your shiny'
     if ([Math]::Abs((Get-Box 'PlayerName').Height - $plain.Height) -gt 0.1) { throw 'The star changes the size of the name' }
@@ -47,7 +52,7 @@ try {
     $script:missingPlayerSinceUtc = [DateTime]::UtcNow.AddSeconds(-2)   # il tracker tiene i dati per un secondo
     Write-Live '' ''
     Assert-Star 'Player' $false 'No Pokemon'
-    Write-Output 'Shiny star: player, opponent, Mega Evolution, long names, end of battle and no Pokemon OK'
+    Write-Output 'Name above the sprite and shiny star: player, opponent, Mega Evolution, long names, end of battle and no Pokemon OK'
 } finally {
     Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
 }
