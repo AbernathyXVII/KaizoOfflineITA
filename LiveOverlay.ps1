@@ -118,7 +118,7 @@ $moveCategoryColors = @{ 'Physical' = '#FF9D69'; 'Special' = '#81B9EF'; 'Status'
         <StackPanel Grid.Column="0" VerticalAlignment="Center"><TextBlock Text="KAIZO LIVE TRACKER" Foreground="#FFCF4A" FontSize="21" FontWeight="Bold"/><TextBlock Text="STREAM OVERLAY · RAM BRIDGE" Foreground="#89A8DD" FontSize="11"/><TextBlock x:Name="StarterPreview" Text="" Visibility="Collapsed" Foreground="#D8F46B" FontSize="14" TextWrapping="Wrap" FontWeight="Bold" Margin="0,4,0,0"/><TextBlock x:Name="LiveState" Visibility="Collapsed"/></StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
           <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-          <CheckBox x:Name="AutoSave" Content="Auto-save" Foreground="#89A8DD" Margin="0,0,0,6" ToolTip="Ogni 10 secondi e all'inizio di ogni lotta la run si salva sul PC: AVVIA LA ROM ti chiede se riprenderla"/>
+          <CheckBox x:Name="AutoSave" Content="Auto-save" Foreground="#89A8DD" Margin="0,0,0,6" ToolTip="Ogni 10 secondi e all'inizio di ogni lotta la run si salva sul PC: la ritrovi quando riapri tutto"/>
           <CheckBox x:Name="DockToMgba" Content="Aggancia a mGBA" IsChecked="True" Foreground="#89A8DD" ToolTip="Il tracker segue la finestra di mGBA e le due finestre si riducono a icona e tornano insieme"/>
           </StackPanel>
           <Button x:Name="NewRun" Content="New run" Width="72" Height="52" Padding="3" Background="#2A1D2F" BorderBrush="#FF9D69"/>
@@ -219,7 +219,7 @@ Convert-TrackerXaml $xaml @{
     'STREAM OVERLAY · RAM BRIDGE' = @('OVERLAY PER LO STREAM · BRIDGE RAM', 'STREAM OVERLAY · RAM BRIDGE')
     'Aggancia a mGBA' = @('Aggancia a mGBA', 'Dock to mGBA')
     'Il tracker segue la finestra di mGBA e le due finestre si riducono a icona e tornano insieme' = @('Il tracker segue la finestra di mGBA e le due finestre si riducono a icona e tornano insieme', 'The tracker follows the mGBA window, and the two windows minimize and restore together')
-    "Ogni 10 secondi e all'inizio di ogni lotta la run si salva sul PC: AVVIA LA ROM ti chiede se riprenderla" = @("Ogni 10 secondi e all'inizio di ogni lotta la run si salva sul PC: AVVIA LA ROM ti chiede se riprenderla", 'Every 10 seconds and at the start of every battle the run is saved on this PC: LAUNCH ROM asks whether to resume it')
+    "Ogni 10 secondi e all'inizio di ogni lotta la run si salva sul PC: la ritrovi quando riapri tutto" = @("Ogni 10 secondi e all'inizio di ogni lotta la run si salva sul PC: la ritrovi quando riapri tutto", 'Every 10 seconds and at the start of every battle the run is saved on this PC: it is there when you open everything again')
     'New run' = @('Nuova run', 'New run')
     'Premi AVVIA LA ROM nel launcher: mGBA si apre con il bridge già caricato.' = @('Premi AVVIA LA ROM nel launcher: mGBA si apre con il bridge già caricato.', 'Press LAUNCH ROM in the launcher: mGBA opens with the bridge already loaded.')
     "Opponent's Pokémon" = @("Pokémon dell'avversario", "Opponent's Pokémon")

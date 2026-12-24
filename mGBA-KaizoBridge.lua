@@ -3768,7 +3768,7 @@ do
     end
 
     -- Auto-save: riaperta, la ROM comincia sempre una run nuova, quindi quella in corso si salva in un file a parte
-    -- accanto alla ROM (mai negli slot di mGBA) e il launcher propone di riprenderla. Si spegne dal tracker.
+    -- accanto alla ROM (mai negli slot di mGBA) e il launcher la riprende. Si spegne dal tracker.
     log.autosave_dir = (os.getenv("LOCALAPPDATA") or ".") .. "\\KaizoIronmonRunDesk\\"
     log.autosave_path = log.autosave_dir .. (ROM_MAP.rom_label or "rom"):gsub("^startab%-(%d%d%d%d)(%d%d)(%d%d)$", "KaizoOfflineITA-%1-%2-%3") .. "-autosave.ss0"
     -- La 0.10 non apre gli stati della 0.11 (la sola con «storage»): vanno in un file loro, così chi torna alla 0.10 ritrova quello di prima.

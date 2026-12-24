@@ -1,4 +1,4 @@
-﻿# Auto-save: la casella del tracker, accesa finché non la si spegne, e la run che il launcher propone di riprendere.
+﻿# Auto-save: la casella del tracker, accesa finché non la si spegne, e la run che il launcher riprende.
 $ErrorActionPreference = 'Stop'
 $temp = Join-Path ([IO.Path]::GetTempPath()) ("kaizo-autosave-" + [Guid]::NewGuid())
 New-Item -ItemType Directory -Path $temp | Out-Null
@@ -49,5 +49,20 @@ try {
     $lock = [IO.File]::Open($switch, 'Open', 'Read', 'None')
     try { Invoke-Click $box $false } finally { $lock.Dispose() }
     if (-not $box.IsChecked) { throw 'The box shows a choice that was not saved' }
-    'Auto-save: default, saved choice, failed save and the run offered by the launcher with both versions of mGBA OK'
+
+    # Il launcher vero, senza mostrarlo: di partenza riprende l'ultima run; la scelta si salva, si ritrova riaprendolo e non tocca le altre impostazioni.
+    $launcher = Join-Path $temp 'launcher.ps1'; $settingsFile = Join-Path $appRoot 'settings.json'
+    [IO.File]::WriteAllText($launcher, [IO.File]::ReadAllText((Join-Path $root 'KaizoIronmonLauncher.ps1')).Replace('$PSScriptRoot', "'$root'").Replace('$window.ShowDialog() | Out-Null', ''), (New-Object Text.UTF8Encoding($true)))
+    [IO.File]::WriteAllText($settingsFile, '{ "Week": "2026-12-05" }')
+    foreach ($choice in 'resume', 'ask', 'new', 'something else') {
+        if ($choice -eq 'something else') { [IO.File]::WriteAllText($settingsFile, '{ "OnLaunch": "something else" }') }
+        . $launcher
+        $wanted = if ($choice -eq 'something else') { 'resume' } else { $choice }
+        if ($controls.OnLaunch.SelectedValue -cne $wanted) { throw "On launch: $($controls.OnLaunch.SelectedValue) instead of $wanted" }
+        $next = @{ resume = 'ask'; ask = 'new'; new = 'resume' }[$wanted]; $controls.OnLaunch.SelectedValue = $next
+        $saved = [IO.File]::ReadAllText($settingsFile) | ConvertFrom-Json
+        if ($saved.OnLaunch -cne $next) { throw "Choice not saved: $($saved.OnLaunch) instead of $next" }
+        if ($choice -ne 'something else' -and $saved.Week -ne '2026-12-05') { throw 'The choice must not change the week' }
+    }
+    'Auto-save: default, saved choice, failed save and the run the launcher resumes with both versions of mGBA OK'
 } finally { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
