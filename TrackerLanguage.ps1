@@ -26,7 +26,7 @@ function New-TrackerLanguageBox([string]$ScriptPath, [System.Windows.Window]$Win
         $language = if ($box.SelectedIndex -eq 1) { 'en' } else { 'it' }
         if ($language -eq $global:TrackerLanguage) { return }
         Save-TrackerLanguage $language
-        Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $ScriptPath + '"'))
+        Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $ScriptPath + '"')) -WindowStyle Hidden   # se no accanto al tracker si apre una finestra nera del terminale
         $Window.Close()
     }).GetNewClosure())
     return $box

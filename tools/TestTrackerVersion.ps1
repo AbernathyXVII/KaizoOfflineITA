@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 . (Join-Path $PSScriptRoot '..\TrackerLanguage.ps1'); $global:TrackerLanguage = 'it'   # la prova controlla i testi in italiano
 . (Join-Path $PSScriptRoot '..\TrackerVersion.ps1')
-if ($global:TrackerVersion -notmatch '^\d+\.\d+$') { throw "Not a version: $global:TrackerVersion" }
+if ($global:TrackerVersion -notmatch '^\d+\.\d+(\.\d+)?$') { throw "Not a version: $global:TrackerVersion" }
 $global:TrackerVersion = '1.53'
 
 # Un GitHub finto che risponde una volta sola col rimando indicato; senza rimando non risponde nessuno, come quando manca internet.
@@ -36,7 +36,7 @@ foreach ($case in @("$page/tag/v1.53", 'the same version'), @("$page/tag/v1.9", 
     $text = Get-Text (Get-Label $case[0] 600)
     if ($text -cne 'v1.53') { throw "Notice with $($case[1]): $text" }
 }
-foreach ($new in '1.54', '1.100', '2.0') {
+foreach ($new in '1.53.1', '1.54', '1.100', '2.0') {
     $label = Get-Label "$page/tag/v$new" 10000
     if ((Get-Text $label) -cne "v1.53 · Scarica la v$new") { throw "No notice for ${new}: $(Get-Text $label)" }
 }
