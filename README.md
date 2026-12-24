@@ -23,7 +23,7 @@ Ti servono solo un PC con Windows 10 o 11 e la tua copia di **Pokémon Rossofuoc
 5. **Scegli la lingua**, se vuoi: `Italiano` o `English` in alto a destra.
 6. **Carica la tua ROM.** Nel riquadro della ROM di Rossofuoco premi `Sfoglia` e scegli il file `.gba` della tua Rossofuoco. Il launcher se lo ricorda per le volte dopo e non lo modifica.
 7. **Premi `▶ AVVIA LA ROM`.** In `SETTIMANA DELLA KAIZO` è già scelta la patch più recente. Il launcher crea la ROM della Kaizo e la apre in mGBA; per un attimo compare la finestra `Scripting` di mGBA, che si chiude da sola, e poi il tracker si apre attaccato a mGBA. Bastano pochi secondi.
-8. **Gioca.** I tasti di mGBA sono: frecce per muoversi, `X` = A, `Z` = B, `Invio` = Start, `Backspace` = Select, `A` = L, `S` = R. Puoi cambiarli in mGBA da `Tools` › `Settings...` › `Keyboard`. Non devi salvare: la run [si salva da sola](#salvare-lo-stato-della-run).
+8. **Gioca.** I tasti di mGBA sono: frecce per muoversi, `X` = A, `Z` = B, `Invio` = Start, `Backspace` = Select, `A` = L, `S` = R. Puoi cambiarli in mGBA da `Tools` › `Settings...` › `Keyboard`. Se usi un controller, assegna i tasti da `Controllers`, nella stessa finestra: `Set all` li chiede uno alla volta. Non devi salvare: la run [si salva da sola](#salvare-lo-stato-della-run).
 
 ### Le volte dopo
 
@@ -112,7 +112,7 @@ Il tracker si colora subito, in tutte le schede, e la scelta è salvata in `%LOC
 Il launcher non contiene ROM. Contiene le patch `.mxp` di StartAB, una per settimana, nella cartella `settimane`: la ROM viene creata sul tuo PC dalla tua Rossofuoco.
 
 1. Procurati la tua copia di **Pokémon Rossofuoco** (SHA-256 `3d0c79f1…a8ac`).
-2. In `EMULATORE` il launcher usa da solo mGBA 0.11.0 della cartella `mgba` (serve per il tracker in diretta). È in modalità portatile: le sue impostazioni restano in quella cartella, e se prima usavi l'mGBA di un'altra versione del pacchetto le riprende da lì. Premi `Sfoglia` solo se vuoi usare un altro emulatore, oppure `Scarica mGBA` per la pagina ufficiale.
+2. In `EMULATORE` il launcher usa da solo mGBA 0.11.0 della cartella `mgba` (serve per il tracker in diretta). È in modalità portatile: le sue impostazioni restano in quella cartella, e se prima usavi l'mGBA di un'altra versione del pacchetto le riprende da lì. Fanno eccezione i tasti del controller salvati con mGBA 0.10: la 0.11 li numera in un altro modo, quindi vanno assegnati di nuovo. Premi `Sfoglia` solo se vuoi usare un altro emulatore, oppure `Scarica mGBA` per la pagina ufficiale.
 3. Nel riquadro della ROM di Rossofuoco premi `Sfoglia` e scegli la tua Rossofuoco. Il launcher rifiuta una ROM diversa o modificata.
 4. Scegli la settimana e premi `AVVIA LA ROM`. Il launcher applica la patch di quella settimana e le modifiche di KaizoOfflineITA (scouting a 8, 11 e 42, saggi rimossi, schermata «Save failed» bloccata, niente crash premendo `A` davanti ai Pokémon selvatici della mappa), crea la ROM da giocare, per esempio `KaizoOfflineITA-2026-12-15.gba`, in `%LOCALAPPDATA%\KaizoIronmonRunDesk` e la apre in mGBA. Poi carica da solo il bridge in mGBA (per un attimo si vede la finestra `Scripting`) e apre il tracker in diretta, se non è già aperto. I tuoi file originali non vengono modificati.
 
