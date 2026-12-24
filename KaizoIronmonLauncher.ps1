@@ -34,7 +34,7 @@ $settings = Read-JsonFile $settingsPath ([pscustomobject]@{ EmulatorPath = ''; F
 # Un settings.json scritto senza qualche voce: assegnarla dopo darebbe errore, quindi la aggiungiamo vuota.
 foreach ($name in 'EmulatorPath', 'FireRedPath', 'Week') { if (-not $settings.PSObject.Properties[$name]) { $settings | Add-Member -NotePropertyName $name -NotePropertyValue '' } }
 # Senza un emulatore scelto (o se non esiste più) si usa l'mGBA del pacchetto. Se è quello di un'altra copia del pacchetto, per esempio la versione di prima,
-# si passa a quello di questa cartella e si porta dietro le sue impostazioni (tasti, controller, audio).
+# si passa a quello di questa cartella e si porta dietro le sue impostazioni (tasti, audio).
 function Get-Emulator { param([string]$Chosen, [string]$Bundled)
     if (-not (Test-Path -LiteralPath $Bundled)) { return $Chosen }
     if (-not $Chosen -or -not (Test-Path -LiteralPath $Chosen)) { return $Bundled }
@@ -45,6 +45,19 @@ function Get-Emulator { param([string]$Chosen, [string]$Bundled)
         if (-not (Test-Path -LiteralPath $target)) { Copy-Item -LiteralPath "$package\mgba\$file" -Destination $target -ErrorAction SilentlyContinue }
     }
     return $Bundled
+}
+# mGBA 0.11 parte col controller senza tasti (ne ha di partenza, ma non li carica) e legge quelli salvati dalla 0.10 con un'altra numerazione.
+# Finché nessuno li sceglie nella 0.11 si mettono quelli di partenza e si tolgono i vecchi, che tornerebbero collegando il controller a gioco aperto.
+# Vanno anche sotto i nomi per cui mGBA ha dei tasti già pronti, ancora coi numeri vecchi: aprendo le sue impostazioni prenderebbero il posto di questi.
+function Set-ControllerKeys { param([string]$Config)
+    $text = if (Test-Path -LiteralPath $Config) { [IO.File]::ReadAllText($Config) }
+    if ($text -match '(?m)^\[gba\.input\.SDLC\][^\[]*?^key\w+=\d') { return }
+    $text = [regex]::Replace("$text", '(?m)^\[gba\.input(\.SDLC|-profile\.[^\]\r\n]*)\][^\[]*', { param($section) $section.Value -replace '(?m)^(key|hat|axis)\w*=.*\n?' })
+    $keys = 'keyA=0 keyB=1 keySelect=4 keyStart=6 keyL=9 keyR=10 keyUp=11 keyDown=12 keyLeft=13 keyRight=14 axisLeftAxis=-0 axisLeftValue=-16384 axisRightAxis=+0 axisRightValue=16384 axisUpAxis=-1 axisUpValue=-16384 axisDownAxis=+1 axisDownValue=16384' -replace ' ', "`n"
+    $names = @('Wireless Controller') + (1..4 | ForEach-Object { "XInput Controller #$_" })
+    [IO.File]::WriteAllText($Config, "$text`n[gba.input.SDLC]`n$keys`n" + -join ($names | ForEach-Object { "`n[gba.input-profile.$_]`n$keys`n" }))
+    # Per gli stessi nomi mGBA ha anche dei comandi rapidi: con la croce aprirebbe le schermate degli stati salvati.
+    [IO.File]::AppendAllText((Join-Path (Split-Path -Parent $Config) 'qt.ini'), -join ($names | ForEach-Object { "`n[shortcutProfileButton.$([Uri]::EscapeDataString($_))]`nloadState=-1`nsaveState=-1`n" }))
 }
 $settings.EmulatorPath = Get-Emulator $settings.EmulatorPath (Join-Path $PSScriptRoot 'mgba\mGBA.exe')
 $savedRuns = @(Read-JsonFile $runsPath @())
@@ -481,6 +494,8 @@ $controls.StartGame.Add_Click({
     } catch { [System.Windows.MessageBox]::Show((L 'ROM della settimana non creata:' 'Week ROM not built:') + " $($_.Exception.Message)", 'Run Desk') | Out-Null; return }
     finally { $window.Cursor = $null }
     try {
+        # Solo nell'mGBA del pacchetto: un altro mGBA ha le impostazioni di chi lo usa. Se il file non si può scrivere il gioco parte lo stesso.
+        if ($isNew -and $emulator -eq (Join-Path $PSScriptRoot 'mgba\mGBA.exe')) { try { Set-ControllerKeys (Join-Path $PSScriptRoot 'mgba\config.ini') } catch {} }
         $process = Start-Process -FilePath $emulator -ArgumentList $arguments -PassThru
         $controls.LaunchStatus.Text = (L 'Emulatore avviato:' 'Emulator started:') + " $rom"
         # Poi il bridge (solo nell'mGBA con le finestre, non in mgba-sdl) e il tracker, senza fermare il launcher.
