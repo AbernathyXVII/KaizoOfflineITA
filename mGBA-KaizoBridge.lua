@@ -86,7 +86,7 @@ do
         return text
     end
 end
-local BRIDGE_REVISION = "R105"
+local BRIDGE_REVISION = "R106"
 local SCRIPT_BUFFER = console:createBuffer("Kaizo Bridge")
 SCRIPT_BUFFER:print("Bridge " .. BRIDGE_REVISION .. " caricato.\n")
 -- Poly ricompila la ROM ogni settimana e gli indirizzi cambiano: il launcher li ritrova
@@ -4401,11 +4401,14 @@ local function load_tutorial_preference_cache()
     tutorial_preference.cache_loaded = true
     local input = io.open(OPTIONS_CACHE_PATH, "r")
     if input == nil then return end
+    local old = false
     for line in input:lines() do
+        -- Fino alla v1.67.3 il tutorial partiva acceso, e bastava uscire dalle opzioni per salvare «1»: di allora vale solo lo spento.
+        if line:match("^version=1$") then old = true end
         local parsed = line:match("^tutorial=(%d+)$")
         if parsed then
             local value = tonumber(parsed)
-            if valid_tutorial_preference(value) then
+            if valid_tutorial_preference(value) and not (old and value == 1) then
                 tutorial_preference.value = value
                 tutorial_preference.note = "Tutorial: preferenza precedente in cache; stato corrente non verificato."
             end
@@ -4419,7 +4422,7 @@ local function save_tutorial_preference_cache(value)
     if not valid_tutorial_preference(value) then return end
     local output = io.open(OPTIONS_CACHE_PATH, "w")
     if output == nil then return end
-    output:write("version=1\n")
+    output:write("version=2\n")
     output:write("tutorial=" .. value .. "\n")
     output:close()
 end
@@ -4629,25 +4632,31 @@ local function detect_manual_reset_for_tutorial()
     tutorial_preference.last_frame = now
 end
 
-
-pcall(function()
-    if not supported_rom() then return end
+-- mGBA 0.11 carica il bridge insieme alla ROM, quando la coda dei comandi non c'è ancora: si comincia al primo fotogramma in cui c'è.
+-- In quel caso l'avvio del gioco l'abbiamo visto (booting) e la scelta si rimette subito, come dopo un reset.
+local started = false
+local function start_tutorial(booting)
+    if started or not supported_rom() then return end
+    started = true
     load_tutorial_preference_cache()
     if valid_tutorial_preference(tutorial_preference.value) then
         local found, value, index = pcall(latest_tutorial_command)
         if found then tutorial_preference.last_command_index, tutorial_preference.last_command_value = index, value end
         arm_tutorial_restore("avvio bridge")
+        tutorial_preference.reset_observed, tutorial_preference.boot_seen = booting, booting
     else
         capture_tutorial_preference()
     end
     tutorial_preference.last_frame = emu:currentFrame()
-end)
+end
+pcall(start_tutorial)
 callbacks:add("frame", function()
     local ok, err = pcall(function()
         if not supported_rom() then
             report_tutorial("ROM non riconosciuta: ripristino tutorial disattivato.")
             return
         end
+        start_tutorial(true)
         detect_manual_reset_for_tutorial()
         capture_tutorial_preference()
         service_tutorial_variable_restore()

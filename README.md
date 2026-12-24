@@ -24,6 +24,7 @@ Ti servono solo un PC con Windows 10 o 11 e la tua copia di **Pokémon Rossofuoc
 6. **Carica la tua ROM.** Nel riquadro della ROM di Rossofuoco premi `Sfoglia` e scegli il file `.gba` della tua Rossofuoco. Il launcher se lo ricorda per le volte dopo e non lo modifica.
 7. **Premi `▶ AVVIA LA ROM`.** In `SETTIMANA DELLA KAIZO` è già scelta la patch più recente. Il launcher crea la ROM della Kaizo e la apre in mGBA; per un attimo compare la finestra `Scripting` di mGBA, che si chiude da sola, e poi il tracker si apre attaccato a mGBA. Bastano pochi secondi.
 8. **Gioca.** I tasti di mGBA sono: frecce per muoversi, `X` = A, `Z` = B, `Invio` = Start, `Backspace` = Select, `A` = L, `S` = R. Puoi cambiarli in mGBA da `Tools` › `Settings...` › `Keyboard`. Col controller: croce o levetta sinistra per muoversi, `A` = A, `B` = B, `LB` = L, `RB` = R, `Menu` = Start, `View` = Select (sono i nomi dei controller Xbox). Si cambiano da `Controllers`, nella stessa finestra: `Set all` li chiede uno alla volta, poi premi `OK`. Non devi salvare: la run [si salva da sola](#salvare-lo-stato-della-run).
+9. **È la tua prima Kaizo?** Il gioco ha un tutorial che spiega i primi passi. Qui parte spento: per accenderlo premi Start e scegli `OPTION`, poi `TUTORIAL`.
 
 ### Le volte dopo
 

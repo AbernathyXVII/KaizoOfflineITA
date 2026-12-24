@@ -9,7 +9,7 @@ $temp = Join-Path ([IO.Path]::GetTempPath()) ("kaizo-weeks-" + [Guid]::NewGuid()
 $map = Join-Path $temp 'map.lua'
 New-Item -ItemType Directory -Path $temp | Out-Null
 # ROM da giocare già note, provate in partite vere: se una cambia, qualcosa nelle nostre modifiche è cambiato.
-$known = @{ '2026-11-03' = '413e7d181be95b3df9d8da6c95cbee44884222acdfb34c32ee84dee60bbb3129'; '2026-12-05' = '687959b4e0f8e5a940619d4ff603ac4a39e8e66e3dd2c5ab3f4f20e4c23b87fc'; '2026-12-15' = 'db62c4804ff09d3636cab5af7bfe62c4fe347b02d2b7305e89479ed5d5ad9764' }
+$known = @{ '2026-11-03' = 'c0e44ee2ca970fe7dc88c216a43167daf20649d5253dbb901b41e013d4038ec3'; '2026-12-05' = 'c29f9d5a14e0724beba39677da6d8a5fb11fd54f2de20db4fc8866f6206d01ec'; '2026-12-15' = '23f508393e6d412e08210fad5c7f272aa1d845232f3a4468fff3391723b5d798' }
 function Assert-Throws($Block, [string]$Like, [string]$What) {
     try { & $Block } catch { if ($_.Exception.Message -notlike $Like) { throw "$What`: errore inatteso «$($_.Exception.Message)»" }; "OK: $What ($($_.Exception.Message))"; return }
     throw "$What`: accettata"
@@ -29,10 +29,11 @@ try {
     }
 
     # Vecchia ROM unica uguale al 15/12: la prima volta salvataggio e stato vengono copiati, poi non più.
-    # Com'era allora: quella di oggi con la routine degli script dei personaggi (36 byte) ancora come l'ha fatta Poly.
+    # Com'era allora: quella di oggi con la routine degli script dei personaggi (36 byte) e il tutorial acceso (3 byte) ancora come li ha fatti Poly.
     $legacy = Join-Path $temp 'KaizoOfflineITA.gba'; $old = [IO.File]::ReadAllBytes("$temp\KaizoOfflineITA-2026-12-15.gba")
-    [Array]::Copy((Read-KaizoMxp -FireRedPath $FireRed -MxpPath "$weeks\2026-12-15.mxp"), 0x106120, $old, 0x106120, 36)
-    if ((Get-KaizoSha256 $old) -ne '1cef915d05c755481df4d3ee1353c93201e48f4bdb8663f116959679f0625579') { throw 'La correzione degli script cambia anche altro nella ROM del 15/12' }
+    $poly = Read-KaizoMxp -FireRedPath $FireRed -MxpPath "$weeks\2026-12-15.mxp"; [Array]::Copy($poly, 0x106120, $old, 0x106120, 36)
+    foreach ($o in 0x161590, 0x161594, 0x161634) { $old[$o] = $poly[$o] }
+    if ((Get-KaizoSha256 $old) -ne '1cef915d05c755481df4d3ee1353c93201e48f4bdb8663f116959679f0625579') { throw 'Le correzioni degli script e del tutorial cambiano anche altro nella ROM del 15/12' }
     [IO.File]::WriteAllBytes($legacy, $old)
     [IO.File]::WriteAllText("$temp\KaizoOfflineITA.sav", 'salvataggio'); [IO.File]::WriteAllText("$temp\KaizoOfflineITA.ss1", 'stato')
     Remove-Item "$temp\KaizoOfflineITA-2026-12-15.gba", "$temp\KaizoOfflineITA-2026-11-03.gba"
