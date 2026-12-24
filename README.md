@@ -22,7 +22,7 @@ Ti servono solo un PC con Windows 10 o 11 e la tua copia di **Pokémon Rossofuoc
 4. **Apri il launcher.** Nella cartella estratta fai doppio clic su **`Avvia-Run-Desk.cmd`**. È l'unico file da aprire: emulatore e tracker partono da lì.
 5. **Scegli la lingua**, se vuoi: `Italiano` o `English` in alto a destra.
 6. **Carica la tua ROM.** Nel riquadro della ROM di Rossofuoco premi `Sfoglia` e scegli il file `.gba` della tua Rossofuoco. Il launcher se lo ricorda per le volte dopo e non lo modifica.
-7. **Premi `▶ AVVIA LA ROM`.** In `SETTIMANA DELLA KAIZO` è già scelta la patch più recente. Il launcher crea la ROM della Kaizo e la apre in mGBA; per un attimo compare la finestra `Scripting` di mGBA, che carica il collegamento col tracker, e poi il tracker si apre nella stessa finestra, a destra del gioco. Bastano pochi secondi: nel frattempo non cliccare e non chiudere niente.
+7. **Premi `▶ AVVIA LA ROM`.** In `SETTIMANA DELLA KAIZO` è già scelta la patch più recente. Il launcher crea la ROM della Kaizo e la apre in mGBA; per un attimo compare la finestra `Scripting` di mGBA, che si chiude da sola, e poi il tracker si apre nella stessa finestra, a destra del gioco. Bastano pochi secondi.
 8. **Gioca.** I tasti di mGBA sono: frecce per muoversi, `X` = A, `Z` = B, `Invio` = Start, `Backspace` = Select, `A` = L, `S` = R. Puoi cambiarli in mGBA da `Tools` › `Settings...` › `Keyboard`. Non devi salvare: la run [si salva da sola](#salvare-lo-stato-della-run).
 
 ### Le volte dopo
@@ -56,6 +56,8 @@ La Kaizo non ha un salvataggio da cui ripartire: nel menu del gioco non c'è la 
 - **Riprendere:** scegli `File` › `Load state` (`File` › `Carica stato`), oppure premi `F10`, e clicca lo slot. Funziona anche dopo aver chiuso mGBA: riapri tutto con `Avvia-Run-Desk.cmd` e `▶ AVVIA LA ROM`, poi carica lo stato.
 - Caricare uno stato non cambia la borsa uova, che sta sul PC fuori dal gioco: un uovo schiuso dopo aver salvato lo stato non torna nella borsa.
 
+**Se usi un altro mGBA.** La versione 0.11 apre le run e gli stati salvati con la 0.10, ma non il contrario. Per questo l'`Auto-save` della 0.11 sta in un file a parte: se torni alla 0.10, il launcher te lo dice prima di aprire il gioco.
+
 ### Copiare i tuoi dati
 
 Borsa uova, Pokédex, storico, tentativi salvati, run salvate e preferenze stanno solo sul tuo PC. Per non perderli, o per portarli su un altro PC, usa i due pulsanti in alto a destra nel launcher:
@@ -75,7 +77,7 @@ Le versioni della recomp sono nella pagina [Release](https://github.com/Abernath
 ### Se qualcosa non va
 
 - **Hai chiuso il tracker.** Premi di nuovo `▶ AVVIA LA ROM`: se mGBA è già aperto con quella ROM si riapre solo il tracker, e il gioco resta com'è.
-- **«Il bridge non si è caricato da solo».** Succede se si clicca altrove mentre si carica. In mGBA scegli `Tools` › `Scripting...` › `File` › `Load script...` (con mGBA in italiano: `Strumenti` › `Scripting...` › `File` › `Carica script...`) e apri `mGBA-KaizoBridge.lua` dalla cartella del launcher.
+- **«Il bridge non si è caricato da solo».** Può succedere se usi un tuo mGBA 0.10 e clicchi altrove mentre si carica. In mGBA scegli `Tools` › `Scripting...` › `File` › `Load script...` (con mGBA in italiano: `Strumenti` › `Scripting...` › `File` › `Carica script...`) e apri `mGBA-KaizoBridge.lua` dalla cartella del launcher.
 - **Il launcher non accetta la ROM.** Il file è di un'altra versione o è già modificato: prova con un'altra copia di Rossofuoco. Quella giusta ha SHA-256 `3d0c79f1627022e18765766f6cb5ea067f6b5bf7dca115552189ad65a5c3a8ac`.
 - **Windows blocca il launcher o mGBA.** Ripeti i passi 2 e 3 con lo ZIP sbloccato.
 - **Nel tracker mancano le immagini dei Pokémon.** Arrivano da internet la prima volta che servono, poi restano sul PC.
@@ -110,7 +112,7 @@ Il tracker si colora subito, in tutte le schede, e la scelta è salvata in `%LOC
 Il launcher non contiene ROM. Contiene le patch `.mxp` di StartAB, una per settimana, nella cartella `settimane`: la ROM viene creata sul tuo PC dalla tua Rossofuoco.
 
 1. Procurati la tua copia di **Pokémon Rossofuoco** (SHA-256 `3d0c79f1…a8ac`).
-2. In `EMULATORE` il launcher usa da solo mGBA 0.10.5 della cartella `mgba` (serve per il tracker in diretta). È in modalità portatile: le sue impostazioni restano in quella cartella. Premi `Sfoglia` solo se vuoi usare un altro emulatore, oppure `Scarica mGBA` per la pagina ufficiale.
+2. In `EMULATORE` il launcher usa da solo mGBA 0.11.0 della cartella `mgba` (serve per il tracker in diretta). È in modalità portatile: le sue impostazioni restano in quella cartella, e se prima usavi l'mGBA di un'altra versione del pacchetto le riprende da lì. Premi `Sfoglia` solo se vuoi usare un altro emulatore, oppure `Scarica mGBA` per la pagina ufficiale.
 3. Nel riquadro della ROM di Rossofuoco premi `Sfoglia` e scegli la tua Rossofuoco. Il launcher rifiuta una ROM diversa o modificata.
 4. Scegli la settimana e premi `AVVIA LA ROM`. Il launcher applica la patch di quella settimana e le modifiche di KaizoOfflineITA (scouting a 8, 11 e 42, saggi rimossi, schermata «Save failed» bloccata, niente crash premendo `A` davanti ai Pokémon selvatici della mappa), crea la ROM da giocare, per esempio `KaizoOfflineITA-2026-12-15.gba`, in `%LOCALAPPDATA%\KaizoIronmonRunDesk` e la apre in mGBA. Poi carica da solo il bridge in mGBA (per un attimo si vede la finestra `Scripting`) e apre il tracker in diretta, se non è già aperto. I tuoi file originali non vengono modificati.
 
@@ -146,7 +148,7 @@ Per proteggere la privacy, la ROM e le run salvate non vengono caricate o trasme
 Per le hack che non consentono salvataggi, il pacchetto include un overlay da stream e bridge Lua che leggono la RAM e non hanno bisogno di salvataggi.
 
 1. Con `AVVIA LA ROM` e mGBA, overlay e bridge partono da soli; se chiudi l'overlay, `AVVIA LA ROM` lo riapre. Puoi posizionare e ridimensionare la finestra per OBS.
-2. Se il bridge non si è caricato da solo (il launcher lo dice) o hai aperto mGBA da te: in **mGBA 0.10.x** scegli `Tools` → `Scripting...` → `File` → `Load script...`, quindi carica **`mGBA-KaizoBridge.lua`**. mGBA 0.10 non sa caricare uno script all'avvio: il launcher usa quei menu al posto tuo.
+2. Se il bridge non si è caricato da solo (il launcher lo dice) o hai aperto mGBA da te: in **mGBA** scegli `Tools` → `Scripting...` → `File` → `Load script...`, quindi carica **`mGBA-KaizoBridge.lua`**. Dalla versione 0.11 mGBA lo carica all'avvio; con la 0.10, che non lo sa fare, il launcher usa quei menu al posto tuo.
 3. L'overlay mostrerà il primo Pokémon valido della squadra live, con PS, livello, natura, statistiche, PP delle mosse e, durante una battaglia, il primo Pokémon avversario rilevato.
 
 Sopra i due Pokémon, `Pokémon dell'avversario` mostra una Poké Ball per ogni Pokémon dell'allenatore avversario (grigia quando è esausto), oppure `Pokémon selvatico` con un Pokémon selvatico. Negli incontri selvatici confermati indica anche se l'avversario può megaevolvere; se i dati non sono sufficienti mostra `Mega: —` o attende la conferma. Accanto, `Il mio Pokémon` dice se il tuo Pokémon ha una Mega e in quale città trovi la sua megapietra.
@@ -167,7 +169,7 @@ Quando il tuo Pokémon è esausto, per impostazione predefinita la run ricominci
 
 Dopo ogni lotta vinta c'è il 10% di trovare un uovo, che finisce nella scheda `BORSA UOVA` e ci resta anche dopo un reset. Escono, tutte con la stessa probabilità, le uova normali e le uova speciali (Tera, Mega, Draft e le altre); una volta su dieci invece esce un uovo extra (Rotom, God, Matrix e gli altri), che sul sito si ottiene con le missioni. La borsa ha i tre scomparti del sito: 16 uova normali, 6 speciali e 6 extra. Nel Centro Pokémon di Smeraldopoli la scheda si apre da sola quando parli con un addetto. Quello a destra schiude le uova normali, speciali ed extra: scegli l'uovo e premi `Schiudi`. Quello a sinistra ha la macchina delle fusioni, come sul sito: premi `Scegli` su un uovo normale per metterlo nella macchina, poi `Fondi` su un secondo uovo fra quelli che si fondono con lui (sugli altri `Fondi` resta spento). Le due uova si consumano e ne nasce un Pokémon. Di solito il primo Pokémon della squadra viene sostituito da quello nato, al livello 8; alcune uova speciali fanno scegliere qualcosa nel gioco. In ogni run il gioco lascia schiudere un uovo a destra e una fusione a sinistra. Le fusioni trovate nelle lotte con le versioni precedenti restano nella borsa e si schiudono a sinistra con `Schiudi`. `Elimina` toglie un uovo dalla borsa.
 
-Il tracker sta dentro la finestra di mGBA, a destra del gioco: è una finestra sola, che si sposta, si ingrandisce e va a schermo intero tutta insieme (doppio clic sul gioco). I tasti restano al gioco anche quando premi un pulsante del tracker; vanno al tracker solo mentre scrivi in una sua casella, come la ricerca del Pokédex, e tornano al gioco appena ci fai clic sopra. `Audio/Video` › `Frame size` di mGBA cambia la grandezza del gioco e lascia intero il tracker. Quando chiudi, il tracker rimette nella configurazione di mGBA la misura del solo gioco, così con un altro gioco la finestra non si apre larga.
+Il tracker sta dentro la finestra di mGBA, a destra del gioco: è una finestra sola, che si sposta, si ingrandisce e va a schermo intero tutta insieme (`Alt+Invio`). I tasti restano al gioco anche quando premi un pulsante del tracker; vanno al tracker solo mentre scrivi in una sua casella, come la ricerca del Pokédex, e tornano al gioco appena ci fai clic sopra. `Audio/Video` › `Frame size` di mGBA cambia la grandezza del gioco e lascia intero il tracker. Quando chiudi, il tracker rimette nella configurazione di mGBA la misura del solo gioco, così con un altro gioco la finestra non si apre larga.
 
 Per avere due finestre togli la spunta a `Finestra unica`, in alto a destra nel tracker: la scelta resta salvata. Il tracker si apre in una finestra sua anche se mGBA non è ancora aperto o se nelle sue impostazioni il driver video è `Software (Qt)`.
 
@@ -179,4 +181,4 @@ Il bridge scrive solo in `%LOCALAPPDATA%\KaizoIronmonRunDesk` (`vbam-live.txt`, 
 
 La configurazione e l'archivio sono salvati solo in `%LOCALAPPDATA%\KaizoIronmonRunDesk`.
 
-Questo progetto non include ROM né BIOS. Include le patch di Poly nella cartella `settimane` e mGBA 0.10.5 per Windows, non modificato, nella cartella `mgba`: mGBA ha licenza MPL 2.0 (autori e licenze in `mgba/README.html`, `mgba/LICENSE.txt` e `mgba/licenses`) e il suo codice sorgente è su https://github.com/mgba-emu/mgba. Rispetta le licenze dei contenuti che usi e le regole della challenge.
+Questo progetto non include ROM né BIOS. Include le patch di Poly nella cartella `settimane` e mGBA 0.11.0 per Windows, non modificato, nella cartella `mgba`: mGBA ha licenza MPL 2.0 (autori e licenze in `mgba/README.html`, `mgba/LICENSE.txt` e `mgba/licenses`) e il suo codice sorgente è su https://github.com/mgba-emu/mgba. Rispetta le licenze dei contenuti che usi e le regole della challenge.

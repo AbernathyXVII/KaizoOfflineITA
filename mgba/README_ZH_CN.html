@@ -4,7 +4,8 @@
 
 <p>可在以下网址找到最新新闻和下载：<a href="https://mgba.io/">mgba.io</a>。</p>
 
-<p><a href="https://travis-ci.org/mgba-emu/mgba"><img src="https://travis-ci.org/mgba-emu/mgba.svg?branch=master" alt="Build status" title="" /></a></p>
+<p><a href="https://buildbot.mgba.io"><img src="https://buildbot.mgba.io/badges/build-win32.svg" alt="Build status" title="" /></a>
+<a href="https://hosted.weblate.org/engage/mgba"><img src="https://hosted.weblate.org/widgets/mgba/-/svg-badge.svg" alt="Translation status" title="" /></a></p>
 
 <h2>功能</h2>
 
@@ -12,7 +13,7 @@
 <li>支持高精确的 Game Boy Advance 硬件<a href="#missing"><sup>[1]</sup></a>。</li>
 <li>支持 Game Boy/Game Boy Color 硬件。</li>
 <li>快速模拟：已知即使在低端硬件（例如上网本）上也能够全速运行。</li>
-<li>用于重型和轻型前端的 Qt 和 SDL 端口。</li>
+<li>可用于重型和轻型前端的 Qt 和 SDL 移植。</li>
 <li>支持本地（同一台计算机）链接电缆。</li>
 <li>存档类型检测，即使是闪存大小也可检测<a href="#flashdetect"><sup>[2]</sup></a>。</li>
 <li>支持附带有运动传感器和振动机制的卡带（仅适用于游戏控制器）。</li>
@@ -20,6 +21,7 @@
 <li>支持《我们的太阳》系列游戏的太阳能传感器。</li>
 <li>支持 Game Boy 相机和 Game Boy 打印机。</li>
 <li>内置 BIOS 执行，并具有加载外部 BIOS 文件的功能。</li>
+<li>支持使用 Lua 编写脚本</li>
 <li>支持 Turbo/快进功能（按住 Tab 键）。</li>
 <li>支持倒带（按住反引号键）。</li>
 <li>支持跳帧，最多可配置 10 级。</li>
@@ -31,10 +33,11 @@
 <li>可重新映射键盘和游戏手柄的控制键。</li>
 <li>支持从 ZIP 和 7z 文件中加载。</li>
 <li>支持 IPS、UPS 和 BPS 补丁。</li>
-<li>支持通过命令行界面和 GDB 远程支持进行游戏调试，兼容 IDA Pro。</li>
+<li>支持通过命令行界面和 GDB 远程支持进行游戏调试，兼容 Ghidra 和 IDA Pro。</li>
 <li>支持可配置的模拟倒带。</li>
 <li>支持载入和导出 GameShark 和 Action Replay 快照。</li>
 <li>适用于 RetroArch/Libretro 和 OpenEmu 的内核。</li>
+<li>社区支持的多种语言翻译 <a href="https://hosted.weblate.org/engage/mgba">Weblate</a>.</li>
 <li>许许多多的小玩意。</li>
 </ul>
 
@@ -52,9 +55,10 @@
 <li>MBC5+振动</li>
 <li>MBC7</li>
 <li>Wisdom Tree（未授权）</li>
+<li>NT "old type" 1 and 2 (未授权多合一卡带)</li>
+<li>NT "new type" (未授权 MBC5-like)</li>
 <li>Pokémon Jade/Diamond（未授权）</li>
-<li>BBD（未授权、类 MBC5）</li>
-<li>Hitek（未授权、类 MBC5）</li>
+<li>Sachen MMC1 (未授权)</li>
 </ul>
 
 <p>部分支持以下 mapper：</p>
@@ -66,6 +70,11 @@
 <li>TAMA5（缺少 RTC 支持）</li>
 <li>HuC-1（缺少 IR 支持）</li>
 <li>HuC-3（缺少 IR 和 RTC 支持）</li>
+<li>Sachen MMC2 (缺少备用接线支持)</li>
+<li>BBD (缺少图标切换)</li>
+<li>Hitek (缺少图标切换)</li>
+<li>GGB-81 (缺少图标切换)</li>
+<li>Li Cheng (缺少图标切换)</li>
 </ul>
 
 <h3>计划加入的功能</h3>
@@ -75,7 +84,6 @@
 <li>支持 Dolphin/JOY 总线链接电缆。</li>
 <li>MP2k 音频混合，获得比硬件更高质量的声音。</li>
 <li>支持针对工具辅助竞速（Tool-Assisted Speedrun）的重录功能。</li>
-<li>支持 Lua 脚本。</li>
 <li>全方位的调试套件。</li>
 <li>支持无线适配器。</li>
 </ul>
@@ -118,18 +126,20 @@
 
 <h2>编译</h2>
 
-<p>编译需要使用 CMake 3.1 或更新版本。已知 GCC 和 Clang 都可以编译 mGBA，而 Visual Studio 2013 和更旧的版本则无法编译。我们即将实现对 Visual Studio 2015 或更新版本的支持。</p>
+<p>编译需要使用 CMake 3.1 或更新版本。已知 GCC , Clang 和 Visual Studio 2013 都可以编译 mGBA。</p>
 
 <h4>Docker 构建</h4>
 
 <p>对于大多数平台来说，建议使用 Docker 进行构建。我们提供了多个 Docker 映像，其中包含在多个平台上构建 mGBA 所需的工具链和依赖项。</p>
+
+<p>注意: 如果你是用的是 Widnows 10 之前的旧版本 Windows 系统, 你可能需要配置你的 Docker 使用 VirtualBox 共享文件夹以正确映射你当前 mGBA 检出目录到 Docker 镜像中的工作目录. 详细细节参见 issue <a href="https://mgba.io/i/1985">#1985</a></p>
 
 <p>要使用 Docker 映像构建 mGBA，只需在 mGBA 的签出（checkout）根目录中运行以下命令：</p>
 
 <pre><code>docker run --rm -t -v $PWD:/home/mgba/src mgba/windows:w32
 </code></pre>
 
-<p>此命令将生成 <code>build-win32</code> 目录。将 <code>mgba/windows:w32</code> 替换为其他平台上的 Docker 映像，会生成相应的其他目录。Docker Hub 上提供了以下 Docker 映像：</p>
+<p>启动 Docker 容器之后, 此命令将生成 <code>build-win32</code> 目录, 此目录中包含编译产物。将 <code>mgba/windows:w32</code> 替换为其他平台上的 Docker 映像，会生成相应的其他目录。Docker Hub 上提供了以下 Docker 映像：</p>
 
 <ul>
 <li>mgba/3ds</li>
@@ -144,6 +154,8 @@
 <li>mgba/windows:w64</li>
 </ul>
 
+<p>如果你希望加速编译过程, 可以考虑添加编译选项 <code>-e MAKEFLAGS=-jN</code>, 使用 <code>N</code> 个 CPU 核心来并行构建 mGBA</p>
+
 <h4>*nix 构建</h4>
 
 <p>要在基于 Unix 的系统上使用 CMake 进行构建，推荐执行以下命令：</p>
@@ -157,7 +169,7 @@ sudo make install
 
 <p>这些命令将构建 mGBA 并将其安装到 <code>/usr/bin</code> 和 <code>/usr/lib</code> 中。系统会自动检测已安装的依赖项，如果未找到依赖项，则会在提示找不到依赖项的情况下运行 <code>cmake</code> 命令，并显示已被禁用的功能。</p>
 
-<p>如果您使用的是 MacOS，则步骤略有不同。假设您使用的是自制软件包管理器，建议使用以下命令来获取依赖项并进行构建：</p>
+<p>如果您使用的是 MacOS，则步骤略有不同。假设您使用的 homebrew 软件包管理器，建议使用以下命令来获取依赖项并进行构建：</p>
 
 <pre><code>brew install cmake ffmpeg libzip qt5 sdl2 libedit pkg-config
 mkdir build
@@ -201,7 +213,7 @@ make -j$(nproc --ignore=1)
 
 <p>请注意，此安装将不支持 Nvidia 硬件上的硬件加速视频编码。如果对此非常在意，则需要预先安装 CUDA，然后用 <code>ffmpeg[vpx,x264,nvcodec]</code> 替换前面命令中的 <code>ffmpeg[vpx,x264]</code>。</p>
 
-<p>您还需要安装 Qt。但不幸的是，由于 Qt 已被一家境况不佳的公司而不是合理的组织所拥有并运营，所以不再存在针对最新版本的离线开源版本安装程序，需要退回到<a href="https://download.qt.io/official_releases/qt/5.12/5.12.9/qt-opensource-windows-x86-5.12.9.exe">旧版本的安装程序</a> （会要求创建一个原本已无用的帐号，但可以通过临时设置无效代理或以其他方式禁用网络来绕过这一机制。）、使用在线安装程序（无论如何都需要一个帐号），或使用 vcpkg 进行构建（速度很慢）。这些都不是很好的选择。需要针对安装程序安装适用的 MSVC 版本。请注意，离线安装程序不支持 MSVC 2019。若使用 vcpkg，您需要花费相当一段时间将其安装，尤其是在四核或更少内核的计算机上花费时间更久：</p>
+<p>您还需要安装 Qt。但不幸的是，由于 Qt 已被一家境况不佳的公司而不是合理的组织所拥有并运营，所以不再存在针对最新版本的离线开源版本安装程序，需要退回到<a href="https://download.qt.io/archive/qt/5.12/5.12.9/qt-opensource-windows-x86-5.12.9.exe">旧版本的安装程序</a> （会要求创建一个原本已无用的帐号，但可以通过临时设置无效代理或以其他方式禁用网络来绕过这一机制。）、使用在线安装程序（无论如何都需要一个帐号），或使用 vcpkg 进行构建（速度很慢）。这些都不是很好的选择。需要针对安装程序安装适用的 MSVC 版本。请注意，离线安装程序不支持 MSVC 2019。若使用 vcpkg，您需要花费相当一段时间将其安装，尤其是在四核或更少内核的计算机上花费时间更久：</p>
 
 <pre><code>vcpkg install qt5-base qt5-multimedia
 </code></pre>
@@ -240,11 +252,13 @@ make
 <li>libzip 或 zlib：载入储存在 ZIP 文件中的 ROM 的所需依赖项。</li>
 <li>SQLite3：游戏数据库的所需依赖项</li>
 <li>libelf：ELF 载入的所需依赖项</li>
+<li>Lua: 脚本支持</li>
+<li>json-c: 脚本 <code>storage</code> API 支持</li>
 </ul>
 
 <p>SQLite3、libpng 以及 zlib 已包含在模拟器中，因此不需要先对这些依赖项进行外部编译。</p>
 
-<h2>Footnotes</h2>
+<h2>脚注</h2>
 
 <p><a name="missing">[1]</a> 目前缺失的功能有</p>
 
@@ -254,17 +268,16 @@ make
 
 <p><a name="flashdetect">[2]</a> 闪存大小检测在某些情况下不起作用。 这些可以在运行时中进行配置，但如果遇到此类情况，建议提交错误。</p>
 
-<p><a name="osxver">[3]</a> 仅 Qt 端口需要 10.9。应该可以在 10.7 或更早版本上构建或运行 Qt 端口，但这类操作不受官方支持。已知 SDL 端口可以在 10.5 上运行，并且可能能够在旧版本上运行。</p>
+<p><a name="osxver">[3]</a> 仅 Qt 移植需要 10.9。应该可以在 10.7 或更早版本上构建或运行 Qt 移植，但这类操作不受官方支持。已知 SDL 移植可以在 10.5 上运行，并且可能能够在旧版本上运行。</p>
 
 <h2>版权</h2>
 
-<p>mGBA 版权 © 2013 – 2020 Jeffrey Pfau。基于 <a href="https://www.mozilla.org/MPL/2.0/">Mozilla 公共许可证版本 2.0</a> 许可证分发。分发的 LICENSE 文件中提供了许可证的副本。</p>
+<p>mGBA 版权 © 2013 – 2023 Jeffrey Pfau。基于 <a href="https://www.mozilla.org/MPL/2.0/">Mozilla 公共许可证版本 2.0</a> 许可证分发。分发的 LICENSE 文件中提供了许可证的副本。</p>
 
 <p>mGBA 包含以下第三方库：</p>
 
 <ul>
 <li><a href="https://github.com/benhoyt/inih">inih</a>：版权 © 2009 – 2020 Ben Hoyt，基于 BSD 3-clause 许可证使用。</li>
-<li><a href="https://code.google.com/archive/p/blip-buf">blip-buf</a>：版权 © 2003 – 2009 Shay Green，基于 Lesser GNU 公共许可证使用。</li>
 <li><a href="http://www.7-zip.org/sdk.html">LZMA SDK</a>：属公有领域使用。</li>
 <li><a href="https://github.com/aappleby/smhasher">MurmurHash3</a>：由 Austin Appleby 实施，属公有领域使用。</li>
 <li><a href="https://github.com/skandhurkat/Getopt-for-Visual-Studio/">getopt for MSVC</a>：属公有领域使用。</li>

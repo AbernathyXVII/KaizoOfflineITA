@@ -73,5 +73,13 @@ disk[SWITCH] = 'on'; field(60); expect('state 9', 'switched on again')
 
 -- Disco pieno a metà scrittura: resta lo stato di prima.
 disk_full = true; field(60); expect('state 9', 'a failed write must not lose the old state')
+
+-- mGBA 0.11 («storage» c'è solo lì): i suoi stati vanno in un file a parte e quello della 0.10 resta, finché la run non finisce.
+storage, disk, disk_full = {}, { [PATH] = 'state of 0.10' }, false
+assert((loadstring or load)(source:sub(first, last)))()
+log = battle_conditions.run_log
+local NEW = 'C:\\KaizoIronmonRunDesk\\KaizoOfflineITA-2026-12-15-autosave-0.11.ss0'
+field(0); assert(disk[NEW], '0.11 saves in its own file'); expect('state of 0.10', 'the state that 0.10 can open stays')
+log.player_ko(last_player, nil); assert(not disk[NEW], 'a faint ends the run in 0.11'); expect(nil, 'and in 0.10')
 io.open = real_open
-print('Auto-save: timing, battles, faint, retry, reset, frozen game, switch and failed write OK')
+print('Auto-save: timing, battles, faint, retry, reset, frozen game, switch, failed write and both versions of mGBA OK')

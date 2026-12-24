@@ -1,8 +1,8 @@
 ﻿# Parte da AVVIA LA ROM: carica mGBA-KaizoBridge.lua nell'mGBA appena aperto e poi apre il tracker; quello di un'altra versione rimasto aperto viene sostituito.
-# mGBA 0.10 non sa caricare uno script all'avvio (lo farà la 0.11 con --script): qui si usano i suoi menu
-# Tools › Scripting... › File › Load script... con UI Automation, poi si chiude la finestra Scripting (il bridge resta attivo).
+# mGBA dalla 0.11 lo carica da sé (-ByItself: il launcher l'ha avviato con --script). La 0.10 non lo sa fare: qui si usano i suoi menu
+# Tools › Scripting... › File › Load script... con UI Automation. Poi si chiude la finestra Scripting, che si apre comunque (il bridge resta attivo).
 # Solo su un mGBA appena avviato: in uno già aperto il bridge potrebbe esserci già, e due bridge scriverebbero gli stessi file.
-param([int]$ProcessId, [string]$ScriptPath, [switch]$NoBridge)
+param([int]$ProcessId, [string]$ScriptPath, [switch]$NoBridge, [switch]$ByItself)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, PresentationFramework
 . (Join-Path $PSScriptRoot 'TrackerLanguage.ps1')
@@ -73,7 +73,8 @@ function Invoke-Menu($Window, [string[]]$MenuNames, [int]$MenuIndex, [string[]]$
     [void]$worker.BeginInvoke()
 }
 
-function Import-Bridge {
+# Sceglie il bridge dai menu e restituisce il momento in cui l'ha fatto.
+function Open-Bridge {
     # mGBA è pronto quando il titolo ha il gioco: «mGBA - POKEMON FIRE (60 fps) - 0.10.5», non solo «mGBA - 0.10.5».
     $main = Wait-Until { $p = Get-Process -Id $ProcessId -ErrorAction SilentlyContinue; if ($p -and $p.MainWindowHandle -ne 0 -and ($p.MainWindowTitle -split ' - ').Count -ge 3) { $A::FromHandle($p.MainWindowHandle) } } 60
     if (-not $main) { throw 'Il gioco non si è aperto in mGBA' }
@@ -90,10 +91,15 @@ function Import-Bridge {
     $loadedAt = [DateTime]::UtcNow
     [void][KaizoAutoStart.Win32]::SendMessage($edit, 0x000C, [IntPtr]::Zero, $ScriptPath)   # WM_SETTEXT
     [void][KaizoAutoStart.Win32]::PostMessage($open, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)   # BM_CLICK
+    return $loadedAt
+}
+function Import-Bridge {
+    $loadedAt = if ($ByItself) { (Get-Process -Id $ProcessId).StartTime.ToUniversalTime() } else { Open-Bridge }
     # Il bridge è partito quando riscrive il file live.
-    $running = Wait-Until { [IO.File]::Exists($livePath) -and [IO.File]::GetLastWriteTimeUtc($livePath) -gt $loadedAt } 15
+    $running = Wait-Until { [IO.File]::Exists($livePath) -and [IO.File]::GetLastWriteTimeUtc($livePath) -gt $loadedAt } $(if ($ByItself) { 60 } else { 15 })
     if (-not $running) { throw 'Il bridge non scrive il file live' }
-    try { $scripting.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close() } catch {}
+    # La finestra Scripting è quella senza «mGBA» davanti al titolo, che cambia con la lingua di Windows.
+    try { (Get-ProcessWindows | Where-Object { $_.Current.Name -notlike 'mGBA*' } | Select-Object -First 1).GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close() } catch {}
 }
 
 # Un tracker già aperto resta com'era quando è partito (prima della v1.64 non si chiudeva con mGBA). In fondo alla sua riga di comando c'è l'impronta dei suoi file:

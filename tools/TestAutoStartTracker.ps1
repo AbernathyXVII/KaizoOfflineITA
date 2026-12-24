@@ -66,8 +66,23 @@ if ($args -contains 'stuck') { $window.Add_Closing({ $_.Cancel = $true }) }
     Stop-Process -Id $second -Force; (Get-Process -Id $second -ErrorAction SilentlyContinue) | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue
     Start-Rom -AlreadyOpen
     $null = Assert-One 'Tracker closed by the user, mGBA open'
-    Write-Output 'Auto start: old, stuck and updated trackers replaced, current one kept, nothing touched while mGBA is open OK'
+
+    # mGBA 0.11 carica il bridge da sé, ma apre la finestra Scripting davanti al gioco: si chiude quella e basta.
+    $env:LOCALAPPDATA = $temp; New-Item -ItemType Directory -Path "$temp\KaizoIronmonRunDesk" | Out-Null
+    [IO.File]::WriteAllText((Join-Path $temp 'mgba.ps1'), @'
+Add-Type -AssemblyName PresentationFramework
+$game, $scripting = 'mGBA - GIOCO (60 fps) - 0.11.0', 'Scripting' | ForEach-Object { New-Object Windows.Window -Property @{ Title = $_; WindowStartupLocation = 'Manual'; Left = -32000; Top = -32000; Width = 200; Height = 100; ShowActivated = $false } }
+$scripting.Add_Closed({ [IO.File]::WriteAllText("$PSScriptRoot\scripting-closed", '') })
+$game.Add_Loaded({ $scripting.Show(); [IO.File]::WriteAllText("$env:LOCALAPPDATA\KaizoIronmonRunDesk\vbam-live.txt", '') })
+[void]$game.ShowDialog()
+'@)
+    $mgba = Start-Process powershell.exe -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -File "{0}"' -f (Join-Path $temp 'mgba.ps1')) -WindowStyle Hidden -PassThru
+    & (Join-Path $temp 'AutoStartTracker.ps1') -ProcessId $mgba.Id -ScriptPath 'mGBA-KaizoBridge.lua' -ByItself
+    for ($try = 0; $try -lt 50 -and -not (Test-Path (Join-Path $temp 'scripting-closed')); $try++) { Start-Sleep -Milliseconds 100 }
+    if (-not (Test-Path (Join-Path $temp 'scripting-closed')) -or $mgba.HasExited) { throw 'mGBA 0.11: only the Scripting window must be closed' }
+    Write-Output 'Auto start: old, stuck and updated trackers replaced, current one kept, nothing touched while mGBA is open, bridge of mGBA 0.11 OK'
 } finally {
+    if ($mgba -and -not $mgba.HasExited) { $mgba.Kill() }
     Get-Open | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
     Start-Sleep -Milliseconds 300
     Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue

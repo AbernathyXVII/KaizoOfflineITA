@@ -28,6 +28,14 @@ try {
     if ((Get-AutoSavePath $rom) -cne $state) { throw "Saved run not found: $(Get-AutoSavePath $rom)" }
     if (Get-AutoSavePath (Get-WeekRomPath '2026-12-05')) { throw 'Offered the run of another week' }
 
+    # mGBA 0.11 salva in un file a parte, che la 0.10 non sa aprire: a lei va la più recente delle due, alla 0.10 solo la sua.
+    if ((Get-AutoSavePath $rom $true) -cne $state) { throw 'mGBA 0.11 must resume the run of 0.10' }
+    $new = Join-Path $appRoot 'KaizoOfflineITA-2026-12-15-autosave-0.11.ss0'
+    [IO.File]::WriteAllText($new, 'state'); [IO.File]::SetLastWriteTime($new, (Get-Date).AddMinutes(1))
+    if ((Get-AutoSavePath $rom $true) -cne $new) { throw 'mGBA 0.11 must resume the latest run' }
+    if ((Get-AutoSavePath $rom $false) -cne $state) { throw 'mGBA 0.10 cannot open the run of 0.11' }
+    [IO.File]::Delete($new)
+
     Invoke-Click $box $false
     if ([IO.File]::ReadAllText($switch) -cne 'off') { throw 'Off was not saved for the bridge' }
     if (Get-AutoSavePath $rom) { throw 'Offered a run with the auto-save off' }
@@ -41,5 +49,5 @@ try {
     $lock = [IO.File]::Open($switch, 'Open', 'Read', 'None')
     try { Invoke-Click $box $false } finally { $lock.Dispose() }
     if (-not $box.IsChecked) { throw 'The box shows a choice that was not saved' }
-    'Auto-save: default, saved choice, failed save and the run offered by the launcher OK'
+    'Auto-save: default, saved choice, failed save and the run offered by the launcher with both versions of mGBA OK'
 } finally { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }

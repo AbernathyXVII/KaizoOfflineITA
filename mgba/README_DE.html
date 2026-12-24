@@ -4,7 +4,7 @@
 
 <p>Aktuelle Neuigkeiten und Downloads findest Du auf <a href="https://mgba.io">mgba.io</a>.</p>
 
-<p><a href="https://travis-ci.org/mgba-emu/mgba"><img src="https://travis-ci.org/mgba-emu/mgba.svg?branch=master" alt="Build-Status" title="" /></a>
+<p><a href="https://buildbot.mgba.io"><img src="https://buildbot.mgba.io/badges/build-win32.svg" alt="Build-Status" title="" /></a>
 <a href="https://hosted.weblate.org/engage/mgba"><img src="https://hosted.weblate.org/widgets/mgba/-/svg-badge.svg" alt="Status der Übersetzungen" title="" /></a></p>
 
 <h2>Features</h2>
@@ -21,6 +21,7 @@
 <li>Unterstützung für den Lichtsensor in Boktai-Spielen</li>
 <li>Unterstützung für Game Boy Printer und Game Boy Camera.</li>
 <li>Eingebaute BIOS-Implementierung mit der Möglichkeit, externe BIOS-Dateien zu laden.</li>
+<li>Scripting-Unterstützung über Lua.</li>
 <li>Turbo/Vorlauf-Unterstützung durch drücken der Tab-Taste.</li>
 <li>Rücklauf-Unterstützung durch drücken der Akzent-Taste.</li>
 <li>Frameskip von bis zu 10 Bildern.</li>
@@ -32,7 +33,7 @@
 <li>Frei wählbare Tastenbelegungen für Tastaturen und Controller.</li>
 <li>Unterstützung für ZIP- und 7z-Archive.</li>
 <li>Unterstützung für Patches im IPS-, UPS- und BPS-Format.</li>
-<li>Spiele-Debugging über ein Kommandozeilen-Interface und IDA Pro-kompatible GDB-Unterstützung.</li>
+<li>Spiele-Debugging über ein Kommandozeilen-Interface und GDB-Unterstützung, kompatibel mit Ghidra und IDA Pro.</li>
 <li>Einstellbare Rücklauf-Funktion.</li>
 <li>Unterstützung für das Laden und Exportieren von GameShark- und Action Replay-Abbildern.</li>
 <li>Verfügbare Cores für RetroArch/Libretro und OpenEmu.</li>
@@ -50,13 +51,16 @@
 <li>MBC2</li>
 <li>MBC3</li>
 <li>MBC3+RTC (MBC3+Echtzeituhr)</li>
+<li>MBC30</li>
 <li>MBC5</li>
 <li>MBC5+Rumble (MBC5+Rüttel-Modul)</li>
 <li>MBC7</li>
+<li>M161</li>
 <li>Wisdom Tree (nicht lizenziert)</li>
+<li>NT "old type" 1 und 2 (nicht lizenzierter Multicart)</li>
+<li>NT "new type" (nicht lizenziert, ähnlich MBC5)</li>
 <li>Pokémon Jade/Diamond (nicht lizenziert)</li>
-<li>BBD (nicht lizenziert, ählich MBC5)</li>
-<li>Hitek (nicht lizenziert, ähnlich MBC5)</li>
+<li>Sachen MMC1 (nicht lizenziert)</li>
 </ul>
 
 <p>Die folgenden Mapper werden teilweise unterstützt:</p>
@@ -65,9 +69,15 @@
 <li>MBC6 (fehlende Unterstützung für Schreibzugriffe auf den Flash-Speicher)</li>
 <li>MMM01</li>
 <li>Pocket Cam</li>
-<li>TAMA5 (fehlende RTC-Unterstützung)</li>
+<li>TAMA5 (unvollständige RTC-Unterstützung)</li>
 <li>HuC-1 (fehlende Infrarot-Unterstützung)</li>
-<li>HuC-3 (fehlende RTC- und Infrarot-Unterstützung)</li>
+<li>HuC-3 (fehlende Infrarot-Unterstützung)</li>
+<li>Sachen MMC2 (fehlende alternative Verkabelungsunterstützung)</li>
+<li>BBD (fehlende Logo-Umschaltung)</li>
+<li>Hitek (fehlende Logo-Umschaltung)</li>
+<li>GGB-81 (fehlende Logo-Umschaltung)</li>
+<li>Li Cheng (fehlende Logo-Umschaltung)</li>
+<li>Sintax (fehlende Logo-Umschaltung)</li>
 </ul>
 
 <h3>Geplante Features</h3>
@@ -77,7 +87,6 @@
 <li>Unterstützung für Link-Kabel über Dolphin/JOY-Bus.</li>
 <li>MP2k-Audio-Abmischung für höhere Audio-Qualität als echte Hardware.</li>
 <li>Unterstützung für Tool-Assisted Speedruns.</li>
-<li>Lua-Unterstützung für Scripting.</li>
 <li>Eine umfangreiche Debugging-Suite.</li>
 <li>Unterstützung für Drahtlosadapter.</li>
 </ul>
@@ -128,7 +137,7 @@
 
 <p>Um ein Docker-Image zum Bau von mGBA zu verwenden, führe einfach folgenden Befehl in dem Verzeichnis aus, in welches Du den mGBA-Quellcode ausgecheckt hast:</p>
 
-<pre><code>docker run --rm -t -v $PWD:/home/mgba/src mgba/windows:w32
+<pre><code>docker run --rm -it -v ${PWD}:/home/mgba/src mgba/windows:w32
 </code></pre>
 
 <p>Dieser Befehl erzeugt ein Verzeichnis <code>build-win32</code> mit den erzeugten Programmdateien. Ersetze <code>mgba/windows:32</code> durch ein Docker-Image für eine andere Plattform, wodurch dann das entsprechende Verzeichnis erzeugt wird. Die folgenden Docker-Images sind im Docker Hub verfügbar:</p>
@@ -161,7 +170,7 @@ sudo make install
 
 <p>Wenn Du macOS verwendest, sind die einzelnen Schritte etwas anders. Angenommen, dass Du den Homebrew-Paketmanager verwendest, werden folgende Schritte zum installieren der Abhängigkeiten und anschließenden bauen von mGBA empfohlen:</p>
 
-<pre><code>brew install cmake ffmpeg libzip qt5 sdl2 libedit pkg-config
+<pre><code>brew install cmake ffmpeg libzip qt5 sdl2 libedit lua pkg-config
 mkdir build
 cd build
 cmake -DCMAKE_PREFIX_PATH=`brew --prefix qt5` ..
@@ -176,7 +185,7 @@ make
 
 <p>Um mGBA auf Windows zu kompilieren, wird MSYS2 empfohlen. Befolge die Installationsschritte auf der <a href="https://msys2.github.io">MSYS2-Website</a>. Stelle sicher, dass Du die 32-Bit-Version ("MSYS2 MinGW 32-bit") (oder die 64-Bit-Version "MSYS2 MinGW 64-bit", wenn Du mGBA für x86_64 kompilieren willst) verwendest und führe folgendes Kommando (einschließlich der Klammern) aus, um alle benötigten Abhängigkeiten zu installieren. Bitte beachte, dass dafür über 1100MiB an Paketen heruntergeladen werden, was eine Weile dauern kann:</p>
 
-<pre><code>pacman -Sy --needed base-devel git ${MINGW_PACKAGE_PREFIX}-{cmake,ffmpeg,gcc,gdb,libelf,libepoxy,libzip,pkgconf,qt5,SDL2,ntldd-git}
+<pre><code>pacman -Sy --needed base-devel git ${MINGW_PACKAGE_PREFIX}-{cmake,ffmpeg,gcc,gdb,libelf,libepoxy,libzip,lua,pkgconf,qt5,SDL2,ntldd-git}
 </code></pre>
 
 <p>Lade den aktuellen mGBA-Quellcode mithilfe des folgenden Kommandos herunter:</p>
@@ -198,12 +207,12 @@ make -j$(nproc --ignore=1)
 
 <p>mGBA mit Visual Studio zu bauen erfordert ein ähnlich kompliziertes Setup. Zuerst musst Du <a href="https://github.com/Microsoft/vcpkg">vcpkg</a> installieren. Nachdem vcpkg installiert ist, musst Du noch folgende zusätzlichen Pakete installieren:</p>
 
-<pre><code>vcpkg install ffmpeg[vpx,x264] libepoxy libpng libzip sdl2 sqlite3
+<pre><code>vcpkg install ffmpeg[vpx,x264] libepoxy libpng libzip lua sdl2 sqlite3
 </code></pre>
 
 <p>Bitte beachte, dass diese Installation keine hardwarebeschleunigtes Video-Encoding auf Nvidia-Hardware unterstützen wird. Wenn Du darauf Wert legst, musst Du zuerst CUDA installieren und anschließend den vorherigen Befehl um <code>ffmpeg[vpx,x264,nvcodec]</code> ergänzen.</p>
 
-<p>Zusätzlich wirst Du auch Qt installieren müssen. Unglücklicherweise steht für Qt kein Offline-Installationsprogramm für die jeweils aktuelle Version bereit. Daher musst Du entweder auf eine <a href="https://download.qt.io/official_releases/qt/5.12/5.12.9/qt-opensource-windows-x86-5.12.9.exe">ältere Version</a> zurückgreifen (hierfür benötigst Du ein ansonsten nutzloses Benutzerkonto, aber Du kannst das umgehen, indem Du temporär einen ungültigen Netzwerk-Proxy hinterlegst oder über andere Methoden deine Netzwerkverbindung deaktivierst). Alternativ kannst Du auch den Online-Installer nutzen (für den ohnehin ein Benutzeraccount erfortderlich ist) oder Qt selbst mithilfe von vcpkg bauen (was verhältnismäßig lange dauert). Keine dieser Optionen ist besonders elegant. Bitte achte bei der Verwendung eines Installers darauf, die passende MSVC-Version zu wählen. Der Offline-Installer unterstützt aktuell noch nicht MSVC 2019. Die Installation mit vcpkg dauert ein wenig länger, besonders, wenn Du einen Computer mit vier oder weniger CPU-Cores nutzt:</p>
+<p>Zusätzlich wirst Du auch Qt installieren müssen. Unglücklicherweise steht für Qt kein Offline-Installationsprogramm für die jeweils aktuelle Version bereit. Daher musst Du entweder auf eine <a href="https://download.qt.io/archive/qt/5.12/5.12.9/qt-opensource-windows-x86-5.12.9.exe">ältere Version</a> zurückgreifen (hierfür benötigst Du ein ansonsten nutzloses Benutzerkonto, aber Du kannst das umgehen, indem Du temporär einen ungültigen Netzwerk-Proxy hinterlegst oder über andere Methoden deine Netzwerkverbindung deaktivierst). Alternativ kannst Du auch den Online-Installer nutzen (für den ohnehin ein Benutzeraccount erfortderlich ist) oder Qt selbst mithilfe von vcpkg bauen (was verhältnismäßig lange dauert). Keine dieser Optionen ist besonders elegant. Bitte achte bei der Verwendung eines Installers darauf, die passende MSVC-Version zu wählen. Der Offline-Installer unterstützt aktuell noch nicht MSVC 2019. Die Installation mit vcpkg dauert ein wenig länger, besonders, wenn Du einen Computer mit vier oder weniger CPU-Cores nutzt:</p>
 
 <pre><code>vcpkg install qt5-base qt5-multimedia
 </code></pre>
@@ -242,6 +251,8 @@ make
 <li>libzip oder zlib: Um ROMs aus ZIP-Dateien zu laden.</li>
 <li>SQLite3: Für Spiele-Datenbanken.</li>
 <li>libelf: Für das Laden von ELF-Dateien.</li>
+<li>Lua: Für Scripting.</li>
+<li>json-c: Für die Scripting-<code>storage</code>-API.</li>
 </ul>
 
 <p>SQLite3, libpng und zlib werden mit dem Emulator mitgeliefert, sodass sie nicht zuerst kompiliert werden müssen.</p>
@@ -260,13 +271,12 @@ make
 
 <h2>Copyright</h2>
 
-<p>Copyright für mGBA © 2013 – 2021 Jeffrey Pfau. mGBA wird unter der <a href="https://www.mozilla.org/MPL/2.0/">Mozilla Public License version 2.0</a> veröffentlicht. Eine Kopie der Lizenz ist in der mitgelieferten Datei LICENSE verfügbar.</p>
+<p>Copyright für mGBA © 2013 – 2026 Jeffrey Pfau. mGBA wird unter der <a href="https://www.mozilla.org/MPL/2.0/">Mozilla Public License version 2.0</a> veröffentlicht. Eine Kopie der Lizenz ist in der mitgelieferten Datei LICENSE verfügbar.</p>
 
 <p>mGBA beinhaltet die folgenden Bibliotheken von Drittanbietern:</p>
 
 <ul>
-<li><a href="https://github.com/benhoyt/inih">inih</a>, Copyright © 2009 - 2020 Ben Hoyt, verwendet unter einer BSD 3-clause-Lizenz.</li>
-<li><a href="https://code.google.com/archive/b/blip-buf">blip-buf</a>, Copyright © 2003 - 2009 Shay Green, verwendet unter einer Lesser GNU Public License.</li>
+<li><a href="https://github.com/benhoyt/inih">inih</a>, Copyright © 2009 – 2020 Ben Hoyt, verwendet unter einer BSD 3-clause-Lizenz.</li>
 <li><a href="http://www.7-zip.org/sdk.html">LZMA SDK</a>, Public Domain.</li>
 <li><a href="https://github.com/aappleby/smhasher">MurmurHash3</a>, Implementierung von Austin Appleby, Public Domain.</li>
 <li><a href="https://github.com/skandhurkat/Getopt-for-Visual-Studio/">getopt fot MSVC</a>, Public Domain.</li>

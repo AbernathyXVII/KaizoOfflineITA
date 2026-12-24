@@ -1,7 +1,7 @@
--- Kaizo / Ironmon Run Desk — bridge per mGBA 0.10.x.
+-- Kaizo / Ironmon Run Desk — bridge per mGBA 0.10 e 0.11.
 -- Legge la RAM della ROM GBA e aggiorna l'overlay locale ogni 15 frame.
 -- Il tutorial viene ripristinato dal modulo integrato, con guardia ROM.
--- Caricare da mGBA: Tools > Scripting > File > Load script.
+-- Lo carica il launcher; a mano, da mGBA: Tools > Scripting > File > Load script.
 
 local OUTPUT_PATH = (os.getenv("LOCALAPPDATA") or ".") .. "\\KaizoIronmonRunDesk\\vbam-live.txt"
 local RESET_REQUEST_PATH = (os.getenv("LOCALAPPDATA") or ".") .. "\\KaizoIronmonRunDesk\\reset-request.txt"
@@ -3771,6 +3771,9 @@ do
     -- accanto alla ROM (mai negli slot di mGBA) e il launcher propone di riprenderla. Si spegne dal tracker.
     log.autosave_dir = (os.getenv("LOCALAPPDATA") or ".") .. "\\KaizoIronmonRunDesk\\"
     log.autosave_path = log.autosave_dir .. (ROM_MAP.rom_label or "rom"):gsub("^startab%-(%d%d%d%d)(%d%d)(%d%d)$", "KaizoOfflineITA-%1-%2-%3") .. "-autosave.ss0"
+    -- La 0.10 non apre gli stati della 0.11 (la sola con «storage»): vanno in un file loro, così chi torna alla 0.10 ritrova quello di prima.
+    log.autosave_old = storage and log.autosave_path
+    if storage then log.autosave_path = log.autosave_path:gsub("%.ss0$", "-0.11.ss0") end
     function log.autosave(state)
         log.autosave_at = os.time() + 10
         local switch = io.open(log.autosave_dir .. "auto-save.txt", "r")
@@ -3831,6 +3834,7 @@ do
     function log.player_ko(player, enemy)
         log.ko, log.over, log.baseline = emu:currentFrame(), false, nil
         os.remove(log.autosave_path)
+        if log.autosave_old then os.remove(log.autosave_old) end
         append("ko", (player and (player.name .. " Lv " .. player.level) or "Il tuo Pokémon") .. " è esausto"
             .. (enemy and (" contro " .. enemy.name .. " Lv " .. enemy.level) or "") .. where(),
             { s(player and player.name), s(player and player.level), s(enemy and enemy.name), s(enemy and enemy.level), s(place()) })
