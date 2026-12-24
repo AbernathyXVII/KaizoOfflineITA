@@ -19,13 +19,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
+          # Le beta hanno un nome loro: estratte accanto alla versione ufficiale non le finiscono sopra.
+          PACKAGE: ${{ github.event.release.prerelease && 'KaizoBeta' || 'KaizoOfflineITA' }}
         run: |
           set -euo pipefail
-          if gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' | grep -Fxq 'KaizoOfflineITA.zip'; then
+          if gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' | grep -Fxq "$PACKAGE.zip"; then
             echo 'Pacchetto già presente.'
             exit 0
           fi
           # Launcher e tracker mostrano questo numero e lo confrontano con l'ultima release: se fosse sbagliato, l'avviso non sparirebbe mai.
           grep -Fq "TrackerVersion = '${RELEASE_TAG#v}'" TrackerVersion.ps1 || { echo "TrackerVersion.ps1 non dice ${RELEASE_TAG#v}"; exit 1; }
-          git archive --format=zip --prefix=KaizoOfflineITA/ -o "$RUNNER_TEMP/KaizoOfflineITA.zip" HEAD
-          gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/KaizoOfflineITA.zip"
+          git archive --format=zip --prefix="$PACKAGE/" -o "$RUNNER_TEMP/$PACKAGE.zip" HEAD
+          gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/$PACKAGE.zip"
