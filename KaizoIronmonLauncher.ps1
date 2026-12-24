@@ -1,5 +1,5 @@
 ﻿# Kaizo / Ironmon Run Desk — local Windows launcher and run tracker.
-# It bundles mGBA 0.10.5 (mgba/, MPL 2.0) and Poly's weekly patches; it never bundles or uploads ROMs or BIOS files.
+# It bundles mGBA 0.11.0 (mgba/, MPL 2.0) and Poly's weekly patches; it never bundles or uploads ROMs or BIOS files.
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 . (Join-Path $PSScriptRoot 'KaizoRomBuilder.ps1')
@@ -33,9 +33,20 @@ $natureNames = @('Hardy','Lonely','Brave','Adamant','Naughty','Bold','Docile','R
 $settings = Read-JsonFile $settingsPath ([pscustomobject]@{ EmulatorPath = ''; FireRedPath = ''; Week = '' })
 # Un settings.json scritto senza qualche voce: assegnarla dopo darebbe errore, quindi la aggiungiamo vuota.
 foreach ($name in 'EmulatorPath', 'FireRedPath', 'Week') { if (-not $settings.PSObject.Properties[$name]) { $settings | Add-Member -NotePropertyName $name -NotePropertyValue '' } }
-# Senza un emulatore scelto (o se non esiste più) si usa l'mGBA del pacchetto.
-$bundledMgba = Join-Path $PSScriptRoot 'mgba\mGBA.exe'
-if (-not ($settings.EmulatorPath -and (Test-Path -LiteralPath $settings.EmulatorPath)) -and (Test-Path -LiteralPath $bundledMgba)) { $settings.EmulatorPath = $bundledMgba }
+# Senza un emulatore scelto (o se non esiste più) si usa l'mGBA del pacchetto. Se è quello di un'altra copia del pacchetto, per esempio la versione di prima,
+# si passa a quello di questa cartella e si porta dietro le sue impostazioni (tasti, controller, audio).
+function Get-Emulator { param([string]$Chosen, [string]$Bundled)
+    if (-not (Test-Path -LiteralPath $Bundled)) { return $Chosen }
+    if (-not $Chosen -or -not (Test-Path -LiteralPath $Chosen)) { return $Bundled }
+    $package = $Chosen -replace '\\mgba\\mGBA\.exe$'
+    if ($package -eq $Chosen -or $Chosen -eq $Bundled -or -not (Test-Path -LiteralPath "$package\KaizoIronmonLauncher.ps1")) { return $Chosen }
+    foreach ($file in 'config.ini', 'qt.ini') {
+        $target = Join-Path (Split-Path -Parent $Bundled) $file
+        if (-not (Test-Path -LiteralPath $target)) { Copy-Item -LiteralPath "$package\mgba\$file" -Destination $target -ErrorAction SilentlyContinue }
+    }
+    return $Bundled
+}
+$settings.EmulatorPath = Get-Emulator $settings.EmulatorPath (Join-Path $PSScriptRoot 'mgba\mGBA.exe')
 $savedRuns = @(Read-JsonFile $runsPath @())
 $badges = @('Boulder', 'Cascade', 'Thunder', 'Rainbow', 'Soul', 'Marsh', 'Volcano', 'Earth')
 $milestones = @('Starter chosen', 'Rival 1', 'Mt. Moon', 'Lt. Surge', 'Game Corner', 'Koga', 'Silph Co.', 'Sabrina', 'Blaine', 'Victory Road', 'Elite Four', 'Champion')
@@ -309,9 +320,12 @@ function Save-ActiveRun {
 function Get-WeekRomPath { param([string]$Week) return Join-Path $appRoot "KaizoOfflineITA-$Week.gba" }
 
 # La run in corso salvata dal bridge accanto alla ROM (log.autosave), se c'è e se l'auto-save non è spento nel tracker.
-function Get-AutoSavePath { param([string]$Rom)
-    $path = $Rom -replace '\.gba$', '-autosave.ss0'; $switch = Join-Path $appRoot 'auto-save.txt'
-    if ([IO.File]::Exists($path) -and -not ([IO.File]::Exists($switch) -and [IO.File]::ReadAllText($switch).Trim() -eq 'off')) { return $path }
+# Quelle di mGBA 0.11 sono a parte, perché la 0.10 non le apre; la 0.11 invece apre tutte e due, e vale la più recente.
+function Get-AutoSavePath { param([string]$Rom, [bool]$New)
+    $switch = Join-Path $appRoot 'auto-save.txt'
+    if ([IO.File]::Exists($switch) -and [IO.File]::ReadAllText($switch).Trim() -eq 'off') { return }
+    $paths = @($Rom -replace '\.gba$', '-autosave.ss0'); if ($New) { $paths += $Rom -replace '\.gba$', '-autosave-0.11.ss0' }
+    return $paths | Where-Object { [IO.File]::Exists($_) } | Sort-Object { [IO.File]::GetLastWriteTimeUtc($_) } | Select-Object -Last 1
 }
 
 # Riempie la lista delle settimane (la più recente in cima) e seleziona quella delle impostazioni.
@@ -444,8 +458,18 @@ $controls.StartGame.Add_Click({
     }
     # La ROM comincia sempre una run nuova: per continuare quella di prima mGBA deve aprirsi col suo stato.
     $isMgba = [IO.Path]::GetFileNameWithoutExtension($emulator) -eq 'mGBA'
+    # mGBA dalla 0.11 carica il bridge da sé, con --script; alla 0.10 lo carica AutoStartTracker.ps1.
+    $version = (Get-Item -LiteralPath $emulator).VersionInfo; $isNew = $isMgba -and [version]"$($version.FileMajorPart).$($version.FileMinorPart)" -ge [version]'0.11'
+    $bridge = '"' + (Join-Path $PSScriptRoot 'mGBA-KaizoBridge.lua') + '"'
     $arguments = '"' + $rom + '"'
-    $autoSave = if ($isMgba) { Get-AutoSavePath $rom }
+    if ($isNew) { $arguments = "--script $bridge $arguments" }
+    $latest = if ($isMgba) { Get-AutoSavePath $rom $true }
+    $autoSave = if ($isMgba) { Get-AutoSavePath $rom $isNew }
+    if ($latest -ne $autoSave) {
+        $when = [IO.File]::GetLastWriteTime($latest)
+        $answer = [System.Windows.MessageBox]::Show($window, (L "La run del $($when.ToString('dd/MM/yyyy')) alle $($when.ToString('HH:mm')) è salvata con mGBA 0.11: questo mGBA è più vecchio e non può aprirla. Per riprenderla scegli in EMULATORE l'mGBA della cartella mgba.`n`nVuoi andare avanti lo stesso?" "The run of $($when.ToString('dd/MM/yyyy')) at $($when.ToString('HH:mm')) was saved with mGBA 0.11: this mGBA is older and cannot open it. To resume it, choose the mGBA in the mgba folder under EMULATOR.`n`nDo you want to go on anyway?"), 'Run Desk', 'YesNo', 'Warning')
+        if ($answer -ne 'Yes') { return }
+    }
     if ($autoSave) {
         $when = [IO.File]::GetLastWriteTime($autoSave)
         $answer = [System.Windows.MessageBox]::Show($window, (L "Vuoi riprendere la run del $($when.ToString('dd/MM/yyyy')) alle $($when.ToString('HH:mm'))?`n`nCon No ne comincia una nuova." "Do you want to resume the run of $($when.ToString('dd/MM/yyyy')) at $($when.ToString('HH:mm'))?`n`nNo starts a new one."), 'Run Desk', 'YesNo', 'Question')
@@ -460,8 +484,9 @@ $controls.StartGame.Add_Click({
         $process = Start-Process -FilePath $emulator -ArgumentList $arguments -PassThru
         $controls.LaunchStatus.Text = (L 'Emulatore avviato:' 'Emulator started:') + " $rom"
         # Poi il bridge (solo nell'mGBA con le finestre, non in mgba-sdl) e il tracker, senza fermare il launcher.
-        $auto = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $autoStart, '-ProcessId', $process.Id, '-ScriptPath', ('"' + (Join-Path $PSScriptRoot 'mGBA-KaizoBridge.lua') + '"'))
+        $auto = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $autoStart, '-ProcessId', $process.Id, '-ScriptPath', $bridge)
         if (-not $isMgba) { $auto += '-NoBridge' }
+        if ($isNew) { $auto += '-ByItself' }
         Start-Process -FilePath powershell.exe -ArgumentList $auto -WindowStyle Hidden
     }
     catch { [System.Windows.MessageBox]::Show((L 'Impossibile avviare l''emulatore:' 'Unable to start the emulator:') + " $($_.Exception.Message)", 'Run Desk') | Out-Null }

@@ -55,12 +55,12 @@
 <li>MBC5</li>
 <li>MBC5+Rumble</li>
 <li>MBC7</li>
+<li>M161</li>
 <li>Wisdom Tree (unlicensed)</li>
+<li>NT "old type" 1 and 2 (unlicensed multicart)</li>
 <li>NT "new type" (unlicensed MBC5-like)</li>
 <li>Pokémon Jade/Diamond (unlicensed)</li>
-<li>BBD (unlicensed MBC5-like)</li>
-<li>Hitek (unlicensed MBC5-like)</li>
-<li>Sachen MMC1</li>
+<li>Sachen MMC1 (unlicensed)</li>
 </ul>
 
 <p>The following mappers are partially supported:</p>
@@ -73,6 +73,11 @@
 <li>HuC-1 (missing IR support)</li>
 <li>HuC-3 (missing IR support)</li>
 <li>Sachen MMC2 (missing alternate wiring support)</li>
+<li>BBD (missing logo switching)</li>
+<li>Hitek (missing logo switching)</li>
+<li>GGB-81 (missing logo switching)</li>
+<li>Li Cheng (missing logo switching)</li>
+<li>Sintax (missing logo switching)</li>
 </ul>
 
 <h3>Planned features</h3>
@@ -128,9 +133,9 @@
 
 <h4>Docker building</h4>
 
-<p>The recommended way to build for most platforms is to use Docker. Several Docker images are provided that contain the requisite toolchain and dependencies for building mGBA across several platforms. </p>
+<p>The recommended way to build for most platforms is to use Docker. Several Docker images are provided that contain the requisite toolchain and dependencies for building mGBA across several platforms.</p>
 
-<p>Note: If you are on an older Windows system before Windows 10, you may need to configure your Docker to use VirtualBox shared folders to correctly map your current <code>mgba</code> checkout directory to the Docker image's working directory. (See issue <a href="https://mgba.io/i/1985">#1985</a> for details.) </p>
+<p>Note: If you are on an older Windows system before Windows 10, you may need to configure your Docker to use VirtualBox shared folders to correctly map your current <code>mgba</code> checkout directory to the Docker image's working directory. (See issue <a href="https://mgba.io/i/1985">#1985</a> for details.)</p>
 
 <p>To use a Docker image to build mGBA, simply run the following command while in the root of an mGBA checkout:</p>
 
@@ -211,7 +216,7 @@ make -j$(nproc --ignore=1)
 
 <p>Note that this installation won't support hardware accelerated video encoding on Nvidia hardware. If you care about this, you'll need to install CUDA beforehand, and then substitute <code>ffmpeg[vpx,x264,nvcodec]</code> into the previous command.</p>
 
-<p>You will also need to install Qt. Unfortunately due to Qt being owned and run by an ailing company as opposed to a reasonable organization there is no longer an offline open source edition installer for the latest version, so you'll need to either fall back to an <a href="https://download.qt.io/official_releases/qt/5.12/5.12.9/qt-opensource-windows-x86-5.12.9.exe">old version installer</a> (which wants you to create an otherwise-useless account, but you can bypass temporarily setting an invalid proxy or otherwise disabling networking), use the online installer (which requires an account regardless), or use vcpkg to build it (slowly). None of these are great options. For the installer you'll want to install the applicable MSVC versions. Note that the offline installers do not support MSVC 2019. For vcpkg you'll want to install it as such, which will take quite a while, especially on quad core or less computers:</p>
+<p>You will also need to install Qt. Unfortunately due to Qt being owned and run by an ailing company as opposed to a reasonable organization there is no longer an offline open source edition installer for the latest version, so you'll need to either fall back to an <a href="https://download.qt.io/archive/qt/5.12/5.12.9/qt-opensource-windows-x86-5.12.9.exe">old version installer</a> (which wants you to create an otherwise-useless account, but you can bypass temporarily setting an invalid proxy or otherwise disabling networking), use the online installer (which requires an account regardless), or use vcpkg to build it (slowly). None of these are great options. For the installer you'll want to install the applicable MSVC versions. Note that the offline installers do not support MSVC 2019. For vcpkg you'll want to install it as such, which will take quite a while, especially on quad core or less computers:</p>
 
 <pre><code>vcpkg install qt5-base qt5-multimedia
 </code></pre>
@@ -251,6 +256,7 @@ make
 <li>SQLite3: for game databases.</li>
 <li>libelf: for ELF loading.</li>
 <li>Lua: for scripting.</li>
+<li>json-c: for the scripting <code>storage</code> API.</li>
 </ul>
 
 <p>SQLite3, libpng, and zlib are included with the emulator, so they do not need to be externally compiled first.</p>
@@ -265,17 +271,16 @@ make
 
 <p><a name="flashdetect">[2]</a> Flash memory size detection does not work in some cases. These can be configured at runtime, but filing a bug is recommended if such a case is encountered.</p>
 
-<p><a name="osxver">[3]</a> 10.9 is only needed for the Qt port. It may be possible to build or running the Qt port on 10.7 or older, but this is not officially supported. The SDL port is known to work on 10.5, and may work on older.</p>
+<p><a name="osxver">[3]</a> 10.9 is only needed for the Qt port. It may be possible to build or run the Qt port on 10.7 or older, but this is not officially supported. The SDL port is known to work on 10.5, and may work on older.</p>
 
 <h2>Copyright</h2>
 
-<p>mGBA is Copyright © 2013 – 2022 Jeffrey Pfau. It is distributed under the <a href="https://www.mozilla.org/MPL/2.0/">Mozilla Public License version 2.0</a>. A copy of the license is available in the distributed LICENSE file.</p>
+<p>mGBA is Copyright © 2013 – 2026 Jeffrey Pfau. It is distributed under the <a href="https://www.mozilla.org/MPL/2.0/">Mozilla Public License version 2.0</a>. A copy of the license is available in the distributed LICENSE file.</p>
 
 <p>mGBA contains the following third-party libraries:</p>
 
 <ul>
 <li><a href="https://github.com/benhoyt/inih">inih</a>, which is copyright © 2009 – 2020 Ben Hoyt and used under a BSD 3-clause license.</li>
-<li><a href="https://code.google.com/archive/p/blip-buf">blip-buf</a>, which is copyright © 2003 – 2009 Shay Green and used under a Lesser GNU Public License.</li>
 <li><a href="http://www.7-zip.org/sdk.html">LZMA SDK</a>, which is public domain.</li>
 <li><a href="https://github.com/aappleby/smhasher">MurmurHash3</a> implementation by Austin Appleby, which is public domain.</li>
 <li><a href="https://github.com/skandhurkat/Getopt-for-Visual-Studio/">getopt for MSVC</a>, which is public domain.</li>
