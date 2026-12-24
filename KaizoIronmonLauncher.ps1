@@ -30,9 +30,9 @@ function Save-JsonFile {
 }
 
 $natureNames = @('Hardy','Lonely','Brave','Adamant','Naughty','Bold','Docile','Relaxed','Impish','Lax','Timid','Hasty','Serious','Jolly','Naive','Modest','Mild','Quiet','Bashful','Rash','Calm','Gentle','Sassy','Careful','Quirky')
-$settings = Read-JsonFile $settingsPath ([pscustomobject]@{ EmulatorPath = ''; FireRedPath = ''; Week = '' })
+$settings = Read-JsonFile $settingsPath ([pscustomobject]@{ EmulatorPath = ''; FireRedPath = ''; Week = ''; OnLaunch = '' })
 # Un settings.json scritto senza qualche voce: assegnarla dopo darebbe errore, quindi la aggiungiamo vuota.
-foreach ($name in 'EmulatorPath', 'FireRedPath', 'Week') { if (-not $settings.PSObject.Properties[$name]) { $settings | Add-Member -NotePropertyName $name -NotePropertyValue '' } }
+foreach ($name in 'EmulatorPath', 'FireRedPath', 'Week', 'OnLaunch') { if (-not $settings.PSObject.Properties[$name]) { $settings | Add-Member -NotePropertyName $name -NotePropertyValue '' } }
 # Senza un emulatore scelto (o se non esiste più) si usa l'mGBA del pacchetto. Se è quello di un'altra copia del pacchetto, per esempio la versione di prima,
 # si passa a quello di questa cartella e si porta dietro le sue impostazioni (tasti, audio).
 function Get-Emulator { param([string]$Chosen, [string]$Bundled)
@@ -142,8 +142,12 @@ foreach ($run in $savedRuns) {
             <DockPanel><Button x:Name="GetMgba" Content="Scarica mGBA" DockPanel.Dock="Right" Margin="8,4,0,9" ToolTip="Apre la pagina ufficiale di mGBA: serve per il tracker in diretta"/><Button x:Name="PickEmulator" Content="Sfoglia" DockPanel.Dock="Right" Margin="8,4,0,9"/><TextBox x:Name="EmulatorPath" IsReadOnly="True" ToolTip="Seleziona l'eseguibile del tuo emulatore"/></DockPanel>
             <TextBlock Text="POKÉMON ROSSOFUOCO USA 1.0 (.gba)" Foreground="#AEB8CF" FontSize="11" FontWeight="Bold"/>
             <DockPanel><Button x:Name="PickFireRed" Content="Sfoglia" DockPanel.Dock="Right" Margin="8,4,0,9"/><TextBox x:Name="FireRedPath" IsReadOnly="True" ToolTip="La tua Pokémon Rossofuoco USA 1.0 originale: la ROM della Kaizo si crea da questa, solo sul tuo PC"/></DockPanel>
-            <TextBlock Text="SETTIMANA DELLA KAIZO" Foreground="#AEB8CF" FontSize="11" FontWeight="Bold"/>
-            <ComboBox x:Name="WeekBox" Margin="0,4,0,6" FontWeight="Bold" ToolTip="La patch di Poly da giocare: ogni settimana ha la sua ROM e il suo salvataggio"/>
+            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="1.15*"/></Grid.ColumnDefinitions>
+              <StackPanel><TextBlock Text="SETTIMANA DELLA KAIZO" Foreground="#AEB8CF" FontSize="11" FontWeight="Bold"/>
+                <ComboBox x:Name="WeekBox" Margin="0,4,0,6" FontWeight="Bold" ToolTip="La patch di Poly da giocare: ogni settimana ha la sua ROM e il suo salvataggio"/></StackPanel>
+              <StackPanel Grid.Column="2"><TextBlock Text="QUANDO AVVII LA ROM" Foreground="#AEB8CF" FontSize="11" FontWeight="Bold"/>
+                <ComboBox x:Name="OnLaunch" Margin="0,4,0,6" FontWeight="Bold" SelectedValuePath="Tag" ToolTip="La run in corso è quella salvata da Auto-save"><ComboBoxItem Tag="resume" Content="Riprendi l'ultima run"/><ComboBoxItem Tag="ask" Content="Chiedi ogni volta"/><ComboBoxItem Tag="new" Content="Comincia una nuova"/></ComboBox></StackPanel>
+            </Grid>
             <Button x:Name="StartGame" Content="▶  AVVIA LA ROM" Background="#F9B84A" Foreground="#172032" FontWeight="Bold" FontSize="15" Padding="16,12" Margin="0,13,0,0"/>
             <TextBlock x:Name="LaunchStatus" Foreground="#7AF4E8" Margin="0,13,0,0" TextWrapping="Wrap"/>
           </StackPanel></Border>
@@ -211,7 +215,7 @@ if ($global:TrackerLanguage -eq 'en') {
         'MODALITÀ' = 'MODE'; 'NESSUNA ROM INCLUSA' = 'NO ROM INCLUDED'
         "Usa una Rossofuoco che possiedi legalmente. Le patch di Poly sono incluse: la ROM della Kaizo si crea sul tuo PC e non viene mai inviata." = "Use a Fire Red you legally own. Poly's patches are included: the Kaizo ROM is built on your PC and never sent anywhere."
         'Pronto a partire' = 'Ready to begin'; 'Imposta una volta i percorsi; restano solo sul tuo PC.' = 'Set the paths once; they stay on your PC only.'
-        'Libreria locale' = 'Local library'; 'EMULATORE (.exe)' = 'EMULATOR (.exe)'; 'POKÉMON ROSSOFUOCO USA 1.0 (.gba)' = 'POKÉMON FIRE RED USA 1.0 (.gba)'; 'SETTIMANA DELLA KAIZO' = 'KAIZO WEEK'
+        'Libreria locale' = 'Local library'; 'EMULATORE (.exe)' = 'EMULATOR (.exe)'; 'POKÉMON ROSSOFUOCO USA 1.0 (.gba)' = 'POKÉMON FIRE RED USA 1.0 (.gba)'; 'SETTIMANA DELLA KAIZO' = 'KAIZO WEEK'; 'QUANDO AVVII LA ROM' = 'WHEN LAUNCHING'
         'Inizia una run' = 'START A RUN'; 'NOME DELLA RUN' = 'RUN NAME'; 'Nuova run' = 'New run'; 'ALLENATORE' = 'TRAINER'; 'STARTER / POKÉMON CHIAVE' = 'STARTER / KEY POKÉMON'
         'Tracker classico' = 'Classic tracker'; 'Crea o seleziona una run per iniziare.' = 'Create or select a run to begin.'
         'Contatori' = 'Counters'; 'TENTATIVO' = 'ATTEMPT'; 'DECESSI' = 'FAINTS'; 'Note della run' = 'Run notes'
@@ -231,6 +235,7 @@ if ($global:TrackerLanguage -eq 'en') {
         'Sfoglia' = 'Browse'; 'Scarica mGBA' = 'Download mGBA'; '▶  AVVIA LA ROM' = '▶  LAUNCH ROM'; '＋ CREA E APRI TRACKER' = '＋ CREATE & OPEN TRACKER'
         'Salva' = 'Save'; 'Chiudi come vittoria' = 'Finish as victory'; '+ tentativo' = '+ attempt'; '+ KO' = '+ faint'
         'Copia dei dati…' = 'Back up data…'; 'Ripristina…' = 'Restore…'
+        "Riprendi l'ultima run" = 'Resume the last run'; 'Chiedi ogni volta' = 'Ask every time'; 'Comincia una nuova' = 'Start a new run'
         '◉  LEGGI LIVE mGBA' = '◉  READ LIVE FROM mGBA'
     }
     foreach ($node in @($xaml.SelectNodes('//*[@Content]'))) {
@@ -244,6 +249,7 @@ if ($global:TrackerLanguage -eq 'en') {
         'Mette in uno ZIP borsa uova, Pokédex, storico, run salvate e preferenze' = 'Puts egg bag, Pokédex, history, saved runs and preferences in a ZIP'
         'Rimette i dati di una copia al posto di quelli di adesso' = 'Puts the data of a copy back in place of the current data'
         "La patch di Poly da giocare: ogni settimana ha la sua ROM e il suo salvataggio" = "The Poly patch to play: each week has its own ROM and save"
+        'La run in corso è quella salvata da Auto-save' = 'The current run is the one saved by Auto-save'
     }
     foreach ($node in @($xaml.SelectNodes('//*[@ToolTip]'))) {
         $tooltip = [string]$node.GetAttribute('ToolTip')
@@ -259,7 +265,7 @@ if ($global:TrackerLanguage -eq 'en') {
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [Windows.Markup.XamlReader]::Load($reader)
 $controls = @{}
-@('BackupData','RestoreData','LaunchTab','TrackerTab','TeamTab','HistoryTab','ModeBox','PickEmulator','GetMgba','PickFireRed','WeekBox','EmulatorPath','FireRedPath','StartGame','LaunchStatus','RunName','TrainerName','StarterName','NewRun','LaunchPanel','TrackerPanel','TeamPanel','HistoryPanel','TrackerTitle','TrackerSubtitle','SaveRun','FinishRun','ReadLiveParty','TeamStatus','TeamGrid','AttemptValue','DeathsValue','PbValue','AttemptPlus','DeathsPlus','PbPlus','NotesBox','BadgeList','MilestoneList','HistoryGrid') | ForEach-Object { $controls[$_] = $window.FindName($_) }
+@('BackupData','RestoreData','LaunchTab','TrackerTab','TeamTab','HistoryTab','ModeBox','PickEmulator','GetMgba','PickFireRed','WeekBox','OnLaunch','EmulatorPath','FireRedPath','StartGame','LaunchStatus','RunName','TrainerName','StarterName','NewRun','LaunchPanel','TrackerPanel','TeamPanel','HistoryPanel','TrackerTitle','TrackerSubtitle','SaveRun','FinishRun','ReadLiveParty','TeamStatus','TeamGrid','AttemptValue','DeathsValue','PbValue','AttemptPlus','DeathsPlus','PbPlus','NotesBox','BadgeList','MilestoneList','HistoryGrid') | ForEach-Object { $controls[$_] = $window.FindName($_) }
 
 # Scelta della lingua in alto a destra: cambiandola il launcher si riapre nella lingua nuova.
 $languageBox = New-TrackerLanguageBox -ScriptPath $PSCommandPath -Window $window
@@ -269,6 +275,8 @@ Show-TrackerVersion $window.FindName('Version')
 
 $controls.EmulatorPath.Text = [string]$settings.EmulatorPath
 $controls.FireRedPath.Text = [string]$settings.FireRedPath
+$controls.OnLaunch.SelectedValue = $settings.OnLaunch
+if ($controls.OnLaunch.SelectedIndex -lt 0) { $controls.OnLaunch.SelectedIndex = 0 }
 $script:activeRun = $null
 
 function Set-Tab {
@@ -453,6 +461,7 @@ $controls.WeekBox.Add_SelectionChanged({
     Select-Week $controls.WeekBox.SelectedItem.Week
     $controls.LaunchStatus.Text = L "Settimana del $($controls.WeekBox.SelectedItem.Label): la sua ROM si crea o si aggiorna con AVVIA LA ROM." "Week of $($controls.WeekBox.SelectedItem.Label): its ROM is built or updated by LAUNCH ROM."
 })
+$controls.OnLaunch.Add_SelectionChanged({ $settings.OnLaunch = $controls.OnLaunch.SelectedItem.Tag; Save-JsonFile $settingsPath $settings })
 $controls.ReadLiveParty.Add_Click({ Read-PartyFromLiveBridge })
 $controls.StartGame.Add_Click({
     $emulator = $controls.EmulatorPath.Text; $fireRed = $controls.FireRedPath.Text
@@ -476,8 +485,9 @@ $controls.StartGame.Add_Click({
     $bridge = '"' + (Join-Path $PSScriptRoot 'mGBA-KaizoBridge.lua') + '"'
     $arguments = '"' + $rom + '"'
     if ($isNew) { $arguments = "--script $bridge $arguments" }
-    $latest = if ($isMgba) { Get-AutoSavePath $rom $true }
-    $autoSave = if ($isMgba) { Get-AutoSavePath $rom $isNew }
+    $onLaunch = $controls.OnLaunch.SelectedValue; $resume = $isMgba -and $onLaunch -ne 'new'
+    $latest = if ($resume) { Get-AutoSavePath $rom $true }
+    $autoSave = if ($resume) { Get-AutoSavePath $rom $isNew }
     if ($latest -ne $autoSave) {
         $when = [IO.File]::GetLastWriteTime($latest)
         $answer = [System.Windows.MessageBox]::Show($window, (L "La run del $($when.ToString('dd/MM/yyyy')) alle $($when.ToString('HH:mm')) è salvata con mGBA 0.11: questo mGBA è più vecchio e non può aprirla. Per riprenderla scegli in EMULATORE l'mGBA della cartella mgba.`n`nVuoi andare avanti lo stesso?" "The run of $($when.ToString('dd/MM/yyyy')) at $($when.ToString('HH:mm')) was saved with mGBA 0.11: this mGBA is older and cannot open it. To resume it, choose the mGBA in the mgba folder under EMULATOR.`n`nDo you want to go on anyway?"), 'Run Desk', 'YesNo', 'Warning')
@@ -485,7 +495,7 @@ $controls.StartGame.Add_Click({
     }
     if ($autoSave) {
         $when = [IO.File]::GetLastWriteTime($autoSave)
-        $answer = [System.Windows.MessageBox]::Show($window, (L "Vuoi riprendere la run del $($when.ToString('dd/MM/yyyy')) alle $($when.ToString('HH:mm'))?`n`nCon No ne comincia una nuova." "Do you want to resume the run of $($when.ToString('dd/MM/yyyy')) at $($when.ToString('HH:mm'))?`n`nNo starts a new one."), 'Run Desk', 'YesNo', 'Question')
+        $answer = if ($onLaunch -ne 'ask') { 'Yes' } else { [System.Windows.MessageBox]::Show($window, (L "Vuoi riprendere la run del $($when.ToString('dd/MM/yyyy')) alle $($when.ToString('HH:mm'))?`n`nCon No ne comincia una nuova." "Do you want to resume the run of $($when.ToString('dd/MM/yyyy')) at $($when.ToString('HH:mm'))?`n`nNo starts a new one."), 'Run Desk', 'YesNo', 'Question') }
         if ($answer -eq 'Yes') { $arguments = '-t "' + $autoSave + '" ' + $arguments }
     }
     try {

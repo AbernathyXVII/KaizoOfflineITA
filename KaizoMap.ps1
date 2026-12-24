@@ -129,6 +129,20 @@ public static class KaizoMapEngine {
         return list.ToArray();
     }
 
+    // All'inizio di una run il gioco accende il tutorial, VarSet(0x409D, 1), tranne quando il sito ha lasciato «2» (spento) nella sua casella:
+    // CMP r3,#2; BEQ spento; MOVS r1,#1; LDR r0,=0x409D. Qui parte spento, tranne quando nella casella c'è «1» (acceso).
+    // Come FixScriptGetter, restituisce quanti ne ha trovati e corregge se è uno solo.
+    public static int FixTutorialDefault(byte[] rom) {
+        int end = Math.Min(CodeEnd, rom.Length), count = 0, test = 0, off = 0;
+        for (int i = 0; i + 8 <= end; i += 2) {
+            if (U16(rom, i) != 0x2B02 || (U16(rom, i + 2) & 0xFF00) != 0xD000 || U16(rom, i + 4) != 0x2101 || LiteralAt(rom, i, 6) != 0x409D) continue;
+            int o = i + 6 + 2 * (sbyte)rom[i + 2];
+            if (o >= 0 && o + 4 <= end && U16(rom, o) == 0x2100 && LiteralAt(rom, o, 2) == 0x409D) { count++; test = i; off = o; }
+        }
+        if (count == 1) { rom[test] = 1; rom[test + 4] = 0; rom[off] = 1; }
+        return count;
+    }
+
     // Routine che dà lo script di un personaggio della mappa: ne cerca la scheda nell'elenco della mappa (BL) e legge lo script da lì
     // (LDR r0,[r0,#0x10]) senza guardare se l'ha trovata. I Pokémon selvatici che camminano sulla mappa non sono nell'elenco:
     // premendo A davanti a loro parte uno script inesistente, che a volte manda il gioco in crash.

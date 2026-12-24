@@ -24,10 +24,13 @@ Ti servono solo un PC con Windows 10 o 11 e la tua copia di **Pokémon Rossofuoc
 6. **Carica la tua ROM.** Nel riquadro della ROM di Rossofuoco premi `Sfoglia` e scegli il file `.gba` della tua Rossofuoco. Il launcher se lo ricorda per le volte dopo e non lo modifica.
 7. **Premi `▶ AVVIA LA ROM`.** In `SETTIMANA DELLA KAIZO` è già scelta la patch più recente. Il launcher crea la ROM della Kaizo e la apre in mGBA; per un attimo compare la finestra `Scripting` di mGBA, che si chiude da sola, e poi il tracker si apre nella stessa finestra, a destra del gioco. Bastano pochi secondi.
 8. **Gioca.** I tasti di mGBA sono: frecce per muoversi, `X` = A, `Z` = B, `Invio` = Start, `Backspace` = Select, `A` = L, `S` = R. Puoi cambiarli in mGBA da `Tools` › `Settings...` › `Keyboard`. Col controller: croce o levetta sinistra per muoversi, `A` = A, `B` = B, `LB` = L, `RB` = R, `Menu` = Start, `View` = Select (sono i nomi dei controller Xbox). Si cambiano da `Controllers`, nella stessa finestra: `Set all` li chiede uno alla volta, poi premi `OK`. Non devi salvare: la run [si salva da sola](#salvare-lo-stato-della-run).
+9. **È la tua prima Kaizo?** Il gioco ha un tutorial che spiega i primi passi. Qui parte spento: per accenderlo premi Start e scegli `OPTION`, poi `TUTORIAL`.
 
 ### Le volte dopo
 
-Doppio clic su `Avvia-Run-Desk.cmd`, poi `▶ AVVIA LA ROM`: la ROM è già scelta. Se avevi una run in corso, il launcher ti chiede se riprenderla: con `Sì` riparti da lì, con `No` ne cominci una nuova.
+Doppio clic su `Avvia-Run-Desk.cmd`, poi `▶ AVVIA LA ROM`: la ROM è già scelta. Se avevi una run in corso, riparti da lì.
+
+Per cambiare c'è `QUANDO AVVII LA ROM`, sopra il pulsante. Di partenza c'è `Riprendi l'ultima run`; con `Chiedi ogni volta` decidi quando apri il gioco; con `Comincia una nuova` parti sempre da capo. La scelta resta salvata.
 
 La versione che usi è scritta in basso a sinistra, nel launcher e nel tracker. Quando ne esce una nuova, lì accanto compare `Scarica la v…`: cliccalo e il browser scarica lo ZIP. Per saperlo, all'apertura chiedono a GitHub qual è l'ultima versione; senza internet si vede solo il numero.
 
@@ -43,12 +46,12 @@ Nel launcher puoi anche, se vuoi:
 
 La Kaizo non ha un salvataggio da cui ripartire: nel menu del gioco non c'è la voce per salvare e a ogni avvio la ROM comincia una run nuova. Per questo la run si salva sul tuo PC, accanto alla ROM della Kaizo in `%LOCALAPPDATA%\KaizoIronmonRunDesk`.
 
-**Da sola, con `Auto-save`.** Il bridge salva la run ogni 10 secondi e all'inizio di ogni lotta. Se chiudi mGBA, o se si chiude all'improvviso, premi di nuovo `▶ AVVIA LA ROM` e rispondi `Sì` (`Yes` se il tuo Windows è in inglese).
+**Da sola, con `Auto-save`.** Il bridge salva la run ogni 10 secondi e all'inizio di ogni lotta. Se chiudi mGBA, o se si chiude all'improvviso, premi di nuovo `▶ AVVIA LA ROM` e la ritrovi.
 
 - Durante una lotta non salva: se chiudi a metà, riparti dall'inizio di quella lotta.
 - Quando il tuo Pokémon è esausto la run è finita, quindi il suo salvataggio viene tolto.
 - Ogni settimana della Kaizo ha il suo. È uno solo: una run nuova prende il posto di quella di prima appena hai un Pokémon.
-- Per spegnerlo togli la spunta ad `Auto-save`, in alto a destra nel tracker: il bridge smette di salvare e il launcher non chiede più niente. La scelta resta salvata.
+- Per spegnerlo togli la spunta ad `Auto-save`, in alto a destra nel tracker: il bridge smette di salvare e `▶ AVVIA LA ROM` comincia sempre una run nuova. La scelta resta salvata.
 
 **A mano, con gli stati di mGBA.** Servono se vuoi tenere più di un salvataggio.
 
