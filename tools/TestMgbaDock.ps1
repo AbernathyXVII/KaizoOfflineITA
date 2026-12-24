@@ -36,4 +36,15 @@ Test-DockSteps 'tutte e due insieme' @(,@($false, $false, ''); ,@($true, $true, 
 Test-DockSteps 'mGBA ripristinata subito' @(
     ,@($false, $false, ''); ,@($false, $true, 'MinimizeMgba'); ,@($true, $true, ''); ,@($false, $true, 'RestoreMe'))
 
+# Finestra unica: alla chiusura nella configurazione di mGBA torna la misura del solo gioco, e il resto del file non cambia di un byte.
+$file = [IO.Path]::GetTempFileName(); $utf8 = New-Object Text.UTF8Encoding($false)
+try {
+    $config = "[altro]`nwidth=2250`nheight=811`n[ports.qt]`nheight={1}`nlastDirectory=C:/Città`nwidth={0}`n[ports.qt.mruFiles]`nwidth=2250`n"
+    foreach ($case in @(2250, 811, 1166, 777, 'salvata intera'), @(1500, 541, 777, 518, 'salvata con un''altra scala'), @(1166, 805, 1166, 805, 'salvata senza il tracker')) {
+        [IO.File]::WriteAllText($file, ($config -f $case[0], $case[1]), $utf8)
+        Restore-MgbaSize -Path $file -Wide 2250 -Tall 811 -Width 1166 -Height 777
+        if ([IO.File]::ReadAllText($file, $utf8) -cne ($config -f $case[2], $case[3])) { throw "Misura $($case[4]): $([IO.File]::ReadAllText($file, $utf8))" }
+    }
+} finally { [IO.File]::Delete($file) }
+
 'Aggancio a mGBA: tutte le prove passate.'

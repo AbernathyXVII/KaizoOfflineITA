@@ -1,6 +1,7 @@
 ﻿# Aggancia la finestra del tracker a quella di mGBA: la segue quando si sposta; se una delle due
 # si riduce a icona o torna, l'altra fa lo stesso; le due finestre vengono portate in primo piano insieme.
 # Quando mGBA si chiude, si chiude anche il tracker: agganciato o no.
+# In fondo c'è la finestra unica: il tracker sta dentro la finestra di mGBA, a destra del gioco.
 
 Add-Type -TypeDefinition @'
 using System;
@@ -32,7 +33,8 @@ public static class MgbaDockNative {
     const uint NOSIZE = 0x1, NOMOVE = 0x2, NOZORDER = 0x4, NOACTIVATE = 0x10;
 
     // La finestra di gioco di mGBA: visibile, senza proprietario, "mGBA" nel titolo, non quella dello scripting.
-    public static IntPtr Find() {
+    // Quello del processo "first", se c'è; se no il più grande.
+    public static IntPtr Find(int first = 0) {
         var pids = new HashSet<uint>();
         foreach (var p in Process.GetProcessesByName("mGBA")) pids.Add((uint)p.Id);
         IntPtr best = IntPtr.Zero; long bestArea = -1;
@@ -42,7 +44,7 @@ public static class MgbaDockNative {
             if (!pids.Contains(pid) || !IsWindowVisible(h) || GetWindow(h, 4) != IntPtr.Zero) return true;
             var sb = new StringBuilder(256); GetWindowText(h, sb, 256); string t = sb.ToString();
             if (t.IndexOf("mGBA", StringComparison.OrdinalIgnoreCase) < 0 || t.IndexOf("Script", StringComparison.OrdinalIgnoreCase) >= 0) return true;
-            RECT r; GetWindowRect(h, out r); long a = (long)(r.Right - r.Left) * (r.Bottom - r.Top);
+            RECT r; GetWindowRect(h, out r); long a = pid == first ? long.MaxValue : (long)(r.Right - r.Left) * (r.Bottom - r.Top);
             if (a > bestArea) { bestArea = a; best = h; }
             return true;
         }, IntPtr.Zero);
@@ -79,6 +81,116 @@ public static class MgbaDockNative {
         }
         return false;
     }
+
+    // Finestra unica. mGBA resta la finestra vera e il tracker ne diventa un riquadro, non il contrario:
+    // se il tracker va in errore il gioco continua, e menu, scorciatoie, schermo intero e chiusura restano quelli di mGBA.
+    delegate void EventProc(IntPtr hook, uint ev, IntPtr h, int obj, int child, uint thread, uint time);
+    [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr module, EventProc f, uint pid, uint thread, uint flags);
+    [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr h, EnumProc f, IntPtr l);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+    [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h, int i, int v);
+    [DllImport("user32.dll")] static extern IntPtr SetParent(IntPtr h, IntPtr parent);
+    [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll")] static extern int MapWindowPoints(IntPtr from, IntPtr to, ref RECT r, int n);
+    [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h);
+    [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
+    [DllImport("user32.dll")] static extern IntPtr GetFocus();
+    [DllImport("user32.dll")] static extern IntPtr SetFocus(IntPtr h);
+    [DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr context);
+
+    // Il tracker com'è nella sua finestra, senza bordi, e l'altezza sotto cui si taglierebbe.
+    const int SIDE = 1084, TALL = 811, LOW = 701;
+    static IntPtr me, game, display;
+    static int top, side;   // altezza dei menu di mGBA, larghezza del tracker
+    static double scale = 1;
+    static EventProc onEvent;   // Windows la chiama da fuori: senza questo riferimento verrebbe eliminata.
+    // L'ultima misura della finestra intera e quella dell'immagine del gioco, in pixel.
+    public static int Width, Height, GameWidth, GameHeight;
+
+    public static int ProcessOf(IntPtr h) { uint pid; GetWindowThreadProcessId(h, out pid); return (int)pid; }
+
+    // Il riquadro in cui mGBA disegna il gioco; col driver «Software (Qt)» non c'è.
+    public static IntPtr FindDisplay(IntPtr mgba) {
+        IntPtr found = IntPtr.Zero;
+        if (mgba != IntPtr.Zero) EnumChildWindows(mgba, (h, l) => {
+            var name = new StringBuilder(99); GetClassName(h, name, 99);
+            if (name.ToString().Contains("OwnDC")) found = h;
+            return found == IntPtr.Zero;
+        }, IntPtr.Zero);
+        return found;
+    }
+
+    static RECT Inside(IntPtr h) { RECT r; GetWindowRect(h, out r); MapWindowPoints(IntPtr.Zero, game, ref r, 2); return r; }
+    static void Place(IntPtr h, int x, int y, int w, int t) {
+        RECT r = Inside(h);
+        // 0x400: senza il preavviso di Windows WPF non si ferma ad aspettare il disegno in corso (anche 150 ms per ogni spostamento).
+        if (r.Left != x || r.Top != y || r.Right != x + w || r.Bottom != y + t) SetWindowPos(h, IntPtr.Zero, x, y, w, t, NOZORDER | NOACTIVATE | (h == me ? 0x400u : 0));
+    }
+    // Né ingrandita né a schermo intero (lì mGBA toglie la barra del titolo).
+    static bool Normal() { return !IsZoomed(game) && (GetWindowLong(game, -16) & 0xC00000) != 0; }
+
+    // Dà all'interno della finestra di mGBA questa misura, senza farla uscire dallo schermo.
+    static void Resize(double w, double t) {
+        RECT r, c; GetWindowRect(game, out r); GetClientRect(game, out c);
+        var mi = new MONITORINFO(); mi.cbSize = Marshal.SizeOf(typeof(MONITORINFO)); GetMonitorInfo(MonitorFromWindow(game, 2), ref mi); RECT a = mi.rcWork;
+        int cx = Math.Min((int)w + r.Right - r.Left - c.Right, a.Right - a.Left), cy = Math.Min((int)t + r.Bottom - r.Top - c.Bottom, a.Bottom - a.Top);
+        SetWindowPos(game, IntPtr.Zero, Math.Max(a.Left, Math.Min(r.Left, a.Right - cx)), Math.Max(a.Top, Math.Min(r.Top, a.Bottom - cy)), cx, cy, NOZORDER | NOACTIVATE);
+    }
+
+    // Mette il tracker dentro la finestra di mGBA, che si allarga per fargli posto.
+    public static bool Join(IntPtr tracker, IntPtr mgba) {
+        int style = GetWindowLong(tracker, -16);
+        SetWindowLong(tracker, -16, style & 0x7F30FFFF | 0x40000000);   // da finestra a sé (bordi e titolo) a riquadro
+        if (SetParent(tracker, mgba) == IntPtr.Zero) { SetWindowLong(tracker, -16, style); return false; }
+        SetWindowPos(tracker, IntPtr.Zero, 0, 0, 0, 0, NOSIZE | NOMOVE | NOACTIVATE | 0x20);
+        me = tracker; game = mgba; display = FindDisplay(mgba);
+        RECT d = Inside(display); top = d.Top;
+        double dpi = GetDpiForWindow(game) / 96.0;
+        // Il posto si misura dal riquadro del gioco: se un tracker di prima l'ha già lasciato, la finestra non si allarga due volte.
+        if (Normal()) Resize(d.Right + SIDE * dpi, top + Math.Max(d.Bottom - top, TALL * dpi));
+        uint pid, thread = GetWindowThreadProcessId(game, out pid);
+        onEvent = (hook, ev, h, obj, child, t, time) => { if (ev == 8) { if (HasKeys()) GiveKeys(); } else if (h == game || h == display) Arrange(); };
+        SetWinEventHook(0x800B, 0x800B, IntPtr.Zero, onEvent, pid, thread, 0);   // mGBA ha spostato o ridimensionato qualcosa
+        SetWinEventHook(8, 8, IntPtr.Zero, onEvent, pid, thread, 0);             // clic sul gioco o sui suoi menu
+        return true;
+    }
+
+    // Il gioco a sinistra e il tracker a destra. Se lo spazio è poco il tracker si rimpicciolisce, così al gioco resta il 30% e non si taglia niente.
+    // Restituisce quanti pixel è grande un'unità del tracker.
+    public static double Arrange() {
+        if (!IsWindow(me) || !IsWindowVisible(game) || IsIconic(game)) return scale;
+        if (!IsWindow(display)) display = FindDisplay(game);   // mGBA lo rifà quando cambia il driver video
+        bool shown = IsWindowVisible(display);   // senza un gioco aperto mGBA lo nasconde e lo tiene altrove
+        if (shown) top = Inside(display).Top;
+        RECT c; GetClientRect(game, out c);
+        double dpi = GetDpiForWindow(game) / 96.0, times = (c.Right - side) / dpi / 240;
+        int tall = c.Bottom - top;
+        // «Frame size» di mGBA dà al gioco la misura giusta, ma fa la finestra alta solo quanto lui: il tracker riprende il suo posto intero.
+        if (Normal() && Math.Abs(times - Math.Round(times)) < 0.01 && Math.Abs(tall / dpi / 160 - times) < 0.01 && (side < (int)(SIDE * dpi) || tall < (int)(TALL * dpi)) && GetAsyncKeyState(1) >= 0) {
+            Resize(c.Right - side + SIDE * dpi, top + Math.Max(tall, TALL * dpi)); GetClientRect(game, out c); tall = c.Bottom - top;
+        }
+        scale = Math.Max(0.1, Math.Min(dpi, Math.Min(0.7 * c.Right / SIDE, (double)tall / LOW)));
+        side = (int)(SIDE * scale); int left = c.Right - side;
+        if (shown) Place(display, 0, top, left, tall);
+        Place(me, left, top, side, tall);
+        if (Normal()) { Width = c.Right; Height = tall; GameWidth = Math.Min(left, tall * 3 / 2); GameHeight = GameWidth * 2 / 3; }
+        return scale;
+    }
+
+    // Il tracker se ne va: la finestra di mGBA torna grande quanto il gioco.
+    public static void Shrink() {
+        if (me == IntPtr.Zero) return;
+        me = IntPtr.Zero;
+        RECT c; GetClientRect(game, out c); Place(display, 0, top, c.Right, c.Bottom - top);
+        if (Normal()) Resize(GameWidth, top + GameHeight);
+    }
+
+    // Tracker e mGBA adesso hanno la tastiera in comune: di norma ce l'ha il gioco, il tracker solo mentre ci si scrive.
+    public static bool HasKeys() { return GetFocus() == me; }
+    public static void TakeKeys() { SetFocus(me); }
+    public static void GiveKeys() { SetFocus(game); }
 }
 '@
 
@@ -149,4 +261,69 @@ function Start-MgbaDock {
     }.GetNewClosure())
     $dockTimer.Start()
     $Window.Add_Closed({ $dockTimer.Stop() }.GetNewClosure())
+}
+
+# Finestra unica, da chiamare prima di mostrare il tracker. Restituisce $false se non si può: allora si aggancia.
+function Join-MgbaWindow {
+    param([System.Windows.Window]$Window, [IntPtr]$Mgba)
+    $start = $Window.WindowStartupLocation; $Window.WindowStartupLocation = 'Manual'   # se no WPF, mostrandolo, lo rimette in mezzo allo schermo
+    $handle = (New-Object System.Windows.Interop.WindowInteropHelper($Window)).EnsureHandle()
+    if (-not [MgbaDockNative]::Join($handle, $Mgba)) { $Window.WindowStartupLocation = $start; return $false }
+    $Window.MinWidth = 0; $Window.MinHeight = 0   # qui lo spazio lo decide la finestra di mGBA
+    $target = [System.Windows.Interop.HwndSource]::FromHwnd($handle).CompositionTarget
+    $state = @{ Scale = 0.0; Closing = $false }
+    $arrange = {
+        $scale = [MgbaDockNative]::Arrange() / $target.TransformToDevice.M11
+        if ($scale -ne $state.Scale) {
+            $state.Scale = $scale; $size = [System.Windows.Media.ScaleTransform]::new($scale, $scale)
+            $Window.Content.LayoutTransform = $size
+            # Elenchi e riquadri prendono la scala da soli, i suggerimenti no.
+            $tips = [System.Windows.Style]::new([System.Windows.Controls.ToolTip])
+            $tips.Setters.Add([System.Windows.Setter]::new([System.Windows.FrameworkElement]::LayoutTransformProperty, $size))
+            $Window.Resources[[System.Windows.Controls.ToolTip]] = $tips
+        }
+        # I tasti tornano al gioco, ma non mentre si scrive in una casella, con un elenco aperto o col pulsante del mouse ancora giù.
+        $focus = [System.Windows.Input.Keyboard]::FocusedElement
+        if ([MgbaDockNative]::HasKeys() -and $focus -isnot [System.Windows.Controls.Primitives.TextBoxBase] -and $focus -isnot [System.Windows.Controls.ComboBoxItem] -and -not $focus.IsDropDownOpen -and [System.Windows.Input.Mouse]::LeftButton -eq 'Released') { [MgbaDockNative]::GiveKeys() }
+    }.GetNewClosure()
+    & $arrange   # al suo posto e della misura giusta prima che si veda
+    $joinTimer = New-Object Windows.Threading.DispatcherTimer
+    $joinTimer.Interval = [TimeSpan]::FromMilliseconds(50)
+    $joinTimer.Add_Tick($arrange)
+    # Un pulsante del tracker non toglie i tasti al gioco nemmeno mentre lo si preme; caselle ed elenchi sì, perché ci si scrive.
+    $Window.Add_PreviewGotKeyboardFocus({
+        if ([MgbaDockNative]::HasKeys()) { return }
+        if ($_.NewFocus -is [System.Windows.Controls.Primitives.ButtonBase]) { $_.Handled = $true } else { [MgbaDockNative]::TakeKeys() }
+    })
+    $Window.Add_Closing({ $state.Closing = $true }.GetNewClosure())
+    $Window.Add_Closed({
+        $joinTimer.Stop()
+        # Chiudendosi, mGBA porta via anche la finestra del tracker: ShowDialog non se ne accorge e il processo resterebbe acceso.
+        if (-not $state.Closing) { $Window.Dispatcher.InvokeShutdown() }
+    }.GetNewClosure())
+    $joinTimer.Start()
+    return $true
+}
+
+# La configurazione di mGBA: accanto al programma se c'è portable.ini, altrimenti nella cartella dell'utente.
+function Get-MgbaConfig([string]$Exe) {
+    $folder = Split-Path -Parent $Exe
+    if (-not [IO.File]::Exists((Join-Path $folder 'portable.ini'))) { $folder = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'mGBA' }
+    return Join-Path $folder 'config.ini'
+}
+
+# Chiudendosi mGBA salva la misura della finestra col tracker dentro: qui torna quella del solo gioco, se no la prossima volta si aprirebbe larga anche con un altro gioco.
+# $Wide e $Tall sono la finestra intera, $Width e $Height il gioco. Se nel file non c'è la finestra intera (proporzioni diverse) non si tocca niente.
+function Restore-MgbaSize {
+    param([string]$Path, [int]$Wide = [MgbaDockNative]::Width, [int]$Tall = [MgbaDockNative]::Height, [int]$Width = [MgbaDockNative]::GameWidth, [int]$Height = [MgbaDockNative]::GameHeight)
+    $latin = [Text.Encoding]::GetEncoding(28591)   # un carattere per byte: il resto del file resta identico
+    $text = [IO.File]::ReadAllText($Path, $latin)
+    $section = [regex]::Match($text, '(?ms)^\[ports\.qt\].*?(?=^\[|\z)')
+    $w = [regex]::Match($section.Value, '(?m)^width=(\d+)'); $h = [regex]::Match($section.Value, '(?m)^height=(\d+)')
+    if (-not $w.Success -or -not $h.Success) { return }
+    $savedWide = [int]$w.Groups[1].Value; $savedTall = [int]$h.Groups[1].Value
+    if ([Math]::Abs($savedWide * $Tall - $savedTall * $Wide) -gt $Wide + $Tall) { return }
+    # Conta la proporzione: va bene qualunque sia la scala con cui mGBA le ha salvate.
+    $new = $section.Value -replace '(?m)^width=\d+', "width=$([Math]::Round($Width * $savedWide / $Wide))" -replace '(?m)^height=\d+', "height=$([Math]::Round($Height * $savedTall / $Tall))"
+    [IO.File]::WriteAllText($Path, $text.Remove($section.Index, $section.Length).Insert($section.Index, $new), $latin)
 }

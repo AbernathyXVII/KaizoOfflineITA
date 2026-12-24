@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 . (Join-Path $PSScriptRoot '..\TrackerLanguage.ps1'); $global:TrackerLanguage = 'it'   # la prova controlla i testi in italiano
 . (Join-Path $PSScriptRoot '..\TrackerVersion.ps1')
-if ($global:TrackerVersion -notmatch '^\d+\.\d+$') { throw "Not a version: $global:TrackerVersion" }
+if ($global:TrackerVersion -notmatch '^\d+\.\d+(-beta\.\d+)?$') { throw "Not a version: $global:TrackerVersion" }
 $global:TrackerVersion = '1.53'
 
 # Un GitHub finto che risponde una volta sola col rimando indicato; senza rimando non risponde nessuno, come quando manca internet.
@@ -16,7 +16,7 @@ function Get-Label([string]$Location, [int]$Wait) {
     $watch = [Diagnostics.Stopwatch]::StartNew()
     Show-TrackerVersion $label
     if ($watch.Elapsed.TotalSeconds -gt 2) { throw 'The window waits for the network' }
-    if ($label.Text -cne 'v1.53') { throw "The number is not shown at once: $($label.Text)" }
+    if ($label.Text -cne "v$global:TrackerVersion") { throw "The number is not shown at once: $($label.Text)" }
     if ($Location) {
         $connection = $server.AcceptTcpClient(); $stream = $connection.GetStream()
         [void]$stream.Read((New-Object byte[] 4096), 0, 4096)
@@ -40,6 +40,11 @@ foreach ($new in '1.54', '1.100', '2.0') {
     $label = Get-Label "$page/tag/v$new" 10000
     if ((Get-Text $label) -cne "v1.53 · Scarica la v$new") { throw "No notice for ${new}: $(Get-Text $label)" }
 }
+# Una beta avvisa quando esce la sua versione definitiva, non prima.
+$global:TrackerVersion = '1.68-beta.1'
+if (($text = Get-Text (Get-Label "$page/tag/v1.67" 600)) -cne 'v1.68-beta.1') { throw "Beta, notice for an older release: $text" }
+$label = Get-Label "$page/tag/v1.68" 10000
+if ((Get-Text $label) -cne 'v1.68-beta.1 · Scarica la v1.68') { throw "Beta, no notice for its final release: $(Get-Text $label)" }
 # Il clic scarica lo ZIP dell'ultima Release.
 function global:Start-Process { $global:opened = $args -join ' ' }
 $label.Inlines.LastInline.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Documents.Hyperlink]::ClickEvent))

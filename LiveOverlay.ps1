@@ -6,12 +6,19 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 . (Join-Path $PSScriptRoot 'TrackerVersion.ps1')
 . (Join-Path $PSScriptRoot 'TrackerBackground.ps1')
 . (Join-Path $PSScriptRoot 'MgbaDock.ps1')
+. (Join-Path $PSScriptRoot 'TrackerRunEnd.ps1')
 # Si cerca subito: se mGBA viene chiuso mentre il tracker si sta aprendo, si chiude anche lui. AutoStartTracker.ps1 aggiunge
 # «mGBA» quando lo apre per mGBA: se a questo punto è già stato chiuso, il tracker non si apre.
-$mgbaWindow = [MgbaDockNative]::Find()
+$mgbaWindow = [MgbaDockNative]::Find([int]$env:KAIZO_MGBA)
 if ($args[1] -eq 'mGBA' -and $mgbaWindow -eq [IntPtr]::Zero) { return }
 
 $appRoot = Join-Path $env:LOCALAPPDATA 'KaizoIronmonRunDesk'
+# Finestra unica: si può se mGBA è già aperto e disegna il gioco in un riquadro suo (col driver «Software (Qt)» no); se no il tracker si aggancia.
+$singlePath = Join-Path $appRoot 'single-window.txt'
+$canJoin = [MgbaDockNative]::FindDisplay($mgbaWindow) -ne [IntPtr]::Zero
+$joined = $canJoin -and (Read-TrackerSwitch $singlePath)
+# Lì dentro si disegna in pixel veri come mGBA, se no su uno schermo con un'altra scala le misure non tornano. Va detto a Windows prima che nasca WPF.
+if ($joined) { [void][MgbaDockNative]::SetThreadDpiAwarenessContext([IntPtr](-4)) }
 $livePath = Join-Path $appRoot 'vbam-live.txt'
 $resetRequestPath = Join-Path $appRoot 'reset-request.txt'
 $spriteCachePath = Join-Path $appRoot 'home-sprites'
@@ -120,6 +127,7 @@ $moveCategoryColors = @{ 'Physical' = '#FF9D69'; 'Special' = '#81B9EF'; 'Status'
           <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
           <CheckBox x:Name="AutoSave" Content="Auto-save" Foreground="#89A8DD" Margin="0,0,0,6" ToolTip="Ogni 10 secondi e all'inizio di ogni lotta la run si salva sul PC: AVVIA LA ROM ti chiede se riprenderla"/>
           <CheckBox x:Name="DockToMgba" Content="Aggancia a mGBA" IsChecked="True" Foreground="#89A8DD" ToolTip="Il tracker segue la finestra di mGBA e le due finestre si riducono a icona e tornano insieme"/>
+          <CheckBox x:Name="SingleWindow" Content="Finestra unica" Foreground="#89A8DD" Margin="0,6,0,0" ToolTip="Il tracker sta dentro la finestra di mGBA, a destra del gioco. Senza la spunta torna in una finestra sua"/>
           </StackPanel>
           <Button x:Name="NewRun" Content="New run" Width="72" Height="52" Padding="3" Background="#2A1D2F" BorderBrush="#FF9D69"/>
         </StackPanel>
@@ -219,6 +227,8 @@ Convert-TrackerXaml $xaml @{
     'STREAM OVERLAY · RAM BRIDGE' = @('OVERLAY PER LO STREAM · BRIDGE RAM', 'STREAM OVERLAY · RAM BRIDGE')
     'Aggancia a mGBA' = @('Aggancia a mGBA', 'Dock to mGBA')
     'Il tracker segue la finestra di mGBA e le due finestre si riducono a icona e tornano insieme' = @('Il tracker segue la finestra di mGBA e le due finestre si riducono a icona e tornano insieme', 'The tracker follows the mGBA window, and the two windows minimize and restore together')
+    'Finestra unica' = @('Finestra unica', 'Single window')
+    'Il tracker sta dentro la finestra di mGBA, a destra del gioco. Senza la spunta torna in una finestra sua' = @('Il tracker sta dentro la finestra di mGBA, a destra del gioco. Senza la spunta torna in una finestra sua', 'The tracker sits inside the mGBA window, to the right of the game. Untick it to give it its own window back')
     "Ogni 10 secondi e all'inizio di ogni lotta la run si salva sul PC: AVVIA LA ROM ti chiede se riprenderla" = @("Ogni 10 secondi e all'inizio di ogni lotta la run si salva sul PC: AVVIA LA ROM ti chiede se riprenderla", 'Every 10 seconds and at the start of every battle the run is saved on this PC: LAUNCH ROM asks whether to resume it')
     'New run' = @('Nuova run', 'New run')
     'Premi AVVIA LA ROM nel launcher: mGBA si apre con il bridge già caricato.' = @('Premi AVVIA LA ROM nel launcher: mGBA si apre con il bridge già caricato.', 'Press LAUNCH ROM in the launcher: mGBA opens with the bridge already loaded.')
@@ -1288,7 +1298,6 @@ function Update-Overlay {
 . (Join-Path $PSScriptRoot 'TrackerCollections.ps1')
 . (Join-Path $PSScriptRoot 'TrackerEggBag.ps1')
 . (Join-Path $PSScriptRoot 'TrackerHistoryView.ps1')
-. (Join-Path $PSScriptRoot 'TrackerRunEnd.ps1')
 $script:latestCoverageMoves = @()
 $script:trackerExtras = New-TrackerExtrasPanel -OnMon { }
 $controls.ExtrasNavigation.Content = $script:trackerExtras.Navigation
@@ -1375,7 +1384,28 @@ $timer.Interval = [TimeSpan]::FromMilliseconds(250)
 $timer.Add_Tick({ Update-Overlay })
 $timer.Start()
 $window.Add_Closed({ $timer.Stop() })
-Start-MgbaDock -Window $window -Toggle $window.FindName('DockToMgba') -Mgba $mgbaWindow
 Show-TrackerVersion $window.FindName('Version')
 Update-Overlay
+$single = $window.FindName('SingleWindow')
+if (-not $canJoin) { $single.Visibility = 'Collapsed' }
+function Open-TrackerAgain { Start-Process -FilePath powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $PSCommandPath + '"')) -WindowStyle Hidden }
+# Come per la lingua, il tracker si riapre: in una finestra sua o dentro quella di mGBA.
+$single.Add_Click({
+    try { Save-TrackerSwitch $singlePath $single.IsChecked } catch { $single.IsChecked = -not $single.IsChecked; return }
+    [MgbaDockNative]::Shrink()
+    Open-TrackerAgain
+    $window.Close()
+})
+# Se mGBA gira come amministratore Windows non lo permette, e il tracker resta in una finestra sua.
+if ($joined) { $joined = Join-MgbaWindow -Window $window -Mgba $mgbaWindow }
+$single.IsChecked = $joined
+if ($joined) {
+    $window.FindName('DockToMgba').Visibility = 'Collapsed'
+    $mgba = Get-Process -Id ([MgbaDockNative]::ProcessOf($mgbaWindow)); $mgbaConfig = Get-MgbaConfig $mgba.Path
+} else { Start-MgbaDock -Window $window -Toggle $window.FindName('DockToMgba') -Mgba $mgbaWindow }
 $window.ShowDialog() | Out-Null
+# Chiuso insieme a mGBA: quando ha finito di salvare, nella sua configurazione torna la misura del solo gioco.
+if ($joined -and $window.Dispatcher.HasShutdownStarted -and $mgba.WaitForExit(5000)) {
+    try { Restore-MgbaSize $mgbaConfig } catch { }
+    if ([MgbaDockNative]::Find() -ne [IntPtr]::Zero) { Open-TrackerAgain }   # un altro mGBA è rimasto aperto: il tracker passa a quello
+}

@@ -119,6 +119,7 @@ if (-not $NoBridge) {
 }
 $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $PSScriptRoot 'LiveOverlay.ps1') + '"'), $stamp)
 if (-not $NoBridge) { $arguments += 'mGBA' }   # se intanto è stato chiuso, il tracker non si apre
+$env:KAIZO_MGBA = $ProcessId   # con più mGBA aperti il tracker va in questo, anche quando poi si riapre da solo (cambio di lingua)
 if (-not (Get-Tracker)) { Start-Process -FilePath powershell.exe -ArgumentList $arguments -WindowStyle Hidden }
 if ($failure) {
     [Windows.MessageBox]::Show((L "Il bridge non si è caricato da solo ($failure).`n`nIn mGBA scegli Tools › Scripting... › File › Load script... e apri mGBA-KaizoBridge.lua dalla cartella del Run Desk." "The bridge did not load by itself ($failure).`n`nIn mGBA choose Tools › Scripting... › File › Load script... and open mGBA-KaizoBridge.lua from the Run Desk folder."), 'Run Desk') | Out-Null

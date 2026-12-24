@@ -111,7 +111,9 @@ try {
     $window.WindowState='Normal'
     Until { -not [MgbaDockNative]::IsIconic($game) } 'Restoring tracker did not restore mGBA.'
     # Con un altro mGBA ancora aperto il tracker resta; chiuso anche quello si chiude subito, pure senza aggancio.
-    $other=Open-Game
+    $first=$game; $other=Open-Game
+    # Il tracker va dall'mGBA per cui è stato aperto, anche se ce n'è uno più grande.
+    if ([MgbaDockNative]::Find($proc.Id) -ne $first -or [MgbaDockNative]::Find($other.Id) -ne $game) { throw 'The tracker did not take the mGBA it was opened for.' }
     Close-Game $proc
     if ($closed) { throw 'The tracker closed while another mGBA was open.' }
     $toggle.IsChecked=$false
