@@ -38,7 +38,7 @@ Lo storico conta le run fatte. Tutto resta sul PC.
 
 ## Diverso
 
-**Funzione degli abbonati Twitch attiva per tutti.** Sul sito due NPC, i «saggi», danno una funzione solo agli abbonati. Qui la funzione è già attiva nella ROM: lo scouting usa sempre il livello più alto di ogni gruppo (8, 11 e 42). I due saggi sono tolti dalla mappa.
+**Funzione degli abbonati Twitch attiva per tutti.** Sul sito due NPC, i «saggi», danno una funzione solo agli abbonati. Qui la funzione è già attiva nella ROM: lo scouting usa sempre il livello più alto di ogni gruppo (8, 11 e 42). Sul sito, senza la funzione, quel livello esce metà delle volte. La patch controlla solo se il tracker è sbloccato: non distingue i livelli di abbonamento (tier). I due saggi sono tolti dalla mappa.
 
 **Fine della run.** Sul sito, quando il Pokémon è esausto, è il sito a chiudere il tentativo e a mostrare la schermata per ricominciare. Offline la patch non trova il sito: dopo che l'avversario ha parlato, al messaggio dei soldi persi va in crash. Un attimo prima la run ricomincia da sola oppure, se hai spento il riavvio automatico, il bridge ferma il gioco e apre `FINE RUN`.
 
@@ -79,6 +79,19 @@ Le differenze del catalogo:
 
 **Tornei e altri eventi.** Sul sito, oltre alla Season 4, ci sono altri eventi, come il Wonka Tournament. Offline ci sono solo le patch della Season 4.
 
+**Regole della Season 4.** Nelle patch ci sono regole che rendono il gioco più difficile e che si accendono solo con un comando del sito. Offline non lo manda nessuno, quindi restano spente. Accese, nella patch del 15/12 fanno questo:
+
+- contro gli allenatori, un avversario dal livello 25 in su attacca per primo anche se è più lento, quando la differenza di velocità è minima (meno del 4%, o del 7% dal livello 66);
+- gli effetti secondari delle mosse degli avversari sono più probabili, per esempio 39% invece di 30%;
+- gli allenatori comuni giocano meglio, tanto più spesso quanto più è alto il livello del tuo primo Pokémon;
+- quasi tutti gli allenatori hanno più spesso Pokémon forti, soprattutto fino al livello 29;
+- se il tuo Pokémon sale di livello e dovrebbe imparare una mossa che alza le statistiche, come Danzaspada, 9 volte su 10 ne impara un'altra;
+- le cure forti trovate a terra diventano spesso un altro oggetto, soprattutto se la borsa ne è già piena. Dopo molti oggetti senza cure, però, arriva una bibita.
+
+Sono state provate fuori dal gioco, eseguendo il codice della patch. Non è stato controllato se sul sito sono accese.
+
+**Comandi nascosti sulle probabilità.** Nelle patch ci sono anche comandi con il nome cifrato, con cui il sito può cambiare le probabilità di una singola partita: danni, brutti colpi, effetti secondari, paralisi, confusione, sonno e mosse a vuoto, separatamente per chi gioca e per l'avversario, più il prossimo oggetto a terra e la prossima mossa imparata. Non toccano statistiche, IV, nature, shiny e cattura. Le patch non dicono chi li riceve, e non si sa se sono mai stati usati. Offline non li manda nessuno: le probabilità sono quelle normali, uguali per tutti.
+
 **Le altre risposte del sito.** Tutto quello che la ROM chiede al sito resta senza risposta. C'è, per esempio, la richiesta di salvataggio forzato: al suo posto offline c'è l'auto-save.
 
-**Gli altri comandi del sito.** Oltre ai due per schiudere le uova, che offline manda il bridge, il sito può mandare alla ROM un comando per il suo tracker e altri 17, con nomi come Pokémon in regalo, soldi, strumenti, medaglie, Master Ball, vittoria automatica e invincibilità. Offline non li manda nessuno, ma non si perde niente: nelle patch del 3/11, del 5/12 e del 15/12 quei 17 comandi nel gioco non fanno nulla, rimandano solo un messaggio al sito.
+**Gli altri comandi del sito.** Oltre a quelli qui sopra e ai due per schiudere le uova, che offline manda il bridge, il sito può mandare alla ROM due comandi per il suo tracker e altri 17, con nomi come Pokémon in regalo, soldi, strumenti, medaglie, Master Ball, vittoria automatica e invincibilità. Offline non li manda nessuno, ma non si perde niente: nelle patch del 3/11, del 5/12 e del 15/12 quei 17 comandi nel gioco non fanno nulla, rimandano solo un messaggio al sito.
