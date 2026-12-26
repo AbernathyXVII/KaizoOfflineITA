@@ -65,11 +65,33 @@ try {
     if ($controls.PlayerItem.Text -ne 'Oggetto #323' -or $controls.EnemyItem.Text -ne 'Oggetto #462') { throw 'Held items with an older bridge' }
     Write-Live 'CAMERUPT' 937 -Enemy $inBattle -More "playeritem=`nenemyitem=`n"
     if ($controls.PlayerItem.Text -ne 'Oggetto —' -or $controls.EnemyItem.Text -ne 'Oggetto —') { throw 'No held items' }
+    # I negozi della ROM in gioco prendono il posto delle città del catalogo, nella barra e nella scheda MEGA aperta.
+    # "Nuovite" non è nel catalogo: niente riga e niente città vuota.
+    function Get-MegaRows {
+        $list = @($script:trackerExtras.Content.Child.Children | Where-Object { $_ -is [System.Windows.Controls.ListView] })[0]
+        return (@($list.ItemsSource) | ForEach-Object { "$($_.City) $($_.Stone)" }) -join ', '
+    }
+    Show-TrackerExtrasView -State $script:trackerExtras -Key 'mega'
+    if ((Get-MegaRows) -notmatch '^Plumbeopoli Abomasnowite, .*Celestopoli Meowsticite, ') { throw "MEGA tab with the catalogue: $(Get-MegaRows)" }
+    Write-Live 'CAMERUPT' 323
+    Assert-Bar 'Il mio Pokémon   CAMERUPT · Mega: Cameruptite a Plumbeopoli' 'Catalogue before the shops'
+    $shops = "megashops=Viridian:Cameruptite;Pewter:Cameruptite,Meowsticite;Vermilion:Cameruptite;ROUTE 4:Nuovite`n"
+    Write-Live 'CAMERUPT' 323 -More $shops
+    Assert-Bar 'Il mio Pokémon   CAMERUPT · Mega: Cameruptite a Smeraldopoli, Plumbeopoli o Aranciopoli' 'Shops of the ROM, same Pokémon'
+    if ((Get-MegaRows) -ne 'Smeraldopoli Cameruptite, Plumbeopoli Cameruptite, Plumbeopoli Meowsticite, Aranciopoli Cameruptite') { throw "MEGA tab with the shops: $(Get-MegaRows)" }
+    Write-Live 'MEOWSTIC' 1155
+    Assert-Bar 'Il mio Pokémon   MEOWSTIC · Mega: Meowsticite a Plumbeopoli' 'A frame without the shops lost them'
+    Write-Live 'MEOWSTIC' 1155 -More "megashops=`n"
+    Assert-Bar 'Il mio Pokémon   MEOWSTIC · Mega: Meowsticite a Celestopoli' 'No shops in the ROM map: catalogue'
+    Show-TrackerExtrasView -State $script:trackerExtras -Key 'tracker'
     $global:TrackerLanguage = 'en'
+    Write-Live 'CAMERUPT' 323 -More $shops
+    Assert-Bar 'My Pokémon   CAMERUPT · Mega: Cameruptite in Viridian, Pewter or Vermilion' 'Shops of the ROM in English'
+    Write-Live 'ABSOL' 359 -More "megashops=`n"
     Write-Live 'ABSOL' 359 -Item 462 -More "playeritem=Quick Claw`n"
     Assert-Bar 'My Pokémon   ABSOL · Mega: Absolite in Cerulean, Absolite Z in Vermilion' 'English'
     if ($controls.PlayerItem.Text -ne 'Item: Quick Claw') { throw "Held item in English: '$($controls.PlayerItem.Text)'" }
-    Write-Output 'My Pokémon bar: no Mega, stones and cities, Mega Evolution and Transform in battle, every Mega form, held items, KO and English OK'
+    Write-Output 'My Pokémon bar: no Mega, stones and cities, Mega Evolution and Transform in battle, every Mega form, held items, shops of the ROM, KO and English OK'
 } finally {
     Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
 }

@@ -210,6 +210,56 @@ public static class KaizoMapEngine {
         }
         return found;
     }
+
+    static bool InRom(byte[] rom, uint p) { return p >= 0x08000000 && p < 0x08000000 + rom.Length - 32; }
+    static int Offset(byte[] rom, int o) { return (int)(U32(rom, o) - 0x08000000); }
+
+    // Negozi speciali di Poly: negli script dei personaggi il comando 0xD9 seguito dal puntatore all'elenco degli strumenti (u16, chiuso da 0).
+    // Da mapGroups (gruppi di mappe, uno dopo l'altro e chiusi dalla tabella stessa) si arriva alle mappe, che hanno i personaggi a +4 e il luogo a +0x14.
+    // Restituisce { luogo, strumento, strumento, ... } per ogni negozio. Chi sta fuori dalla mappa (coordinate negative) non si raggiunge: non conta.
+    public static int[][] FindShops(byte[] rom, int mapGroups) {
+        var people = new List<int[]>();
+        for (int g = mapGroups; InRom(rom, U32(rom, g)); g += 4) {
+            int end = InRom(rom, U32(rom, g + 4)) ? Offset(rom, g + 4) : mapGroups;
+            for (int m = Offset(rom, g); m < end && InRom(rom, U32(rom, m)); m += 4) {
+                int map = Offset(rom, m);
+                if (!InRom(rom, U32(rom, map + 4))) continue;
+                int events = Offset(rom, map + 4);
+                if (!InRom(rom, U32(rom, events + 4))) continue;
+                for (int i = 0, o = Offset(rom, events + 4); i < rom[events] && o + 24 <= rom.Length; i++, o += 24) {
+                    bool visible = (short)U16(rom, o + 4) >= 0 && (short)U16(rom, o + 6) >= 0;
+                    if (InRom(rom, U32(rom, o + 16))) people.Add(new[] { Offset(rom, o + 16), visible ? rom[map + 0x14] : -1 });
+                }
+            }
+        }
+        people.Sort((a, b) => a[0].CompareTo(b[0]));
+        var shops = new List<int[]>();
+        for (int i = 0; i < people.Count; i++) {
+            if (people[i][1] < 0) continue;
+            // Uno script finisce al più tardi dove comincia quello di un altro personaggio.
+            int next = i + 1;
+            while (next < people.Count && people[next][0] == people[i][0]) next++;
+            int limit = Math.Min(people[i][0] + 256, next < people.Count ? people[next][0] : rom.Length) - 5;
+            for (int p = people[i][0]; p <= limit; p++) {
+                if (rom[p] != 0xD9 || !InRom(rom, U32(rom, p + 1))) continue;
+                var shop = new List<int> { people[i][1] };
+                int item, o = Offset(rom, p + 1);
+                for (; o + 2 <= rom.Length && (item = U16(rom, o)) > 0 && item < 1024 && shop.Count < 200; o += 2) shop.Add(item);
+                if (shop.Count > 1 && o + 2 <= rom.Length && U16(rom, o) == 0) shops.Add(shop.ToArray());
+            }
+        }
+        return shops.ToArray();
+    }
+
+    // Nome scritto nella ROM: servono solo lettere, cifre e spazi.
+    public static string Text(byte[] rom, uint pointer) {
+        var s = new System.Text.StringBuilder();
+        for (int o = InRom(rom, pointer) ? (int)(pointer - 0x08000000) : rom.Length; o < rom.Length && rom[o] != 0xFF && s.Length < 24; o++) {
+            int c = rom[o];
+            s.Append(c == 0 ? ' ' : c >= 0xA1 && c <= 0xAA ? (char)('0' + c - 0xA1) : c >= 0xBB && c <= 0xD4 ? (char)('A' + c - 0xBB) : c >= 0xD5 && c <= 0xEE ? (char)('a' + c - 0xD5) : '?');
+        }
+        return s.ToString();
+    }
 }
 '@
 
@@ -238,6 +288,8 @@ $KaizoSymbolDefs = [ordered]@{
     map_header      = @{ kind = 'lit'; ref = 0x02000FF0 }
     mapsec_names    = @{ kind = 'lit'; ref = 0x08BE9554 }
     item_table      = @{ kind = 'lit'; ref = 0x08600338 }
+    # Per i negozi delle megapietre: tabella dei gruppi di mappe.
+    map_groups      = @{ kind = 'lit'; ref = 0x08DAF664 }
     # also: impronte delle stesse routine compilate in altro modo (StartAB 2026-12-15), provate uguali eseguendole.
     rival_1 = @{ kind = 'code'; ref = 0x081D7528; also = 'ec7f18b5df10c0c9' }; rival_2 = @{ kind = 'code'; ref = 0x081D7540; also = '9ab902f8c0c207e5' }
     rival_3 = @{ kind = 'code'; ref = 0x081D7544 }; rival_4 = @{ kind = 'code'; ref = 0x081D7558 }
@@ -313,6 +365,25 @@ function Resolve-KaizoSymbols {
 
 function Read-KaizoRomU32([byte[]]$Rom, [long]$Address) { return [BitConverter]::ToUInt32($Rom, (ConvertTo-KaizoGbaOffset $Address)) }
 
+# Le città coi negozi, nell'ordine in cui si visitano, col loro numero di luogo: il nome scritto nella ROM può cambiare
+# (il 15/12 Viridian City è WONKA MART). Gli altri luoghi restano col nome della ROM, in fondo.
+$KaizoCities = @(0x59, 'Viridian'), @(0x5A, 'Pewter'), @(0x5B, 'Cerulean'), @(0x5D, 'Vermilion'), @(0x5C, 'Lavender'),
+    @(0x5E, 'Celadon'), @(0x5F, 'Fuchsia'), @(0x62, 'Saffron'), @(0x60, 'Cinnabar')
+
+# Le megapietre in vendita, città per città: "Pewter:Absolite,Banettite;Cerulean:..."; $null se la ROM non lo dice.
+function Get-KaizoMegaShops([byte[]]$Rom, $Map) {
+    if ($null -eq $Map.map_groups -or $null -eq $Map.item_table -or $null -eq $Map.mapsec_names) { return $null }
+    $shops = @{}
+    foreach ($shop in [KaizoMapEngine]::FindShops($Rom, (ConvertTo-KaizoGbaOffset $Map.map_groups))) {
+        $stones = @($shop | Select-Object -Skip 1 | ForEach-Object { [KaizoMapEngine]::Text($Rom, (Read-KaizoRomU32 $Rom ($Map.item_table + 0x30 * $_ + 0x18))) } | Where-Object { $_ -match '^[A-Z][a-z]+ite( [XYZ])?$' })
+        if ($stones) { $shops[$shop[0]] = @($shops[$shop[0]]) + $stones | Where-Object { $_ } | Select-Object -Unique }
+    }
+    $known = @($KaizoCities | ForEach-Object { $_[0] })
+    $cities = $KaizoCities + @($shops.Keys | Where-Object { $_ -notin $known } | Sort-Object | ForEach-Object { , @($_, [KaizoMapEngine]::Text($Rom, (Read-KaizoRomU32 $Rom ($Map.mapsec_names + 8 * $_ + 4)))) })
+    $text = @($cities | Where-Object { $shops[$_[0]] } | ForEach-Object { "$($_[1]):$($shops[$_[0]] -join ',')" }) -join ';'
+    return $(if ($text) { $text })
+}
+
 # Il file Lua letto dal bridge, per una ROM precisa: indirizzi e "checks" (parole della ROM che la riconoscono).
 # Lancia un errore se manca qualcosa di indispensabile; le parti facoltative mancanti spengono solo la loro funzione.
 # Label: il nome della ROM nello storico delle run (per esempio startab-20261215); senza, "rom-" e l'inizio dello SHA-256.
@@ -338,10 +409,14 @@ function Write-KaizoBridgeMap {
     $map['egg_mailbox'] = if ($box -ge 0) { $box } else { $null }
     $shiny = [KaizoMapEngine]::FindShinyGetter($Rom)
     $map['shiny_getter'] = if ($shiny -ge 0) { $shiny } else { $null }
+    # Se i negozi non si leggono, il tracker usa il suo catalogo: la ROM parte lo stesso.
+    $map['mega_shops'] = try { Get-KaizoMegaShops $Rom $map } catch { $null }
     foreach ($name in $required + 'battle_info', 'weather', 'map_header', 'mapsec_names', 'item_table', 'egg_mailbox') {
         if ($name -in 'startup_cb', 'field_cb' -or $null -eq $map[$name]) { continue }
         $lines.Add("    $name = $(& $hex $map[$name]),")
     }
+    # Dove si comprano le megapietre in questa ROM: il tracker lo mostra al posto del catalogo, che è di una settimana sola.
+    if ($map.mega_shops) { $lines.Add("    mega_shops = '$($map.mega_shops)',") }
     # Valori dei callback di gMain: indirizzi Thumb, con il bit 0 acceso.
     $lines.Add("    cb_startup = $(& $hex ($map.startup_cb -bor 1)),")
     $lines.Add("    cb_field = $(& $hex ($map.field_cb -bor 1)),")

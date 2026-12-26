@@ -54,27 +54,52 @@ function New-TrackerExtrasList([object[]]$Columns) {
     return $list
 }
 
-# Città di un PokéMarket del catalogo delle megapietre: in italiano il nome del gioco.
+# Città che vende megapietre: in italiano il nome del gioco.
 function Get-TrackerMegaCityName($City) {
-    $labels = @{pewter='Plumbeopoli';cerulean='Celestopoli';vermilion='Aranciopoli';lavender='Lavandonia';saffron='Zafferanopoli'}
-    return L $labels[[string]$City.id] ([string]$City.name)
+    $labels = @{viridian='Smeraldopoli';pewter='Plumbeopoli';cerulean='Celestopoli';vermilion='Aranciopoli';lavender='Lavandonia';celadon='Azzurropoli';fuchsia='Fucsiapoli';saffron='Zafferanopoli';cinnabar='Isola Cannella'}
+    $label = $labels[[string]$City.id]
+    return L $(if ($label) { $label } else { [string]$City.name }) ([string]$City.name)
 }
 
-# Megapietre di una specie, anche già Mega (numeri della ROM, come nel catalogo), con la città dove si trovano; '' se non ha una Mega.
+# Negozi della ROM in gioco, letti dal launcher e mandati dal bridge ("Pewter:Absolite,Banettite;Cerulean:..."): Poly li cambia di
+# settimana in settimana, mentre le città del catalogo sono di una sola. Dal catalogo restano le specie di ogni megapietra.
+# Senza negozi tornano le città del catalogo. Restituisce $true se qualcosa è cambiato.
+function Set-TrackerMegaShops($State, [string]$Shops) {
+    if ($Shops -ceq $State.MegaShops) { return $false }
+    $stones = @{}
+    foreach ($city in $State.Data.mega) { foreach ($item in $city.items) { $stones[[string]$item.name] = $item } }
+    $State.Mega = if (-not $Shops) { $State.Data.mega } else {
+        foreach ($shop in $Shops -split ';') {
+            $name, $names = $shop -split ':', 2
+            $items = @($names -split ',' | ForEach-Object { $stones[$_] } | Where-Object { $_ })
+            if ($items) { [pscustomobject]@{id=$name.ToLowerInvariant();name=$name;items=$items} }
+        }
+    }
+    $State.MegaShops = $Shops
+    if ($State.ActiveView -eq 'mega') { Show-TrackerExtrasView -State $State -Key 'mega' }
+    return $true
+}
+
+# Megapietre di una specie, anche già Mega (numeri della ROM, come nel catalogo), con le città che le vendono; '' se non ha una Mega.
 function Get-TrackerMegaStones($State, [int]$Species) {
     # Rayquaza non usa una megapietra: gli basta la mossa.
     if ($Species -in 384, 953) { return (L 'con la mossa' 'with the move') + ' ' + (Get-TrackerMoveName 'Dragon Ascent') }
-    $stones = foreach ($city in $State.Data.mega) {
-        $names = @($city.items | Where-Object { $_.speciesIds -contains $Species } | ForEach-Object { Get-TrackerItemName ([string]$_.name) })
-        if (-not $names) { continue }
-        $town = Get-TrackerMegaCityName $city
-        ($names -join (L ' e ' ' and ')) + ' ' + (L $(if ($town -match '^A') { 'ad' } else { 'a' }) 'in') + ' ' + $town
+    $towns = [ordered]@{}
+    foreach ($city in $State.Mega) {
+        foreach ($item in $city.items) { if ($item.speciesIds -contains $Species) { $towns[(Get-TrackerItemName ([string]$item.name))] += @(Get-TrackerMegaCityName $city) } }
     }
-    return @($stones) -join ', '
+    # Le pietre vendute nelle stesse città stanno insieme: "Mewtwoite X e Mewtwoite Y a Zafferanopoli".
+    $places = [ordered]@{}
+    foreach ($stone in $towns.Keys) { $places[(($towns[$stone] -join ', ') -replace ', ([^,]+)$', (L ' o $1' ' or $1'))] += @($stone) }
+    return @(foreach ($place in $places.Keys) {
+        ($places[$place] -join (L ' e ' ' and ')) + ' ' + (L $(if ($place -match '^A') { 'ad' } else { 'a' }) 'in') + ' ' + $place
+    }) -join ', '
 }
 
 function New-TrackerExtrasMegaView($State) {
-    $root = New-TrackerExtrasRoot (L 'MEGAPIETRE' 'MEGA STONES') (L 'Catalogo StartAB: seleziona un PokéMarket o cerca un Pokémon. Disponibilità in partita da verificare.' 'StartAB catalogue: pick a Poké Mart or search for a Pokémon. In-game availability not verified.') 
+    $about = if ($State.MegaShops) { L 'Negozi della settimana che stai giocando: scegli una città o cerca un Pokémon.' 'Shops of the week you are playing: pick a city or search for a Pokémon.' }
+        else { L 'Catalogo StartAB: seleziona un PokéMarket o cerca un Pokémon. Disponibilità in partita da verificare.' 'StartAB catalogue: pick a Poké Mart or search for a Pokémon. In-game availability not verified.' }
+    $root = New-TrackerExtrasRoot (L 'MEGAPIETRE' 'MEGA STONES') $about
     $toolbar = [System.Windows.Controls.StackPanel]::new()
     $toolbar.Orientation = [System.Windows.Controls.Orientation]::Horizontal
     $toolbar.Margin = [System.Windows.Thickness]::new(0,0,0,10)
@@ -82,7 +107,7 @@ function New-TrackerExtrasMegaView($State) {
     $town.Width = 210
     $town.Margin = [System.Windows.Thickness]::new(0,0,12,0)
     $town.DisplayMemberPath = 'Label'
-    $cities = @([pscustomobject]@{Label=(L 'Tutte le città' 'All cities');Id='';Items=@()}) + @($State.Data.mega | ForEach-Object {
+    $cities = @([pscustomobject]@{Label=(L 'Tutte le città' 'All cities');Id='';Items=@()}) + @($State.Mega | ForEach-Object {
         [pscustomobject]@{Label=(Get-TrackerMegaCityName $_);Id=[string]$_.id;Items=@($_.items)}
     })
     $town.ItemsSource = $cities
@@ -299,7 +324,7 @@ function New-TrackerExtrasPanel {
     $content.BorderThickness = [System.Windows.Thickness]::new(2)
     $content.Padding = [System.Windows.Thickness]::new(14)
     $content.Visibility = [System.Windows.Visibility]::Collapsed
-    $state = [pscustomobject]@{Navigation=$nav;Content=$content;Buttons=@{};Providers=@{};Data=$data;OnMon=$OnMon;ActiveView='tracker';BaseBst=0;PointsBstControl=$null}
+    $state = [pscustomobject]@{Navigation=$nav;Content=$content;Buttons=@{};Providers=@{};Data=$data;Mega=$data.mega;MegaShops='';OnMon=$OnMon;ActiveView='tracker';BaseBst=0;PointsBstControl=$null}
     foreach ($entry in @(
         @('tracker','MON'),@('guide',(L 'GUIDA' 'GUIDE')),@('pokedex','POKÉDEX'),@('eggs',(L 'UOVA' 'EGGS')),@('evo',(L 'EVOLUZIONI' 'EVOLUTIONS')),
         @('mega','MEGA'),@('points',(L 'PUNTI' 'POINTS')),@('eggBag',(L 'BORSA UOVA' 'EGG BAG')),@('clipboard',(L 'COPERTURA' 'COVERAGE')),@('heals',(L 'CURE' 'HEALS')),

@@ -10,6 +10,10 @@ $map = Join-Path $temp 'map.lua'
 New-Item -ItemType Directory -Path $temp | Out-Null
 # ROM da giocare già note, provate in partite vere: se una cambia, qualcosa nelle nostre modifiche è cambiato.
 $known = @{ '2026-11-03' = 'c0e44ee2ca970fe7dc88c216a43167daf20649d5253dbb901b41e013d4038ec3'; '2026-12-05' = 'c29f9d5a14e0724beba39677da6d8a5fb11fd54f2de20db4fc8866f6206d01ec'; '2026-12-15' = '23f508393e6d412e08210fad5c7f272aa1d845232f3a4468fff3391723b5d798' }
+# Megapietre in vendita, città per città, contate nelle tre settimane di partenza. Una settimana nuova deve vendere le stesse del catalogo del tracker.
+$december5 = 'Pewter 6, Cerulean 24, Vermilion 28, Lavender 21, Saffron 8'
+$shops = @{ '2026-11-03' = $december5; '2026-12-05' = $december5; '2026-12-15' = 'Viridian 6, Pewter 17, Cerulean 28, Vermilion 21, Lavender 13, Saffron 8' }
+$catalog = ([IO.File]::ReadAllText((Join-Path $PSScriptRoot '..\TrackerExtrasData.json')) | ConvertFrom-Json).mega
 function Assert-Throws($Block, [string]$Like, [string]$What) {
     try { & $Block } catch { if ($_.Exception.Message -notlike $Like) { throw "$What`: errore inatteso «$($_.Exception.Message)»" }; "OK: $What ($($_.Exception.Message))"; return }
     throw "$What`: accettata"
@@ -25,8 +29,23 @@ try {
         if ($known[$week] -and $sha -ne $known[$week]) { throw "ROM del $week diversa da quella nota" }
         $text = Get-Content $map -Raw
         if ($text -notmatch "rom_label = 'startab-$($week -replace '-', '')'" -or $text -notmatch 'egg_mailbox' -or $text -notmatch 'shiny = \{') { throw "Mappa del $week senza nome, uova o shiny" }
+        if ($text -notmatch "mega_shops = '([^']+)'") { throw "Mappa del $week senza i negozi delle megapietre" }
+        $sold = @($Matches[1] -split ';' | ForEach-Object { $city, $stones = $_ -split ':'; [pscustomobject]@{ City = $city; Stones = $stones -split ',' } })
+        $count = ($sold | ForEach-Object { "$($_.City) $($_.Stones.Count)" }) -join ', '
+        if ($shops[$week] -and $count -ne $shops[$week]) { throw "Negozi del ${week}: $count" }
+        $different = Compare-Object @($sold.Stones | Sort-Object -Unique) @($catalog.items.name | Sort-Object)
+        if ($different) { throw "Megapietre del $week diverse da quelle di TrackerExtrasData.json: $($different.InputObject -join ', ')" }
+        # Il catalogo è della settimana del 5/12: lì ogni pietra si compra almeno nella sua città.
+        if ($week -eq '2026-12-05') { foreach ($city in $catalog) { $wrong = @($city.items.name | Where-Object { $_ -notin ($sold | Where-Object City -eq $city.name).Stones }); if ($wrong) { throw "Non in vendita a $($city.name): $($wrong -join ', ')" } } }
+        "OK: $week, megapietre: $count"
         "OK: $week, tutti gli indirizzi$(if ($known[$week]) { ', ROM identica a quella nota' })"
     }
+
+    # Senza la tabella delle mappe la mappa per il bridge si scrive lo stesso, senza i negozi: il tracker usa il suo catalogo.
+    $broken = [IO.File]::ReadAllBytes("$temp\KaizoOfflineITA-2026-12-05.gba"); [Array]::Clear($broken, 0xDAF664, 4)
+    $noShops = Write-KaizoBridgeMap -Rom $broken -Path $map -Label 'prova'
+    if ($noShops.mega_shops -or (Get-Content $map -Raw) -match 'mega_shops' -or -not $noShops.party_high) { throw 'Mappa senza negozi non scritta bene' }
+    'OK: senza la tabella delle mappe mancano solo i negozi'
 
     # Vecchia ROM unica uguale al 15/12: la prima volta salvataggio e stato vengono copiati, poi non più.
     # Com'era allora: quella di oggi con la routine degli script dei personaggi (36 byte) e il tutorial acceso (3 byte) ancora come li ha fatti Poly.

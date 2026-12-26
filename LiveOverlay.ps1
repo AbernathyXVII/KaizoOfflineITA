@@ -1104,6 +1104,8 @@ function Update-Overlay {
         # contiene solo le prime righe, conserva l'ultimo frame completo
         # invece di far lampeggiare il pannello su "nessun segnale".
         if (-not ($data.ContainsKey('version') -and $data.ContainsKey('status') -and $data.ContainsKey('player') -and $data.ContainsKey('enemy'))) { return }
+        # Le città delle megapietre seguono la settimana in gioco; quando cambiano si riscrive anche la barra del mio Pokémon.
+        if ($data.ContainsKey('megashops') -and (Set-TrackerMegaShops $script:trackerExtras $data.megashops)) { $myMegaState.Name = $null }
         # La barra indica solo la squadra avversaria, anche se il Pokémon del
         # giocatore non è ancora disponibile. Un frame parziale conserva i dati.
         $controls.BridgeHint.Visibility = 'Collapsed'
