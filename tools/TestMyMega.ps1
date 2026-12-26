@@ -32,8 +32,24 @@ try {
     if (@($controls.MyMega.Inlines)[2].Foreground.ToString() -ne '#FFD8F46B') { throw 'The Mega is not highlighted' }
     Write-Live 'CHARIZARD' 907 -Enemy $inBattle
     Assert-Bar $charizard 'Mega Evolution in battle changed the line'
+    Write-Live 'CHARIZARD' 907
+    Assert-Bar $charizard 'Still a Mega after the last opponent fainted'
     Write-Live 'CHARIZARD' 6
     Assert-Bar $charizard 'Back from the battle'
+    # Tracker aperto quando il Pokémon è già Mega: non c'è una riga di prima da tenere.
+    Write-Live 'CAMERUPT' 937 -Enemy $inBattle
+    Assert-Bar 'Il mio Pokémon   CAMERUPT · Mega: Cameruptite a Plumbeopoli' 'Already a Mega'
+    Write-Live 'RAYQUAZA' 953 -Enemy $inBattle
+    Assert-Bar 'Il mio Pokémon   RAYQUAZA · Mega: con la mossa Ascesa del Drago' 'Mega with a move'
+    # Ogni forma Mega della ROM ha le pietre della sua forma base; restano fuori quelle con una pietra che nessun negozio vende.
+    $unsold = 'ALTARIA', 'AUDINO', 'CLEFABLE', 'DIANCIE', 'FLOETTE', 'GARDEVOIR', 'MAGEARNA', 'MAWILE', 'MEGANIUM', 'ZYGARDE'
+    $base = @{}
+    foreach ($id in $romSpeciesSpriteData.Keys | Sort-Object -Descending) { $base[$romSpeciesSpriteData[$id][1]] = $id }
+    foreach ($id in @(906..953) + @(1524..1572)) {
+        $name = if ($id -in 1561, 1562) { 'MEOWSTIC' } else { [string]$romSpeciesSpriteData[$id][1] }
+        $stones = Get-TrackerMegaStones $script:trackerExtras $id
+        if ($stones -ne (Get-TrackerMegaStones $script:trackerExtras $base[$name]) -or [bool]$stones -eq ($name -in $unsold)) { throw "Mega form ${id} of ${name}: '$stones'" }
+    }
     Write-Live 'MEWTWO' 150
     Assert-Bar 'Il mio Pokémon   MEWTWO · Mega: Mewtwoite X e Mewtwoite Y a Zafferanopoli' 'Two stones in one city'
     Write-Live 'DITTO' 132
@@ -44,7 +60,7 @@ try {
     $global:TrackerLanguage = 'en'
     Write-Live 'ABSOL' 359
     Assert-Bar 'My Pokémon   ABSOL · Mega: Absolite in Cerulean, Absolite Z in Vermilion' 'English'
-    Write-Output 'My Pokémon bar: no Mega, stones and cities, Mega Evolution and Transform in battle, KO and English OK'
+    Write-Output 'My Pokémon bar: no Mega, stones and cities, Mega Evolution and Transform in battle, every Mega form, KO and English OK'
 } finally {
     Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
 }
