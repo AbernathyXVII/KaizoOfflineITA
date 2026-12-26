@@ -158,7 +158,7 @@ $moveCategoryColors = @{ 'Physical' = '#FF9D69'; 'Special' = '#81B9EF'; 'Status'
                 <Grid Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><ProgressBar x:Name="PlayerHpBar" Minimum="0" Maximum="100" Value="0" Height="16" Background="#2A3445" Foreground="#39E66C"/><TextBlock Grid.Column="1" x:Name="PlayerHp" Text="HP — / —" FontSize="14" FontWeight="Bold" Margin="7,0,0,0"/></Grid>
                 <Border Grid.Row="3" Background="{DynamicResource Bg}" BorderBrush="#35445D" BorderThickness="1" Padding="7" Margin="0,9,0,0"><StackPanel><TextBlock Text="NATURA" Foreground="#91A0B7" FontSize="10"/><TextBlock x:Name="PlayerDetails" Text="Natura: —" Foreground="#D8F46B" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap"/><TextBlock Text="OGGETTO" Foreground="#91A0B7" FontSize="10" Margin="0,6,0,0"/><TextBlock x:Name="PlayerItem" Text="Oggetto —" Foreground="#D8F46B" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap"/><TextBlock Text="ABILITY" Foreground="#91A0B7" FontSize="10" Margin="0,6,0,0"/><TextBlock x:Name="PlayerAbility" Text="Ability —" Foreground="#D8F46B" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap"/><TextBlock x:Name="PlayerAbilityDescription" Text="" Foreground="#B9C6DE" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"/></StackPanel></Border>
               </Grid>
-              <Border Grid.Column="2" BorderBrush="#60708C" BorderThickness="1,0,0,0" Padding="9,0,0,0"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><TextBlock Text="STAT LIVE" Foreground="#89A8DD" FontSize="11" FontWeight="Bold"/><Grid Grid.Row="1" Margin="0,7,0,0"><Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="StatAtkLabel" Text="ATK" Foreground="#D4E5FF"/><TextBlock x:Name="StatAtk" Grid.Column="1" Text="—" FontWeight="Bold"/><TextBlock x:Name="StatDefLabel" Grid.Row="1" Text="DEF" Foreground="#D4E5FF"/><TextBlock x:Name="StatDef" Grid.Row="1" Grid.Column="1" Text="—" FontWeight="Bold"/><TextBlock x:Name="StatSpaLabel" Grid.Row="2" Text="SPA" Foreground="#D4E5FF"/><TextBlock x:Name="StatSpa" Grid.Row="2" Grid.Column="1" Text="—" FontWeight="Bold"/><TextBlock x:Name="StatSpdLabel" Grid.Row="3" Text="SPD" Foreground="#D4E5FF"/><TextBlock x:Name="StatSpd" Grid.Row="3" Grid.Column="1" Text="—" FontWeight="Bold"/><TextBlock x:Name="StatSpeLabel" Grid.Row="4" Text="SPE" Foreground="#D4E5FF"/><TextBlock x:Name="StatSpe" Grid.Row="4" Grid.Column="1" Text="—" FontWeight="Bold"/><Border Grid.Row="5" Grid.ColumnSpan="2" BorderBrush="#52627A" BorderThickness="0,1,0,0" Margin="0,5,0,0"/><TextBlock Grid.Row="5" Text="BST" Foreground="#D4E5FF" Margin="0,7,0,0"/><TextBlock x:Name="StatBst" Grid.Row="5" Grid.Column="1" Text="—" FontWeight="Bold" Margin="0,7,0,0"/></Grid></Grid></Border>
+              <Border Grid.Column="2" BorderBrush="#60708C" BorderThickness="1,0,0,0" Padding="9,0,0,0"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><TextBlock Text="STAT LIVE" Foreground="#89A8DD" FontSize="11" FontWeight="Bold"/><Grid Grid.Row="1" Margin="0,7,0,0"><Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="StatAtkLabel" Text="ATK" Foreground="#D4E5FF"/><TextBlock x:Name="StatAtk" Grid.Column="1" Text="—" FontWeight="Bold"/><TextBlock x:Name="StatDefLabel" Grid.Row="1" Text="DEF" Foreground="#D4E5FF"/><TextBlock x:Name="StatDef" Grid.Row="1" Grid.Column="1" Text="—" FontWeight="Bold"/><TextBlock x:Name="StatSpaLabel" Grid.Row="2" Text="SPA" Foreground="#D4E5FF"/><TextBlock x:Name="StatSpa" Grid.Row="2" Grid.Column="1" Text="—" FontWeight="Bold"/><TextBlock x:Name="StatSpdLabel" Grid.Row="3" Text="SPD" Foreground="#D4E5FF"/><TextBlock x:Name="StatSpd" Grid.Row="3" Grid.Column="1" Text="—" FontWeight="Bold"/><TextBlock x:Name="StatSpeLabel" Grid.Row="4" Text="SPE" Foreground="#D4E5FF"/><TextBlock x:Name="StatSpe" Grid.Row="4" Grid.Column="1" Text="—" FontWeight="Bold"/><Border Grid.Row="5" Grid.ColumnSpan="2" BorderBrush="#52627A" BorderThickness="0,1,0,0" Margin="0,5,0,0"/><TextBlock Grid.Row="5" Text="BST" Foreground="#D4E5FF" Margin="0,7,0,0"/><TextBlock x:Name="StatBst" Grid.Row="5" Grid.Column="1" Text="—" FontWeight="Bold" Margin="0,7,0,0"/><TextBlock Grid.Row="6" Text="ACC" Foreground="#D4E5FF" Margin="0,7,0,0"/><TextBlock x:Name="StatAcc" Grid.Row="6" Grid.Column="1" Text="—" FontWeight="Bold" Margin="0,7,0,0"/><TextBlock Grid.Row="7" Text="EVA" Foreground="#D4E5FF" Margin="0,7,0,0"/><TextBlock x:Name="StatEva" Grid.Row="7" Grid.Column="1" Text="—" FontWeight="Bold" Margin="0,7,0,0"/></Grid></Grid></Border>
             </Grid>
           </Border>
 
@@ -178,7 +178,7 @@ $moveCategoryColors = @{ 'Physical' = '#FF9D69'; 'Special' = '#81B9EF'; 'Status'
                 <Grid Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><ProgressBar x:Name="EnemyHpBar" Minimum="0" Maximum="100" Value="0" Height="16" Background="#2A3445" Foreground="#FF9D69"/><TextBlock Grid.Column="1" x:Name="EnemyHp" Text="HP — / —" FontSize="14" FontWeight="Bold" Margin="7,0,0,0"/></Grid>
                 <Border Grid.Row="3" Background="{DynamicResource Bg}" BorderBrush="#5A3D38" BorderThickness="1" Padding="7" Margin="0,9,0,0"><StackPanel><TextBlock Text="NATURA" Foreground="#C9A59A" FontSize="10"/><TextBlock x:Name="EnemyDetails" Text="Natura: —" Foreground="#FFD18A" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap"/><TextBlock Text="OGGETTO" Foreground="#C9A59A" FontSize="10" Margin="0,6,0,0"/><TextBlock x:Name="EnemyItem" Text="Oggetto —" Foreground="#FFD18A" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap"/><TextBlock Text="ABILITY" Foreground="#C9A59A" FontSize="10" Margin="0,6,0,0"/><TextBlock x:Name="EnemyAbility" Text="Ability —" Foreground="#FFD18A" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap"/><TextBlock x:Name="EnemyAbilityDescription" Text="" Foreground="#C9A59A" FontSize="11" Margin="0,3,0,0" TextWrapping="Wrap"/></StackPanel></Border>
               </Grid>
-              <Border Grid.Column="2" BorderBrush="#854E45" BorderThickness="1,0,0,0" Padding="9,0,0,0"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><TextBlock Text="STAT LIVE" Foreground="#FF9D69" FontSize="11" FontWeight="Bold"/><Grid Grid.Row="1" Margin="0,7,0,0"><Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="EnemyStatAtkLabel" Text="ATK" Foreground="#D4E5FF"/><TextBlock x:Name="EnemyStatAtk" Grid.Column="1" Text="—" FontWeight="Bold"/><TextBlock x:Name="EnemyStatDefLabel" Grid.Row="1" Text="DEF" Foreground="#D4E5FF"/><TextBlock x:Name="EnemyStatDef" Grid.Row="1" Grid.Column="1" Text="—" FontWeight="Bold"/><TextBlock x:Name="EnemyStatSpaLabel" Grid.Row="2" Text="SPA" Foreground="#D4E5FF"/><TextBlock x:Name="EnemyStatSpa" Grid.Row="2" Grid.Column="1" Text="—" FontWeight="Bold"/><TextBlock x:Name="EnemyStatSpdLabel" Grid.Row="3" Text="SPD" Foreground="#D4E5FF"/><TextBlock x:Name="EnemyStatSpd" Grid.Row="3" Grid.Column="1" Text="—" FontWeight="Bold"/><TextBlock x:Name="EnemyStatSpeLabel" Grid.Row="4" Text="SPE" Foreground="#D4E5FF"/><TextBlock x:Name="EnemyStatSpe" Grid.Row="4" Grid.Column="1" Text="—" FontWeight="Bold"/><Border Grid.Row="5" Grid.ColumnSpan="2" BorderBrush="#52627A" BorderThickness="0,1,0,0" Margin="0,5,0,0"/><TextBlock Grid.Row="5" Text="BST" Foreground="#D4E5FF" Margin="0,7,0,0"/><TextBlock x:Name="EnemyStatBst" Grid.Row="5" Grid.Column="1" Text="—" FontWeight="Bold" Margin="0,7,0,0"/></Grid></Grid></Border>
+              <Border Grid.Column="2" BorderBrush="#854E45" BorderThickness="1,0,0,0" Padding="9,0,0,0"><Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><TextBlock Text="STAT LIVE" Foreground="#FF9D69" FontSize="11" FontWeight="Bold"/><Grid Grid.Row="1" Margin="0,7,0,0"><Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="EnemyStatAtkLabel" Text="ATK" Foreground="#D4E5FF"/><TextBlock x:Name="EnemyStatAtk" Grid.Column="1" Text="—" FontWeight="Bold"/><TextBlock x:Name="EnemyStatDefLabel" Grid.Row="1" Text="DEF" Foreground="#D4E5FF"/><TextBlock x:Name="EnemyStatDef" Grid.Row="1" Grid.Column="1" Text="—" FontWeight="Bold"/><TextBlock x:Name="EnemyStatSpaLabel" Grid.Row="2" Text="SPA" Foreground="#D4E5FF"/><TextBlock x:Name="EnemyStatSpa" Grid.Row="2" Grid.Column="1" Text="—" FontWeight="Bold"/><TextBlock x:Name="EnemyStatSpdLabel" Grid.Row="3" Text="SPD" Foreground="#D4E5FF"/><TextBlock x:Name="EnemyStatSpd" Grid.Row="3" Grid.Column="1" Text="—" FontWeight="Bold"/><TextBlock x:Name="EnemyStatSpeLabel" Grid.Row="4" Text="SPE" Foreground="#D4E5FF"/><TextBlock x:Name="EnemyStatSpe" Grid.Row="4" Grid.Column="1" Text="—" FontWeight="Bold"/><Border Grid.Row="5" Grid.ColumnSpan="2" BorderBrush="#52627A" BorderThickness="0,1,0,0" Margin="0,5,0,0"/><TextBlock Grid.Row="5" Text="BST" Foreground="#D4E5FF" Margin="0,7,0,0"/><TextBlock x:Name="EnemyStatBst" Grid.Row="5" Grid.Column="1" Text="—" FontWeight="Bold" Margin="0,7,0,0"/><TextBlock Grid.Row="6" Text="ACC" Foreground="#D4E5FF" Margin="0,7,0,0"/><TextBlock x:Name="EnemyStatAcc" Grid.Row="6" Grid.Column="1" Text="—" FontWeight="Bold" Margin="0,7,0,0"/><TextBlock Grid.Row="7" Text="EVA" Foreground="#D4E5FF" Margin="0,7,0,0"/><TextBlock x:Name="EnemyStatEva" Grid.Row="7" Grid.Column="1" Text="—" FontWeight="Bold" Margin="0,7,0,0"/></Grid></Grid></Border>
             </Grid>
           </Border>
         </Grid>
@@ -232,7 +232,7 @@ Convert-TrackerXaml $xaml @{
     'ABILITY' = @('ABILITÀ', 'ABILITY'); 'Ability —' = @('Abilità —', 'Ability —')
     'HP — / —' = @('PS — / —', 'HP — / —')
     'STAT LIVE' = @('STATISTICHE', 'STAT LIVE')
-    'ATK' = @('ATT', 'ATK'); 'DEF' = @('DIF', 'DEF'); 'SPA' = @('ATT SP', 'SPA'); 'SPD' = @('DIF SP', 'SPD'); 'SPE' = @('VEL', 'SPE')
+    'ATK' = @('ATT', 'ATK'); 'DEF' = @('DIF', 'DEF'); 'SPA' = @('ATT SP', 'SPA'); 'SPD' = @('DIF SP', 'SPD'); 'SPE' = @('VEL', 'SPE'); 'ACC' = @('PREC', 'ACC')
     'TIPO' = @('TIPO', 'TYPE'); 'MOSSE' = @('MOSSE', 'MOVES'); 'CLASSE' = @('CLASSE', 'CLASS'); 'POT./PREC.' = @('POT./PREC.', 'PWR./ACC.')
     'MOVE DESCRIPTION' = @('DESCRIZIONE DELLA MOSSA', 'MOVE DESCRIPTION')
     'Select a move' = @('Scegli una mossa', 'Select a move')
@@ -245,7 +245,7 @@ Convert-TrackerXaml $xaml @{
 $reader = New-Object System.Xml.XmlNodeReader $xaml
 $window = [Windows.Markup.XamlReader]::Load($reader)
 $controls = @{}
-@('LiveState','BridgeHint','OpponentParty','OpponentBalls','OpponentWild','OpponentNone','WildMega','MyMega','PlayerSprite','PlayerName','PlayerLevel','PlayerTypes','PlayerHpBar','PlayerHp','PlayerDetails','PlayerItem','PlayerAbility','PlayerAbilityDescription','PlayerShiny','StatAtk','StatDef','StatSpa','StatSpd','StatSpe','StatBst','StatAtkLabel','StatDefLabel','StatSpaLabel','StatSpdLabel','StatSpeLabel','Move1','Move2','Move3','Move4','MoveType1','MoveType2','MoveType3','MoveType4','MoveClass1','MoveClass2','MoveClass3','MoveClass4','MoveData1','MoveData2','MoveData3','MoveData4','MovePp1','MovePp2','MovePp3','MovePp4','MoveEffect1','MoveEffect2','MoveEffect3','MoveEffect4','EnemySprite','EnemyName','EnemyLevel','EnemyTypes','EnemyHpBar','EnemyHp','EnemyDetails','EnemyItem','EnemyAbility','EnemyAbilityDescription','EnemyShiny','EnemyStatAtk','EnemyStatDef','EnemyStatSpa','EnemyStatSpd','EnemyStatSpe','EnemyStatBst','EnemyStatAtkLabel','EnemyStatDefLabel','EnemyStatSpaLabel','EnemyStatSpdLabel','EnemyStatSpeLabel','EnemyMove1','EnemyMove2','EnemyMove3','EnemyMove4','EnemyMoveType1','EnemyMoveType2','EnemyMoveType3','EnemyMoveType4','EnemyMoveClass1','EnemyMoveClass2','EnemyMoveClass3','EnemyMoveClass4','EnemyMoveData1','EnemyMoveData2','EnemyMoveData3','EnemyMoveData4','EnemyMovePp1','EnemyMovePp2','EnemyMovePp3','EnemyMovePp4','LevelUpSchedule','LevelUpScheduleHint','LastUpdate','NewRun') | ForEach-Object { $controls[$_] = $window.FindName($_) }
+@('LiveState','BridgeHint','OpponentParty','OpponentBalls','OpponentWild','OpponentNone','WildMega','MyMega','PlayerSprite','PlayerName','PlayerLevel','PlayerTypes','PlayerHpBar','PlayerHp','PlayerDetails','PlayerItem','PlayerAbility','PlayerAbilityDescription','PlayerShiny','StatAtk','StatDef','StatSpa','StatSpd','StatSpe','StatBst','StatAcc','StatEva','StatAtkLabel','StatDefLabel','StatSpaLabel','StatSpdLabel','StatSpeLabel','Move1','Move2','Move3','Move4','MoveType1','MoveType2','MoveType3','MoveType4','MoveClass1','MoveClass2','MoveClass3','MoveClass4','MoveData1','MoveData2','MoveData3','MoveData4','MovePp1','MovePp2','MovePp3','MovePp4','MoveEffect1','MoveEffect2','MoveEffect3','MoveEffect4','EnemySprite','EnemyName','EnemyLevel','EnemyTypes','EnemyHpBar','EnemyHp','EnemyDetails','EnemyItem','EnemyAbility','EnemyAbilityDescription','EnemyShiny','EnemyStatAtk','EnemyStatDef','EnemyStatSpa','EnemyStatSpd','EnemyStatSpe','EnemyStatBst','EnemyStatAcc','EnemyStatEva','EnemyStatAtkLabel','EnemyStatDefLabel','EnemyStatSpaLabel','EnemyStatSpdLabel','EnemyStatSpeLabel','EnemyMove1','EnemyMove2','EnemyMove3','EnemyMove4','EnemyMoveType1','EnemyMoveType2','EnemyMoveType3','EnemyMoveType4','EnemyMoveClass1','EnemyMoveClass2','EnemyMoveClass3','EnemyMoveClass4','EnemyMoveData1','EnemyMoveData2','EnemyMoveData3','EnemyMoveData4','EnemyMovePp1','EnemyMovePp2','EnemyMovePp3','EnemyMovePp4','LevelUpSchedule','LevelUpScheduleHint','LastUpdate','NewRun') | ForEach-Object { $controls[$_] = $window.FindName($_) }
 @('PlayerStatusBadge','PlayerStatusIcon','PlayerStatusName','EnemyStatusBadge','EnemyStatusIcon','EnemyStatusName','WeatherIcon','WeatherName') | ForEach-Object { $controls[$_] = $window.FindName($_) }
 @('MoveDescriptionName','MoveDescriptionText','MoveDescriptionScroll','MainContent','ExtrasNavigation') | ForEach-Object { $controls[$_] = $window.FindName($_) }
 $controls.StarterPreview = $window.FindName('StarterPreview')
@@ -342,13 +342,14 @@ function Set-NatureStatColors {
 
 # Gli stadi sono relativi (-6..+6). In assenza del campo non si indovina
 # alcuna modifica: viene mostrato soltanto il valore base del Pokémon.
+# Dopo le cinque statistiche il bridge R107 manda precisione ed evasione.
 function Parse-StatStages {
     param([string]$Value)
     if ([string]::IsNullOrWhiteSpace($Value)) { return $null }
     $parts = @($Value -split ':')
-    if ($parts.Count -ne 5) { return $null }
-    $stages = [int[]]::new(5)
-    for ($i = 0; $i -lt 5; $i++) {
+    if ($parts.Count -notin 5, 7) { return $null }
+    $stages = [int[]]::new($parts.Count)
+    for ($i = 0; $i -lt $parts.Count; $i++) {
         $stage = 0
         if (-not [int]::TryParse($parts[$i], [ref]$stage) -or $stage -lt -6 -or $stage -gt 6) { return $null }
         $stages[$i] = $stage
@@ -356,19 +357,23 @@ function Parse-StatStages {
     return ,$stages
 }
 
+# Precisione ed evasione in percentuale, da -6 a +6: è la tabella della ROM, uguale in tutte le settimane.
+$accuracyPercent = @(33, 36, 43, 50, 60, 75, 100, 133, 166, 200, 233, 266, 300)
+
 function Set-BattleStatValue {
-    param([string]$ControlName, [int]$BaseValue, [AllowNull()]$Stage)
+    param([string]$ControlName, [int]$BaseValue, [AllowNull()]$Stage, [switch]$Percent)
+    $unit = if ($Percent) { '%' } else { '' }
     $control = $controls[$ControlName]
     $control.Inlines.Clear()
     if ($null -ne $Stage -and [int]$Stage -ne 0) {
         $stageValue = [int]$Stage
         $multiplier = if ($stageValue -gt 0) { (2.0 + $stageValue) / 2.0 } else { 2.0 / (2.0 - $stageValue) }
-        $effective = [int][Math]::Max(1, [Math]::Floor($BaseValue * $multiplier))
-        $modifiedRun = [System.Windows.Documents.Run]::new("($effective) ")
+        $effective = if ($Percent) { $accuracyPercent[$stageValue + 6] } else { [int][Math]::Max(1, [Math]::Floor($BaseValue * $multiplier)) }
+        $modifiedRun = [System.Windows.Documents.Run]::new("($effective$unit) ")
         $modifiedRun.Foreground = if ($stageValue -gt 0) { '#4CEB76' } else { '#FF5A5A' }
         $control.Inlines.Add($modifiedRun) | Out-Null
     }
-    $control.Inlines.Add([System.Windows.Documents.Run]::new([string]$BaseValue)) | Out-Null
+    $control.Inlines.Add([System.Windows.Documents.Run]::new("$BaseValue$unit")) | Out-Null
     if ($null -ne $Stage -and [int]$Stage -ne 0) {
         $stageValue = [int]$Stage
         $arrow = if ($stageValue -gt 0) { '▲' } else { '▼' }
@@ -382,10 +387,13 @@ function Set-BattleStatValue {
 function Set-BattleStats {
     param($Mon, [AllowNull()]$Stages, [switch]$Enemy)
     $prefix = if ($Enemy) { 'EnemyStat' } else { 'Stat' }
-    $names = @('Atk','Def','Spa','Spd','Spe')
+    $names = @('Atk','Def','Spa','Spd','Spe','Acc','Eva')
     for ($i = 0; $i -lt $names.Count; $i++) {
-        $stage = if ($null -ne $Stages -and $Stages.Count -eq 5) { $Stages[$i] } else { $null }
-        Set-BattleStatValue -ControlName ($prefix + $names[$i]) -BaseValue $Mon.($names[$i]) -Stage $stage
+        $stage = if ($null -ne $Stages) { $Stages[$i] } else { $null }
+        # Precisione ed evasione valgono solo in lotta e partono dal 100%: senza dati resta il trattino.
+        $percent = $i -ge 5
+        if ($percent -and $null -eq $stage) { $controls[$prefix + $names[$i]].Text = '—'; continue }
+        Set-BattleStatValue -ControlName ($prefix + $names[$i]) -BaseValue $(if ($percent) { 100 } else { $Mon.($names[$i]) }) -Stage $stage -Percent:$percent
     }
 }
 
@@ -853,7 +861,7 @@ function Clear-EnemyMon {
     $controls.EnemyAbility.Text = (L 'Abilità' 'Ability') + ' —'
     $controls.EnemyAbilityDescription.Text = ''
     $controls.EnemyShiny.Visibility = 'Collapsed'
-    $controls.EnemyStatAtk.Text = '—'; $controls.EnemyStatDef.Text = '—'; $controls.EnemyStatSpa.Text = '—'; $controls.EnemyStatSpd.Text = '—'; $controls.EnemyStatSpe.Text = '—'; $controls.EnemyStatBst.Text = '—'
+    $controls.EnemyStatAtk.Text = '—'; $controls.EnemyStatDef.Text = '—'; $controls.EnemyStatSpa.Text = '—'; $controls.EnemyStatSpd.Text = '—'; $controls.EnemyStatSpe.Text = '—'; $controls.EnemyStatBst.Text = '—'; $controls.EnemyStatAcc.Text = '—'; $controls.EnemyStatEva.Text = '—'
     Set-StatusIndicator -Value '' -Available $false -Enemy
     Set-NatureStatColors -Enemy
     1..4 | ForEach-Object { Set-MoveRow $_ '' 'EnemyMove' }
@@ -940,7 +948,7 @@ function Clear-LiveMon {
     $controls.PlayerAbility.Text = (L 'Abilità' 'Ability') + ' —'
     $controls.PlayerAbilityDescription.Text = ''
     $controls.PlayerShiny.Visibility = 'Collapsed'
-    $controls.StatAtk.Text = '—'; $controls.StatDef.Text = '—'; $controls.StatSpa.Text = '—'; $controls.StatSpd.Text = '—'; $controls.StatSpe.Text = '—'; $controls.StatBst.Text = '—'
+    $controls.StatAtk.Text = '—'; $controls.StatDef.Text = '—'; $controls.StatSpa.Text = '—'; $controls.StatSpd.Text = '—'; $controls.StatSpe.Text = '—'; $controls.StatBst.Text = '—'; $controls.StatAcc.Text = '—'; $controls.StatEva.Text = '—'
     Set-StatusIndicator -Value '' -Available $false
     Set-WeatherIndicator -Value '' -Available $false
     Set-NatureStatColors
