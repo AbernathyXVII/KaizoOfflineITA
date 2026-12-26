@@ -86,7 +86,7 @@ do
         return text
     end
 end
-local BRIDGE_REVISION = "R112"
+local BRIDGE_REVISION = "R113"
 local SCRIPT_BUFFER = console:createBuffer("Kaizo Bridge")
 SCRIPT_BUFFER:print("Bridge " .. BRIDGE_REVISION .. " caricato.\n")
 -- Poly ricompila la ROM ogni settimana e gli indirizzi cambiano: il launcher li ritrova
@@ -3407,6 +3407,8 @@ local function write_snapshot()
         output:write("enemy=" .. serialize(enemy) .. "\n")
         output:write("playeritem=" .. battle_conditions.held_item(player) .. "\n")
         output:write("enemyitem=" .. battle_conditions.held_item(enemy) .. "\n")
+        local used_ok, used = pcall(battle_conditions.run_log.used_moves, enemy)
+        output:write("enemyused=" .. (used_ok and used or "") .. "\n")
         output:write("battleover=" .. (battle_over and "1" or "0") .. "\n")
         -- Squadra avversaria per l'overlay: "wild", oppure "trainer:" e 1/0 per ogni Pokémon (0 = esausto).
         local party_line = ""
@@ -3921,6 +3923,15 @@ do
         return table.concat(parts, ", ")
     end
     local function mon_text(mon) return mon.name .. " Lv " .. mon.level end
+    function log.enemy_key(mon) return table.concat({ mon.name, mon.level, mon.max_hp, tostring(mon.personality or 0) }, "|") end
+    -- Le mosse che questo avversario ha già usato, per l'overlay che nasconde le altre: "ID,ID".
+    -- shortcut: una mossa scelta da Sonnolalia non spende PP e resta nascosta; se serve, leggere dal gioco l'ultima mossa usata.
+    function log.used_moves(enemy)
+        local ids = {}
+        for id in pairs(enemy and log.prev and log.prev.used[log.enemy_key(enemy)] or {}) do ids[#ids + 1] = id end
+        table.sort(ids)
+        return table.concat(ids, ",")
+    end
     -- PP per l'overlay: "NOME|pp|max;NOME|pp|max".
     local function pp_args(mon)
         local parts = {}
@@ -3939,10 +3950,12 @@ do
         if not in_battle then log.battle_from = nil
         elseif not log.battle_from or frame < log.battle_from then log.battle_from = frame end
         if log.battle_from and frame - log.battle_from < 60 then return end
-        local prev = log.prev or { known = {} }
+        local prev = log.prev or { known = {}, used = {} }
         log.prev = prev
         if enemy and in_battle then
-            local key = table.concat({ enemy.name, enemy.level, enemy.max_hp, tostring(enemy.personality or 0) }, "|")
+            local key = log.enemy_key(enemy)
+            local used = prev.used[key] or {}
+            prev.used[key] = used
             if key ~= prev.enemy_key then
                 if not log.battle then
                     local who = log.wild == true and "Pokémon selvatico " or log.wild == false and "Lotta con un allenatore: " or "Lotta contro "
@@ -3952,11 +3965,14 @@ do
                     append("enemy", "L'avversario manda in campo " .. mon_text(enemy), { s(enemy.name), s(enemy.level) })
                 end
                 prev.enemy_key, prev.enemy_moves, prev.enemy_fainted = key, moves_of(enemy), false
+                -- Bridge riaperto a lotta iniziata: le mosse con dei PP già spesi le ha usate prima.
+                for id, move in pairs(prev.enemy_moves) do if move.pp and move.max and move.pp < move.max then used[id] = true end end
             else
                 local now = moves_of(enemy)
                 for id, move in pairs(now) do
                     local before = prev.enemy_moves[id]
                     if before and move.pp and before.pp and move.pp < before.pp then
+                        used[id] = true
                         append("enemy_move", enemy.name .. " usa " .. move.name .. (player and (" contro " .. player.name) or ""),
                             { s(enemy.name), s(move.name), s(player and player.name) })
                     end

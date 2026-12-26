@@ -157,6 +157,8 @@ Per le hack che non consentono salvataggi, il pacchetto include un overlay da st
 
 Quando in lotta una mossa alza o abbassa una statistica, accanto compaiono il valore di quel momento e una freccia per ogni livello: verde se sale, rossa se scende. Sotto `BST` ci sono anche la precisione (`PREC`) e l'evasione (`EVA`), del tuo Pokémon e dell'avversario: partono da `100%` e, per esempio, un livello in meno vale `75%` e uno in più `133%`. Fuori dalla lotta c'è `—`.
 
+Se preferisci non sapere tutto dell'avversario, spunta `Nascondi informazioni del nemico` in alto a destra, sotto `Aggancia a mGBA`. Al posto delle sue statistiche, della natura, dell'abilità e delle mosse compare un `?`. Ogni mossa si scopre quando la usa e da quel momento resta visibile. Se una sua statistica sale o scende si vedono solo le frecce, mai il numero. Nome, livello, tipi, PS, stato e strumento dell'avversario restano visibili, e del tuo Pokémon si vede sempre tutto. La scelta rimane salvata.
+
 Sopra i due Pokémon, `Pokémon dell'avversario` mostra una Poké Ball per ogni Pokémon dell'allenatore avversario (grigia quando è esausto), oppure `Pokémon selvatico` con un Pokémon selvatico. Negli incontri selvatici confermati indica anche se l'avversario può megaevolvere; se i dati non sono sufficienti mostra `Mega: —` o attende la conferma. Accanto, `Il mio Pokémon` dice se il tuo Pokémon ha una Mega, anche quando si è già megaevoluto, e in quali città si compra la sua megapietra nella settimana che giochi (a Rayquaza non serve: gli basta la mossa Ascesa del Drago).
 
 Tipo, classe, potenza e precisione delle mosse sono letti dalla ROM: per molte mosse non coincidono con quelli dei giochi più recenti (Lanciafiamme ha potenza 95, non 90; Fascino è di tipo Normale, non Folletto). Potenza e precisione sono quelle del riepilogo del gioco: dove lì ci sono dei trattini, il tracker mostra `—`.
@@ -179,7 +181,7 @@ Con `Aggancia a mGBA` attivo (in alto a destra), il tracker si attacca a destra 
 
 Quando chiudi mGBA si chiude subito anche il tracker, con la spunta o senza. Se hai più di un mGBA aperto, si chiude con l'ultimo.
 
-Il bridge scrive solo in `%LOCALAPPDATA%\KaizoIronmonRunDesk` (`vbam-live.txt`, `pokedex-events.jsonl`, lo storico delle run, il log `run-log.jsonl`, la borsa `egg-bag.txt` e la run salvata da sola) e non modifica la ROM, l'emulatore o i salvataggi. Per schiudere un uovo scrive nella RAM del gioco la stessa risposta che darebbe il sito. Le hack che spostano le strutture RAM rispetto a Rossofuoco potrebbero richiedere indirizzi personalizzati nel file Lua. Gli strumenti tenuti dai Pokémon sono mostrati come numero, per non attribuire un nome sbagliato a una hack che ha cambiato gli strumenti.
+Il bridge scrive solo in `%LOCALAPPDATA%\KaizoIronmonRunDesk` (`vbam-live.txt`, `pokedex-events.jsonl`, lo storico delle run, il log `run-log.jsonl`, la borsa `egg-bag.txt` e la run salvata da sola) e non modifica la ROM, l'emulatore o i salvataggi. Per schiudere un uovo scrive nella RAM del gioco la stessa risposta che darebbe il sito. Le hack che spostano le strutture RAM rispetto a Rossofuoco potrebbero richiedere indirizzi personalizzati nel file Lua. I nomi degli strumenti tenuti dai Pokémon sono letti dalla ROM.
 
 La configurazione e l'archivio sono salvati solo in `%LOCALAPPDATA%\KaizoIronmonRunDesk`.
 

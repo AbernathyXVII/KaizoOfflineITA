@@ -11,6 +11,7 @@ Il gioco è quello della patch: mappe, Pokémon, allenatori e regole li decide P
 - il primo Pokémon della squadra, letto dal gioco in diretta: PS, livello, natura (anche quella cambiata dall'NPC delle nature), abilità, statistiche e mosse con tipo, classe, potenza e precisione della ROM, PP, descrizioni ed efficacia, con i numeri in verde per le mosse con lo STAB;
 - in lotta, di quanto sono salite o scese le statistiche, la precisione e l'evasione, tue e dell'avversario;
 - in lotta, il Pokémon avversario e sopra una Poké Ball per ogni Pokémon dell'allenatore (grigia quando è esausto), oppure `Pokémon selvatico`;
+- se vuoi, il minimo sull'avversario: con `Nascondi informazioni del nemico` le sue statistiche, la natura e l'abilità restano nascoste, e ogni mossa si scopre quando la usa;
 - accanto, il tuo Pokémon e, se ha una Mega, la città dove trovi la megapietra;
 - una stellina blu a destra del nome, se il tuo Pokémon o l'avversario è shiny;
 - il pronostico dello starter del rivale, il meteo e gli stati alterati;
