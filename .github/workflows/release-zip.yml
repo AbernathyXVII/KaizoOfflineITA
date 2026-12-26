@@ -32,3 +32,31 @@ jobs:
           grep -Fq "$NUMBER" TrackerVersion.ps1 || { echo "TrackerVersion.ps1 non dice: $NUMBER"; exit 1; }
           git archive --format=zip --prefix="$PACKAGE/" -o "$RUNNER_TEMP/$PACKAGE.zip" HEAD
           gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/$PACKAGE.zip"
+      # Le versioni vecchie si leggono ma non si scaricano. Il «Source code» lo aggiunge GitHub e non si può togliere: per questo il tag passa su un commit col solo avviso.
+      - name: Togli il download alle versioni di prima
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BETA: ${{ github.event.release.prerelease }}
+          PUBLISHED: ${{ github.event.release.published_at }}
+        run: |
+          set -euo pipefail
+          releases="repos/$GITHUB_REPOSITORY/releases" page=/latest name=versione
+          [ "$BETA" = false ] || { page='?q=prerelease%3Atrue' name=beta; }
+          notice="**Questa $name non si scarica più.** Quelle uscite dopo correggono errori o aggiungono cose importanti: [scarica l'ultima]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases$page)."
+          downloadable() {
+            gh api --paginate "$releases?per_page=100" --jq ".[] | select(.prerelease == $BETA and (.draft | not) and .published_at < \"$PUBLISHED\")
+              | select(.assets != [] or (.body // \"\" | contains(\"non si scarica più\") | not)) | [.id, .tag_name, .created_at, (.assets | map(.id) | join(\" \"))] | @tsv"
+          }
+          tree=$(printf '100644 blob %s\tREADME.md\n' "$(git hash-object -w --stdin <<< "$notice")" | git mktree)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com' # Con un indirizzo inventato GitHub risponde 404 alla pagina del tag.
+          downloadable > "$RUNNER_TEMP/old"
+          while IFS=$'\t' read -r id tag date assets; do
+            commit=$(GIT_AUTHOR_DATE=$date GIT_COMMITTER_DATE=$date git commit-tree "$tree" -m "$tag: no longer available for download")
+            git push -qf origin "$commit:refs/tags/$tag"
+            { gh api "$releases/$id" --jq '.body // ""' | tr -d '\r' | sed -E '/^(- |\*\*)Per averl[ao]|non si scarica più/d'; printf '\n%s\n' "$notice"; } > "$RUNNER_TEMP/body"
+            gh api -X PATCH "$releases/$id" -F body=@"$RUNNER_TEMP/body" -f target_commitish="$commit" -f make_latest=false --silent
+            for asset in $assets; do gh api -X DELETE "$releases/assets/$asset" --silent; done
+            sleep 1 # GitHub frena chi fa troppe modifiche di fila.
+          done < "$RUNNER_TEMP/old"
+          [ -z "$(downloadable)" ]
