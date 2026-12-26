@@ -11,7 +11,7 @@ function Get-Names([string]$Path) { $zip = [IO.Compression.ZipFile]::OpenRead($P
 function Assert-Fails([scriptblock]$Block, [string]$Why) { try { & $Block | Out-Null } catch { return $_.Exception.Message }; throw "No error: $Why" }
 try {
     $mine = 'egg-bag.txt', 'pokedex-events.jsonl', 'run-history.jsonl', 'run-log.jsonl', 'runs.json', 'tracker-collections.json', 'manual-healing-inventory.json', 'language.txt', 'background.txt',
-        'auto-start-over.txt', 'auto-save.txt', 'poly-tutorial-preference.txt', 'KaizoOfflineITA-2026-12-15.sav', 'KaizoOfflineITA-2026-12-15.ss1', 'KaizoOfflineITA-2026-12-15-autosave.ss0', 'tentativi-salvati\tentativo-3-20261222-190000.txt'
+        'auto-start-over.txt', 'auto-save.txt', 'hide-enemy-info.txt', 'poly-tutorial-preference.txt', 'KaizoOfflineITA-2026-12-15.sav', 'KaizoOfflineITA-2026-12-15.ss1', 'KaizoOfflineITA-2026-12-15-autosave.ss0', 'tentativi-salvati\tentativo-3-20261222-190000.txt'
     $others = 'KaizoOfflineITA-2026-12-15.gba', 'KaizoOfflineITA-2026-12-15-autosave.ss0.tmp', 'KaizoOfflineITA-map.lua', 'settings.json', 'vbam-live.txt', 'reset-request.txt', 'enemy-hp-probe.bin', 'home-sprites\1.png'
     foreach ($name in $mine + $others) { Set-Data $name "prima: $name" }
     $saved = [datetime]'2026-12-19T15:56:08'
