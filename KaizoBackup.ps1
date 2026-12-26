@@ -3,7 +3,7 @@ Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 
 # Le copie prendono e rimettono solo questi file della cartella dati. Restano fuori le ROM, le immagini, i percorsi di questo PC
 # (settings.json) e tutto il resto: uno ZIP di altri non deve poter toccare, per esempio, KaizoOfflineITA-map.lua, che il bridge esegue.
-$KaizoDataPattern = '^(egg-bag\.txt|(pokedex-events|run-history|run-log)\.jsonl|(runs|tracker-collections|manual-healing-inventory)\.json|(language|background|auto-start-over|auto-save|poly-tutorial-preference)\.txt|[^\\/:]+\.(sav|ss\d)|tentativi-salvati/[^\\/:]+\.txt)$'
+$KaizoDataPattern = '^(egg-bag\.txt|(pokedex-events|run-history|run-log)\.jsonl|(runs|tracker-collections|manual-healing-inventory)\.json|(language|background|auto-start-over|auto-save|hide-enemy-info|poly-tutorial-preference)\.txt|[^\\/:]+\.(sav|ss\d)|tentativi-salvati/[^\\/:]+\.txt)$'
 
 function Export-KaizoData([string]$Folder, [string]$Path) {
     # Prima in un file a parte: se la copia non riesce, quella di prima con lo stesso nome resta.
