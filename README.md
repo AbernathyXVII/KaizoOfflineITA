@@ -75,7 +75,7 @@ Nello ZIP non ci sono la ROM e il percorso della tua Rossofuoco: su un altro PC 
 Le versioni della recomp sono nella pagina [Release](https://github.com/AbernathyXVII/KaizoOfflineITA/releases), ognuna con la descrizione di cosa è cambiato. Per scaricarne una, apri la sua Release e in `Assets` scegli `KaizoOfflineITA.zip`, se disponibile, oppure `Source code (zip)`: entrambi contengono il pacchetto di quella versione. Poi segui gli stessi passi della prima volta.
 
 - Fino alla v1.18 nello ZIP non ci sono le patch di Poly, e fino alla v1.19 non c'è mGBA.
-- **Attenzione alla borsa uova.** Tutte le versioni usano la stessa borsa sul PC. Quelle dalla v1.17 alla v1.30 conoscono solo le uova singole: appena la borsa cambia (un uovo trovato, schiuso o eliminato), la riscrivono senza le uova speciali, le extra e le fusioni, che vanno perse. Le altre prima della v1.67.16 fanno lo stesso con le Uova Wonka. Le versioni prima della v1.17 non hanno le uova e la borsa non la toccano.
+- **Attenzione alla borsa uova.** Tutte le versioni usano la stessa borsa sul PC. Quelle dalla v1.17 alla v1.30 conoscono solo le uova singole: appena la borsa cambia (un uovo trovato, schiuso o eliminato), la riscrivono senza le uova speciali, le extra e le fusioni, che vanno perse. Le altre prima della v1.83 fanno lo stesso con le Uova Wonka. Le versioni prima della v1.17 non hanno le uova e la borsa non la toccano.
 
 ### Se qualcosa non va
 

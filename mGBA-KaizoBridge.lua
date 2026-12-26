@@ -4441,7 +4441,7 @@ local function load_tutorial_preference_cache()
     if input == nil then return end
     local old = false
     for line in input:lines() do
-        -- Fino alla v1.67.3 il tutorial partiva acceso, e bastava uscire dalle opzioni per salvare «1»: di allora vale solo lo spento.
+        -- Fino alla v1.70 il tutorial partiva acceso, e bastava uscire dalle opzioni per salvare «1»: di allora vale solo lo spento.
         if line:match("^version=1$") then old = true end
         local parsed = line:match("^tutorial=(%d+)$")
         if parsed then

@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 . (Join-Path $PSScriptRoot '..\TrackerLanguage.ps1'); $global:TrackerLanguage = 'it'   # la prova controlla i testi in italiano
 . (Join-Path $PSScriptRoot '..\TrackerVersion.ps1')
-if ($global:TrackerVersion -notmatch '^\d+\.\d+(\.\d+)?$') { throw "Not a version: $global:TrackerVersion" }
+if ($global:TrackerVersion -notmatch '^\d+\.\d+$') { throw "Not a version with two numbers: $global:TrackerVersion" }
 $global:TrackerVersion = '1.53'
 
 # Un GitHub finto che risponde una volta sola col rimando indicato; senza rimando non risponde nessuno, come quando manca internet.
