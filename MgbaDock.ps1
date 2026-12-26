@@ -86,8 +86,9 @@ public static class MgbaDockNative {
     // se il tracker va in errore il gioco continua, e menu, scorciatoie, schermo intero e chiusura restano quelli di mGBA.
     delegate void EventProc(IntPtr hook, uint ev, IntPtr h, int obj, int child, uint thread, uint time);
     [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr module, EventProc f, uint pid, uint thread, uint flags);
-    [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr h, EnumProc f, IntPtr l);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+    [DllImport("user32.dll")] static extern IntPtr GetParent(IntPtr h);
+    [DllImport("user32.dll")] static extern int GetClassLong(IntPtr h, int i);
+    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
     [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h, int i, int v);
     [DllImport("user32.dll")] static extern IntPtr SetParent(IntPtr h, IntPtr parent);
@@ -102,7 +103,7 @@ public static class MgbaDockNative {
 
     // Il tracker com'è nella sua finestra, senza bordi, e l'altezza sotto cui si taglierebbe.
     const int SIDE = 1084, TALL = 811, LOW = 701;
-    static IntPtr me, game, display;
+    static IntPtr me, game;
     static int top, side;   // altezza dei menu di mGBA, larghezza del tracker
     static double scale = 1;
     static EventProc onEvent;   // Windows la chiama da fuori: senza questo riferimento verrebbe eliminata.
@@ -111,22 +112,22 @@ public static class MgbaDockNative {
 
     public static int ProcessOf(IntPtr h) { uint pid; GetWindowThreadProcessId(h, out pid); return (int)pid; }
 
-    // Il riquadro in cui mGBA disegna il gioco; col driver «Software (Qt)» non c'è.
-    public static IntPtr FindDisplay(IntPtr mgba) {
-        IntPtr found = IntPtr.Zero;
-        if (mgba != IntPtr.Zero) EnumChildWindows(mgba, (h, l) => {
-            var name = new StringBuilder(99); GetClassName(h, name, 99);
-            if (name.ToString().Contains("OwnDC")) found = h;
-            return found == IntPtr.Zero;
-        }, IntPtr.Zero);
-        return found;
+    // Il riquadro che mGBA mostra sotto i suoi menu: il gioco o, aperti con F10, gli slot dei salvataggi.
+    // Per avere un riquadro gli slot (e il gioco col driver «Software (Qt)») vogliono che mGBA parta con QT_USE_NATIVE_WINDOWS: lo fa il launcher.
+    public static IntPtr FindPane(IntPtr mgba) {
+        for (IntPtr h = GetWindow(mgba, 5); h != IntPtr.Zero; h = GetWindow(h, 2)) {
+            RECT r; GetWindowRect(h, out r);
+            if (IsWindowVisible(h) && ProcessOf(h) == ProcessOf(mgba) && r.Bottom - r.Top > GetDpiForWindow(mgba) / 2) return h;   // anche i menu hanno il loro, ma alto una riga
+        }
+        return IntPtr.Zero;
     }
 
     static RECT Inside(IntPtr h) { RECT r; GetWindowRect(h, out r); MapWindowPoints(IntPtr.Zero, game, ref r, 2); return r; }
-    static void Place(IntPtr h, int x, int y, int w, int t) {
+    static bool Place(IntPtr h, int x, int y, int w, int t) {
         RECT r = Inside(h);
+        if (r.Left == x && r.Top == y && r.Right == x + w && r.Bottom == y + t) return false;
         // 0x400: senza il preavviso di Windows WPF non si ferma ad aspettare il disegno in corso (anche 150 ms per ogni spostamento).
-        if (r.Left != x || r.Top != y || r.Right != x + w || r.Bottom != y + t) SetWindowPos(h, IntPtr.Zero, x, y, w, t, NOZORDER | NOACTIVATE | (h == me ? 0x400u : 0));
+        return SetWindowPos(h, IntPtr.Zero, x, y, w, t, NOZORDER | NOACTIVATE | (h == me ? 0x400u : 0));
     }
     // Né ingrandita né a schermo intero (lì mGBA toglie la barra del titolo).
     static bool Normal() { return !IsZoomed(game) && (GetWindowLong(game, -16) & 0xC00000) != 0; }
@@ -145,14 +146,14 @@ public static class MgbaDockNative {
         SetWindowLong(tracker, -16, style & 0x7F30FFFF | 0x40000000);   // da finestra a sé (bordi e titolo) a riquadro
         if (SetParent(tracker, mgba) == IntPtr.Zero) { SetWindowLong(tracker, -16, style); return false; }
         SetWindowPos(tracker, IntPtr.Zero, 0, 0, 0, 0, NOSIZE | NOMOVE | NOACTIVATE | 0x20);
-        me = tracker; game = mgba; display = FindDisplay(mgba);
-        RECT d = Inside(display); top = d.Top;
+        me = tracker; game = mgba;
+        RECT d = Inside(FindPane(game)); top = d.Top;
         double dpi = GetDpiForWindow(game) / 96.0;
         // Il posto si misura dal riquadro del gioco: se un tracker di prima l'ha già lasciato, la finestra non si allarga due volte.
         if (Normal()) Resize(d.Right + SIDE * dpi, top + Math.Max(d.Bottom - top, TALL * dpi));
         uint pid, thread = GetWindowThreadProcessId(game, out pid);
-        onEvent = (hook, ev, h, obj, child, t, time) => { if (ev == 8) { if (HasKeys()) GiveKeys(); } else if (h == game || h == display) Arrange(); };
-        SetWinEventHook(0x800B, 0x800B, IntPtr.Zero, onEvent, pid, thread, 0);   // mGBA ha spostato o ridimensionato qualcosa
+        onEvent = (hook, ev, h, obj, child, t, time) => { if (ev == 8) { if (HasKeys()) GiveKeys(); } else if (h == game || GetParent(h) == game) Arrange(); };
+        SetWinEventHook(0x8002, 0x800B, IntPtr.Zero, onEvent, pid, thread, 0);   // mGBA ha mostrato, spostato o ridimensionato qualcosa
         SetWinEventHook(8, 8, IntPtr.Zero, onEvent, pid, thread, 0);             // clic sul gioco o sui suoi menu
         return true;
     }
@@ -161,9 +162,8 @@ public static class MgbaDockNative {
     // Restituisce quanti pixel è grande un'unità del tracker.
     public static double Arrange() {
         if (!IsWindow(me) || !IsWindowVisible(game) || IsIconic(game)) return scale;
-        if (!IsWindow(display)) display = FindDisplay(game);   // mGBA lo rifà quando cambia il driver video
-        bool shown = IsWindowVisible(display);   // senza un gioco aperto mGBA lo nasconde e lo tiene altrove
-        if (shown) top = Inside(display).Top;
+        IntPtr pane = FindPane(game);
+        if (pane != IntPtr.Zero) top = Inside(pane).Top;
         RECT c; GetClientRect(game, out c);
         double dpi = GetDpiForWindow(game) / 96.0, times = (c.Right - side) / dpi / 240;
         int tall = c.Bottom - top;
@@ -173,7 +173,10 @@ public static class MgbaDockNative {
         }
         scale = Math.Max(0.1, Math.Min(dpi, Math.Min(0.7 * c.Right / SIDE, (double)tall / LOW)));
         side = (int)(SIDE * scale); int left = c.Right - side;
-        if (shown) Place(display, 0, top, left, tall);
+        // Se gli slot erano già disegnati, mGBA ne rifà tutto lo sfondo solo se crede di aver perso e ripreso i tasti. Il gioco (0x20 = CS_OWNDC) si ridisegna da sé.
+        if (pane != IntPtr.Zero && Place(pane, 0, top, left, tall) && (GetClassLong(pane, -26) & 0x20) == 0 && GetFocus() == game) {
+            PostMessage(game, 8, IntPtr.Zero, IntPtr.Zero); PostMessage(game, 7, IntPtr.Zero, IntPtr.Zero);   // WM_KILLFOCUS, WM_SETFOCUS
+        }
         Place(me, left, top, side, tall);
         if (Normal()) { Width = c.Right; Height = tall; GameWidth = Math.Min(left, tall * 3 / 2); GameHeight = GameWidth * 2 / 3; }
         return scale;
@@ -183,7 +186,7 @@ public static class MgbaDockNative {
     public static void Shrink() {
         if (me == IntPtr.Zero) return;
         me = IntPtr.Zero;
-        RECT c; GetClientRect(game, out c); Place(display, 0, top, c.Right, c.Bottom - top);
+        RECT c; GetClientRect(game, out c); Place(FindPane(game), 0, top, c.Right, c.Bottom - top);
         if (Normal()) Resize(GameWidth, top + GameHeight);
     }
 

@@ -506,6 +506,7 @@ $controls.StartGame.Add_Click({
     try {
         # Solo nell'mGBA del pacchetto: un altro mGBA ha le impostazioni di chi lo usa. Se il file non si può scrivere il gioco parte lo stesso.
         if ($isNew -and $emulator -eq (Join-Path $PSScriptRoot 'mgba\mGBA.exe')) { try { Set-ControllerKeys (Join-Path $PSScriptRoot 'mgba\config.ini') } catch {} }
+        $env:QT_USE_NATIVE_WINDOWS = '1'   # così anche gli slot dei salvataggi hanno un riquadro, che la finestra unica può tenere a sinistra del tracker
         $process = Start-Process -FilePath $emulator -ArgumentList $arguments -PassThru
         $controls.LaunchStatus.Text = (L 'Emulatore avviato:' 'Emulator started:') + " $rom"
         # Poi il bridge (solo nell'mGBA con le finestre, non in mgba-sdl) e il tracker, senza fermare il launcher.

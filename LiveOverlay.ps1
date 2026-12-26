@@ -15,7 +15,7 @@ if ($args[1] -eq 'mGBA' -and $mgbaWindow -eq [IntPtr]::Zero) { return }
 $appRoot = Join-Path $env:LOCALAPPDATA 'KaizoIronmonRunDesk'
 # Finestra unica: si può se mGBA è già aperto e disegna il gioco in un riquadro suo (col driver «Software (Qt)» no); se no il tracker si aggancia.
 $singlePath = Join-Path $appRoot 'single-window.txt'
-$canJoin = [MgbaDockNative]::FindDisplay($mgbaWindow) -ne [IntPtr]::Zero
+$canJoin = [MgbaDockNative]::FindPane($mgbaWindow) -ne [IntPtr]::Zero
 $joined = $canJoin -and (Read-TrackerSwitch $singlePath)
 # Lì dentro si disegna in pixel veri come mGBA, se no su uno schermo con un'altra scala le misure non tornano. Va detto a Windows prima che nasca WPF.
 if ($joined) { [void][MgbaDockNative]::SetThreadDpiAwarenessContext([IntPtr](-4)) }

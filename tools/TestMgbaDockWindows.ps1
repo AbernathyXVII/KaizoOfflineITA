@@ -11,7 +11,9 @@ using System.Windows.Forms;
 using System.Drawing;
 class TestGame : Form {
     protected override bool ShowWithoutActivation { get { return true; } }
-    public TestGame() { Text="mGBA - dock test"; StartPosition=FormStartPosition.Manual; Location=new Point(-16000,-16000); Size=new Size(300,200); ShowInTaskbar=true; }
+    public TestGame() { Text="mGBA - dock test"; StartPosition=FormStartPosition.Manual; Location=new Point(-16000,-16000); Size=new Size(300,200); ShowInTaskbar=true;
+        // Come mGBA: la riga dei menu e due riquadri, il gioco e gli slot dei salvataggi.
+        foreach (int tall in new[] { 20, 100, 100 }) Controls.Add(new Panel { Size=new Size(250,tall) }); }
     [STAThread] static void Main() { Application.Run(new TestGame()); }
 }
 '@
@@ -75,6 +77,13 @@ try {
     $proc=Open-Game
     try { Until { [MgbaDockNative]::Find() -ne [IntPtr]::Zero } 'Test mGBA window not found.' }
     catch { throw "Test window not found (visible=$([DockTestNative]::IsWindowVisible($game)), owner=$([DockTestNative]::GetWindow($game,4)), process=$($proc.HasExited))." }
+    # Finestra unica: a sinistra del tracker va il riquadro che mGBA mostra in quel momento, mai la riga dei menu.
+    if (-not $RealMgba) {
+        $menu=[DockTestNative]::GetWindow($game,5); $playing=[DockTestNative]::GetWindow($menu,2); $slots=[DockTestNative]::GetWindow($playing,2)
+        if ([MgbaDockNative]::FindPane($game) -ne $playing) { throw 'The pane of the game was not found below the menu bar.' }
+        [void][DockTestNative]::ShowWindowAsync($playing,0)
+        Until { [MgbaDockNative]::FindPane($game) -eq $slots } 'The pane of the save slots was not found once the game was hidden.'
+    }
     $window=New-Object Windows.Window
     $window.Title='Dock test'; $window.Width=250; $window.Height=200; $window.Left=-15500; $window.Top=-16000
     $window.ShowActivated=$false; $window.ShowInTaskbar=$true
