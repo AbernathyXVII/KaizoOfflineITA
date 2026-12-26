@@ -11,7 +11,7 @@ $script:TrackerEggNames = @{ 1 = 'Normale'; 2 = 'Lotta'; 3 = 'Volante'; 4 = 'Vel
 $script:TrackerEggNamesEn = @{ 1 = 'Normal'; 2 = 'Fighting'; 3 = 'Flying'; 4 = 'Poison'; 5 = 'Ground'; 6 = 'Rock'; 7 = 'Bug'
     8 = 'Ghost'; 9 = 'Steel'; 11 = 'Fire'; 12 = 'Water'; 13 = 'Grass'; 14 = 'Electric'; 15 = 'Psychic'; 16 = 'Ice'; 17 = 'Dragon'; 18 = 'Dark'; 19 = 'Fairy' }
 $script:TrackerEggSpecial = @{ 20 = 'Ban'; 21 = 'Easy'; 22 = 'Tera'; 23 = 'Trick'; 24 = 'Zeta'; 25 = 'Sole'; 26 = 'Sketch'; 27 = 'Birthday'
-    28 = 'Medagliere'; 29 = 'Future'; 30 = 'Mega'; 31 = 'Reroll'; 38 = 'Diglett'; 39 = 'Draft' }
+    28 = 'Medagliere'; 29 = 'Future'; 30 = 'Mega'; 31 = 'Reroll'; 38 = 'Diglett'; 39 = 'Draft'; 43 = 'Wonka' }
 $script:TrackerEggExtra = @{ 32 = 'Rotom'; 33 = 'Weather'; 34 = 'Archeo'; 35 = 'One'; 36 = 'Pil'; 37 = 'God'; 40 = 'Matrix' }
 # Le fusioni nell'ordine del sito, come nel bridge.
 $script:TrackerEggFusions = @('4-13','3-11','3-7','4-7','1-3','4-5','4-3','13-7','12-2','12-4','6-5','12-15','9-14','12-16','4-8','15-13',
@@ -19,7 +19,7 @@ $script:TrackerEggFusions = @('4-13','3-11','3-7','4-7','1-3','4-5','4-3','13-7'
     '16-5','9-3','11-18','11-2','12-13','13-18','12-7','13-2','5-7','8-7','8-18','9-6','15-2','12-18','5-11','6-15','15-5','6-13','9-15',
     '5-13','12-9','12-1','8-3','4-18','9-2','4-2','16-13','16-8','8-14','5-18','2-18','12-8','14-7','9-13','8-11','5-14','5-8','9-18',
     '11-7','1-13','17-5','17-3','17-12')
-$script:TrackerEggOrder = @(1..19 | Where-Object { $_ -ne 10 } | ForEach-Object { "$_" }) + $script:TrackerEggFusions + @(20..40 | ForEach-Object { "$_" })
+$script:TrackerEggOrder = @(1..19 | Where-Object { $_ -ne 10 } | ForEach-Object { "$_" }) + $script:TrackerEggFusions + @(20..43 | ForEach-Object { "$_" })
 
 # Scomparto, addetto e nome di un uovo della borsa; $null se la chiave non è un uovo.
 function Get-TrackerEggInfo([string]$Key) {
@@ -201,6 +201,7 @@ function New-TrackerEggBagView {
                 }.GetNewClosure()
                 # Le uova normali e le fusioni sostituiscono il primo Pokémon; per speciali ed extra decide il gioco.
                 $question = if ($egg.Box -eq 'normal') { L "Schiudere l'${name}? Il primo Pokémon della squadra verrà sostituito da quello nato." "Hatch the ${name}? The first Pokémon in your party will be replaced by the one that hatches." }
+                    elseif ($kind -eq '43') { L "Schiudere l'${name}? Ti dà un Wonka Ticket, che ti fa passare dalla porta in alto del Poké Market di Smeraldopoli." "Hatch the ${name}? It gives you a Wonka Ticket, which lets you through the top door of the Viridian City Poké Mart." }
                     else { L "Schiudere l'${name}? L'effetto lo decide il gioco: di solito il primo Pokémon della squadra viene sostituito." "Hatch the ${name}? The game decides the effect: usually the first Pokémon in your party is replaced." }
                 if ($fusing -and $egg.Box -eq 'normal' -and -not $fusion) {
                     # Nella macchina il primo pulsante è Scegli, Annulla o Fondi, secondo l'uovo già scelto.

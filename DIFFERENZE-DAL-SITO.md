@@ -48,6 +48,8 @@ Lo storico conta le run fatte. Tutto resta sul PC.
 
 **`A` davanti ai Pokémon selvatici della mappa.** Nella patch di Poly, premere `A` davanti a un Pokémon selvatico che gira sulla mappa fa partire uno script che non esiste, e il gioco può andare in crash. Offline quello script non parte più: per lottare basta camminargli contro, come sempre. Sul sito non è stato provato.
 
+**Volo dalla Zona Safari.** Nella patch di Poly, dalla prima delle quattro aree della Zona Safari, quella dell'ingresso, si può volare via aprendo la mappa e premendo `R`; dalle altre tre no. Offline non si vola da nessuna delle quattro.
+
 **Tutorial.** Nella patch di Poly la prima run comincia col tutorial acceso, e resta così finché non lo si spegne. Offline parte spento: si accende dalle opzioni del gioco, alla voce `TUTORIAL`, e la scelta resta anche dopo aver chiuso tutto.
 
 **Emulatore e salvataggi.** Si gioca con mGBA sul PC invece che nel browser. Dal menu del gioco non si salva e a ogni avvio la ROM comincia una run nuova. Offline il bridge salva da solo la run in corso, ogni 10 secondi e all'inizio di ogni lotta, e il launcher la riprende quando riapri tutto: si spegne con la casella `Auto-save` del tracker. Ci sono anche gli stati di mGBA.
@@ -68,6 +70,7 @@ Le probabilità non sono quelle del sito, che non le mostra: le hai scelte tu.
 Le differenze del catalogo:
 
 - l'uovo Folletto non c'è più, come sul sito: non esce, ma quello già nella borsa si schiude ancora;
+- l'uovo Wonka, che sul sito sta fra le speciali, c'è dalla settimana del 15/12: le patch di prima non lo conoscono, quindi lì non esce e non si schiude. Dà un Wonka Ticket, da portare nel retro del Poké Market di Smeraldopoli;
 - l'uovo Lotta e l'uovo Volante non si fondono: il sito elenca la loro fusione, ma la patch del 15/12 non ha i suoi Pokémon;
 - gli effetti delle uova speciali ed extra li decide la ROM. Sono stati provati uno per uno fuori dal gioco, ma non tutti in una run vera. L'uovo Easy il gioco non lo schiude più quando l'avventura è avanti (nella prova, con il primo Pokémon al livello 24): in quel caso resta nella borsa.
 

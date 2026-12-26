@@ -4046,9 +4046,10 @@ end
     local NAMES_EN = { [1] = "Normal", [2] = "Fighting", [3] = "Flying", [4] = "Poison", [5] = "Ground", [6] = "Rock",
         [7] = "Bug", [8] = "Ghost", [9] = "Steel", [11] = "Fire", [12] = "Water", [13] = "Grass",
         [14] = "Electric", [15] = "Psychic", [16] = "Ice", [17] = "Dragon", [18] = "Dark", [19] = "Fairy" }
+    -- L'uovo Wonka (43) c'è dalla settimana del 15/12 (ROM_MAP.wonka_egg): nelle altre non esce e non si schiude.
     local SPECIAL = { [20] = "Ban", [21] = "Easy", [22] = "Tera", [23] = "Trick", [24] = "Zeta", [25] = "Sole",
         [26] = "Sketch", [27] = "Birthday", [28] = "Medagliere", [29] = "Future", [30] = "Mega", [31] = "Reroll",
-        [38] = "Diglett", [39] = "Draft" }
+        [38] = "Diglett", [39] = "Draft", [43] = "Wonka" }
     local EXTRA = { [32] = "Rotom", [33] = "Weather", [34] = "Archeo", [35] = "One", [36] = "Pil", [37] = "God", [40] = "Matrix" }
     -- Le fusioni del sito, con i tipi nell'ordine del nome ("Veleno Erba" = 4|13).
     -- shortcut: senza Lotta Volante (2|3), che il sito elenca ma la tabella delle fusioni della patch del 15/12 non ha:
@@ -4063,8 +4064,8 @@ end
     for t = 1, 19 do if NAMES[t] then ORDER[#ORDER + 1] = tostring(t); if t ~= 19 then DROPS[#DROPS + 1] = tostring(t) end end end
     -- Le fusioni non escono più, ma quelle trovate prima della macchina restano nella borsa e si schiudono ancora.
     for _, f in ipairs(FUSIONS) do ORDER[#ORDER + 1] = f[1] .. "-" .. f[2] end
-    for t = 20, 40 do
-        if SPECIAL[t] then ORDER[#ORDER + 1] = tostring(t); DROPS[#DROPS + 1] = tostring(t) end
+    for t = 20, 43 do
+        if SPECIAL[t] then ORDER[#ORDER + 1] = tostring(t); if t ~= 43 or ROM_MAP.wonka_egg then DROPS[#DROPS + 1] = tostring(t) end end
         if EXTRA[t] then ORDER[#ORDER + 1] = tostring(t); EXTRAS[#EXTRAS + 1] = tostring(t) end
     end
     local eggs = { bag = {}, open = nil, pending = nil, note = "" }
@@ -4207,6 +4208,8 @@ end
                 or T("Questo uovo si schiude dall'addetto a destra.", "This egg hatches at the attendant on the right.")
         elseif missing then
             eggs.note = T("Nella borsa non c'è un " .. egg_name(missing) .. ".", "There is no " .. egg_name(missing) .. " in the bag.")
+        elseif key == "43" and not ROM_MAP.wonka_egg then
+            eggs.note = T("Questa settimana della Kaizo non conosce l'Uovo Wonka, che c'è dal 15/12 in poi: ", "This week of the Kaizo does not know the Wonka Egg, which exists from 15/12 on: ") .. still_in_bag(parts)
         else
             local slot = egg.menu == "fusion" and VAR_FUSION or VAR_EGG
             local ok, before = pcall(var, slot)

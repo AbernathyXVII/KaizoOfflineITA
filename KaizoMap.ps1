@@ -143,6 +143,17 @@ public static class KaizoMapEngine {
         return count;
     }
 
+    // Zona Safari (luogo 0x88), mappe all'aperto (tipo 3, «strada»): nell'intestazione il bit 3 di +0x19 dice se da lì si può volare (mappa della
+    // città, tasto R). Poly l'ha tolto a tre e lasciato alla prima. Restituisce quante mappe ha trovato e lo toglie se sono quattro.
+    public static int BlockSafariFly(byte[] rom) {
+        var maps = new List<int>();
+        for (int o = 0; o + 0x1C <= rom.Length; o += 4)
+            if (U16(rom, o + 0x14) == 0x88 && rom[o + 0x17] == 3 && U16(rom, o + 0x1A) == 0
+                && InRom(rom, U32(rom, o)) && InRom(rom, U32(rom, o + 4)) && InRom(rom, U32(rom, o + 8))) maps.Add(o);
+        if (maps.Count == 4) foreach (int o in maps) rom[o + 0x19] &= 0xF7;
+        return maps.Count;
+    }
+
     // Routine che dà lo script di un personaggio della mappa: ne cerca la scheda nell'elenco della mappa (BL) e legge lo script da lì
     // (LDR r0,[r0,#0x10]) senza guardare se l'ha trovata. I Pokémon selvatici che camminano sulla mappa non sono nell'elenco:
     // premendo A davanti a loro parte uno script inesistente, che a volte manda il gioco in crash.
@@ -409,12 +420,15 @@ function Write-KaizoBridgeMap {
     $map['egg_mailbox'] = if ($box -ge 0) { $box } else { $null }
     $shiny = [KaizoMapEngine]::FindShinyGetter($Rom)
     $map['shiny_getter'] = if ($shiny -ge 0) { $shiny } else { $null }
+    # Uovo Wonka (tipo 43), dalla settimana del 15/12: nello script delle uova speciali c'è il confronto fra VAR_4093 e 43.
+    $map['wonka_egg'] = [Text.Encoding]::GetEncoding(28591).GetString($Rom).IndexOf(-join [char[]](0x21, 0x93, 0x40, 43, 0, 6, 1), [StringComparison]::Ordinal) -ge 0
     # Se i negozi non si leggono, il tracker usa il suo catalogo: la ROM parte lo stesso.
     $map['mega_shops'] = try { Get-KaizoMegaShops $Rom $map } catch { $null }
     foreach ($name in $required + 'battle_info', 'weather', 'map_header', 'mapsec_names', 'item_table', 'egg_mailbox') {
         if ($name -in 'startup_cb', 'field_cb' -or $null -eq $map[$name]) { continue }
         $lines.Add("    $name = $(& $hex $map[$name]),")
     }
+    if ($map.wonka_egg) { $lines.Add('    wonka_egg = true,') }
     # Dove si comprano le megapietre in questa ROM: il tracker lo mostra al posto del catalogo, che è di una settimana sola.
     if ($map.mega_shops) { $lines.Add("    mega_shops = '$($map.mega_shops)',") }
     # Valori dei callback di gMain: indirizzi Thumb, con il bit 0 acceso.
