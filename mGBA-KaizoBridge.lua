@@ -86,7 +86,7 @@ do
         return text
     end
 end
-local BRIDGE_REVISION = "R106"
+local BRIDGE_REVISION = "R107"
 local SCRIPT_BUFFER = console:createBuffer("Kaizo Bridge")
 SCRIPT_BUFFER:print("Bridge " .. BRIDGE_REVISION .. " caricato.\n")
 -- Poly ricompila la ROM ogni settimana e gli indirizzi cambiano: il launcher li ritrova
@@ -2496,7 +2496,7 @@ do
         -- Gli indici successivi sono ATK, DEF, SPE, SPA, SPD, ACC, EVA.
         if u8(address + 0x16) ~= 6 then return "" end
         local stages = {}
-        for _, offset in ipairs({ 0x17, 0x18, 0x1A, 0x1B, 0x19 }) do
+        for _, offset in ipairs({ 0x17, 0x18, 0x1A, 0x1B, 0x19, 0x1C, 0x1D }) do
             local value = u8(address + offset)
             if type(value) ~= "number" or value < 0 or value > 12 then return "" end
             stages[#stages + 1] = tostring(value - 6)

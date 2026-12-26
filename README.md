@@ -154,6 +154,8 @@ Per le hack che non consentono salvataggi, il pacchetto include un overlay da st
 2. Se il bridge non si è caricato da solo (il launcher lo dice) o hai aperto mGBA da te: in **mGBA** scegli `Tools` → `Scripting...` → `File` → `Load script...`, quindi carica **`mGBA-KaizoBridge.lua`**. Dalla versione 0.11 mGBA lo carica all'avvio; con la 0.10, che non lo sa fare, il launcher usa quei menu al posto tuo.
 3. L'overlay mostrerà il primo Pokémon valido della squadra live, con PS, livello, natura, statistiche, PP delle mosse e, durante una battaglia, il primo Pokémon avversario rilevato.
 
+Quando in lotta una mossa alza o abbassa una statistica, accanto compaiono il valore di quel momento e una freccia per ogni livello: verde se sale, rossa se scende. Sotto `BST` ci sono anche la precisione (`PREC`) e l'evasione (`EVA`), del tuo Pokémon e dell'avversario: partono da `100%` e, per esempio, un livello in meno vale `75%` e uno in più `133%`. Fuori dalla lotta c'è `—`.
+
 Sopra i due Pokémon, `Pokémon dell'avversario` mostra una Poké Ball per ogni Pokémon dell'allenatore avversario (grigia quando è esausto), oppure `Pokémon selvatico` con un Pokémon selvatico. Negli incontri selvatici confermati indica anche se l'avversario può megaevolvere; se i dati non sono sufficienti mostra `Mega: —` o attende la conferma. Accanto, `Il mio Pokémon` dice se il tuo Pokémon ha una Mega e in quale città trovi la sua megapietra.
 
 Tipo, classe, potenza e precisione delle mosse sono letti dalla ROM: per molte mosse non coincidono con quelli dei giochi più recenti (Lanciafiamme ha potenza 95, non 90; Fascino è di tipo Normale, non Folletto). Potenza e precisione sono quelle del riepilogo del gioco: dove lì ci sono dei trattini, il tracker mostra `—`.
