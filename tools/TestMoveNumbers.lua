@@ -26,4 +26,29 @@ expect('594:20:20:WATER SHURIKEN:0', '594:20:20:WATER SHURIKEN:0:15:100:Water:Ph
 expect("900:1:1:KING'S SHIELD:0", "900:1:1:KING'S SHIELD:0:511:127::")
 expect('0:5:::2', '0:5:::2::::Physical'); expect('', ''); expect(nil, '')
 assert(serialize(nil) == '', 'no Pokemon')
-print('Move data: ROM power, accuracy, type and class, dashes, bit limits, hidden slots and empty rows OK')
+
+-- I PP massimi in lotta: i PP extra vengono dopo le 12 lettere del soprannome, che a +0x3B ha le ultime sue o i resti di uno più lungo.
+local LIVE, bytes = 0x02000452, {}
+local function u16(address) return (bytes[address] or 0) + 256 * (bytes[address + 1] or 0) end
+local function put(address, value, size) for i = 0, size - 1 do bytes[address + i] = math.floor(value / 256 ^ i) % 256 end end
+local read = assert((loadstring or load)('local u8, u16, u32, unsigned32, natures, decoded_move_name, POLY_MOVE_DATA_BASE, POLY_MOVE_DATA_SIZE, POLY_LIVE_BATTLE_PLAYER = ...\n'
+    .. part('local function decoded_move_base_pp(move)', '-- Il nome mostrato nel BattleMon') .. part('local function serialized_move(move, pp, pp_bonuses, slot)', '\nlocal function ')
+    .. '\n' .. part('local function decode_battle_name(read_byte, start)', '\nlocal function ') .. '\n' .. part('local function read_poly_battle_info(address, live_pp)', '-- Fallback per hack')
+    .. '\nreturn read_poly_battle_info'))(function(address) return bytes[address] or 0 end, u16, function() return 7 end, function(value) return value end,
+    { battle = function() return 0 end }, function(id) return 'M' .. id end, TABLE, 0x48, 0)
+for i, move in ipairs({ { 610, 40, 39 }, { 567, 20, 20 }, { 591, 5, 5 }, { 819, 10, 10 } }) do
+    put(LIVE + 8 + 2 * i, move[1], 2); put(LIVE + 0x22 + i, move[3], 1); put(TABLE + move[1] * 0x48 + 0x0E, move[2], 1)
+end
+for offset = 0, 8, 2 do put(LIVE + offset, 30, 2) end
+put(LIVE + 0x28, 36, 2); put(LIVE + 0x2A, 10, 1); put(LIVE + 0x2C, 36, 2)
+local function full_pp(name, after, bonuses, wanted)
+    for i = 0, 12 do bytes[LIVE + 0x30 + i] = i < #name and name:byte(i + 1) - 65 + 0xBB or i == #name and 0xFF or after end
+    bytes[LIVE + 0x3D] = bonuses
+    local mon, found = read(LIVE, true), {}
+    assert(mon and mon.name == name, name .. ': ' .. tostring(mon and mon.name))
+    for pp, max in mon.moves:gmatch(':(%d+):(%d+):M') do found[#found + 1] = pp .. '/' .. max end
+    assert(table.concat(found, ' ') == wanted, name .. ': ' .. table.concat(found, ' '))
+end
+full_pp('BARRASKEWDA', 0, 0, '39/40 20/20 5/5 10/10'); full_pp('CRABOMINABLE', 0, 0, '39/40 20/20 5/5 10/10')
+full_pp('DODUO', 0x6A, 0, '39/40 20/20 5/5 10/10'); full_pp('DODUO', 0x6A, 0xE4, '39/40 20/24 5/7 10/16')
+print('Move data: ROM power, accuracy, type and class, dashes, bit limits, hidden slots, empty rows and full PP in battle OK')

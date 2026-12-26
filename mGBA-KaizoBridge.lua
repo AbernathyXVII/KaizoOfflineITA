@@ -86,7 +86,7 @@ do
         return text
     end
 end
-local BRIDGE_REVISION = "R111"
+local BRIDGE_REVISION = "R112"
 local SCRIPT_BUFFER = console:createBuffer("Kaizo Bridge")
 SCRIPT_BUFFER:print("Bridge " .. BRIDGE_REVISION .. " caricato.\n")
 -- Poly ricompila la ROM ogni settimana e gli indirizzi cambiano: il launcher li ritrova
@@ -1270,7 +1270,8 @@ local function read_poly_battle_info(address, live_pp)
     if name == "Pokémon" or name:find("%?") or level < 1 or level > 100
         or max_hp < 1 or hp > max_hp or atk < 1 or def < 1 or spe < 1 or spa < 1 or spd < 1 then return nil end
     local moves = {}
-    local pp_bonuses = live_pp and u8(address + 0x3B) or nil
+    -- I PP extra dei PP-su sono a +0x3D: il soprannome parte da +0x30 e ha 12 lettere, quindi +0x3B è ancora suo.
+    local pp_bonuses = live_pp and u8(address + 0x3D) or nil
     for i = 0, 3 do
         -- Questo è il record di compatibilità specifico di Poly, non il
         -- BattlePokemon standard: qui la tabella delle mosse parte da +0x0A.
