@@ -13,7 +13,7 @@ $mgbaWindow = [MgbaDockNative]::Find([int]$env:KAIZO_MGBA)
 if ($args[1] -eq 'mGBA' -and $mgbaWindow -eq [IntPtr]::Zero) { return }
 
 $appRoot = Join-Path $env:LOCALAPPDATA 'KaizoIronmonRunDesk'
-# Finestra unica: si può se mGBA è già aperto e disegna il gioco in un riquadro suo (col driver «Software (Qt)» no); se no il tracker si aggancia.
+# Finestra unica: si può se mGBA è già aperto e disegna il gioco in un riquadro suo (col driver «Software (Qt)» solo se l'ha aperto il launcher); se no il tracker si aggancia.
 $singlePath = Join-Path $appRoot 'single-window.txt'
 $canJoin = [MgbaDockNative]::FindPane($mgbaWindow) -ne [IntPtr]::Zero
 $joined = $canJoin -and (Read-TrackerSwitch $singlePath)
