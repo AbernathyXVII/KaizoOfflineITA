@@ -32,7 +32,7 @@ Doppio clic su `Avvia-Run-Desk.cmd`, poi `▶ AVVIA LA ROM`: la ROM è già scel
 
 Per cambiare c'è `QUANDO AVVII LA ROM`, sopra il pulsante. Di partenza c'è `Riprendi l'ultima run`; con `Chiedi ogni volta` decidi quando apri il gioco; con `Comincia una nuova` parti sempre da capo. La scelta resta salvata.
 
-Il numero della beta è scritto in basso a sinistra, nel launcher e nel tracker, per esempio `Beta 11`. È a parte da quello delle versioni ufficiali. Qui non c'è l'avviso quando ne esce una nuova: le beta sono nella pagina [Release](https://github.com/AbernathyXVII/KaizoOfflineITA/releases), con la scritta `Pre-release`.
+Il numero della beta è scritto in basso a sinistra, nel launcher e nel tracker, per esempio `Beta 12`. È a parte da quello delle versioni ufficiali. Quando esce una beta nuova, all'apertura il launcher ti chiede se vuoi scaricarla: con Sì il browser scarica lo ZIP, con No vai avanti con quella che hai. Se cambi idea, accanto al numero c'è `Scarica la Beta …`, anche nel tracker. Per saperlo chiedono a GitHub qual è l'ultima beta; senza internet si vede solo il numero.
 
 Hai scaricato una versione nuova? Chiudi mGBA e fai lo stesso dalla cartella nuova: la run in corso la ritrovi anche lì, e se il tracker di prima è rimasto aperto `▶ AVVIA LA ROM` lo chiude e apre quello nuovo. Finché mGBA resta aperto con quella ROM, invece, il tracker non cambia. Le versioni prima della v1.52 non salvano da sole: se la tua è una di quelle, prima di chiudere mGBA salva lo stato a mano (vedi sotto).
 
