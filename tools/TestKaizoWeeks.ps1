@@ -29,6 +29,7 @@ try {
         if ($known[$week] -and $sha -ne $known[$week]) { throw "ROM del $week diversa da quella nota" }
         $text = Get-Content $map -Raw
         if ($text -notmatch "rom_label = 'startab-$($week -replace '-', '')'" -or $text -notmatch 'egg_mailbox' -or $text -notmatch 'shiny = \{') { throw "Mappa del $week senza nome, uova o shiny" }
+        if (($text -match 'wonka_egg = true') -ne ($week -ge '2026-12-15')) { throw "Uovo Wonka del $week" }
         if ($text -notmatch "mega_shops = '([^']+)'") { throw "Mappa del $week senza i negozi delle megapietre" }
         $sold = @($Matches[1] -split ';' | ForEach-Object { $city, $stones = $_ -split ':'; [pscustomobject]@{ City = $city; Stones = $stones -split ',' } })
         $count = ($sold | ForEach-Object { "$($_.City) $($_.Stones.Count)" }) -join ', '

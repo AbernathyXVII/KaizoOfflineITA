@@ -420,12 +420,15 @@ function Write-KaizoBridgeMap {
     $map['egg_mailbox'] = if ($box -ge 0) { $box } else { $null }
     $shiny = [KaizoMapEngine]::FindShinyGetter($Rom)
     $map['shiny_getter'] = if ($shiny -ge 0) { $shiny } else { $null }
+    # Uovo Wonka (tipo 43), dalla settimana del 15/12: nello script delle uova speciali c'è il confronto fra VAR_4093 e 43.
+    $map['wonka_egg'] = [Text.Encoding]::GetEncoding(28591).GetString($Rom).IndexOf(-join [char[]](0x21, 0x93, 0x40, 43, 0, 6, 1), [StringComparison]::Ordinal) -ge 0
     # Se i negozi non si leggono, il tracker usa il suo catalogo: la ROM parte lo stesso.
     $map['mega_shops'] = try { Get-KaizoMegaShops $Rom $map } catch { $null }
     foreach ($name in $required + 'battle_info', 'weather', 'map_header', 'mapsec_names', 'item_table', 'egg_mailbox') {
         if ($name -in 'startup_cb', 'field_cb' -or $null -eq $map[$name]) { continue }
         $lines.Add("    $name = $(& $hex $map[$name]),")
     }
+    if ($map.wonka_egg) { $lines.Add('    wonka_egg = true,') }
     # Dove si comprano le megapietre in questa ROM: il tracker lo mostra al posto del catalogo, che è di una settimana sola.
     if ($map.mega_shops) { $lines.Add("    mega_shops = '$($map.mega_shops)',") }
     # Valori dei callback di gMain: indirizzi Thumb, con il bit 0 acceso.

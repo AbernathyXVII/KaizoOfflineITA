@@ -70,6 +70,7 @@ Le probabilità non sono quelle del sito, che non le mostra: le hai scelte tu.
 Le differenze del catalogo:
 
 - l'uovo Folletto non c'è più, come sul sito: non esce, ma quello già nella borsa si schiude ancora;
+- l'uovo Wonka, che sul sito sta fra le speciali, c'è dalla settimana del 15/12: le patch di prima non lo conoscono, quindi lì non esce e non si schiude. Dà un Wonka Ticket, da portare nel retro del Poké Market di Smeraldopoli;
 - l'uovo Lotta e l'uovo Volante non si fondono: il sito elenca la loro fusione, ma la patch del 15/12 non ha i suoi Pokémon;
 - gli effetti delle uova speciali ed extra li decide la ROM. Sono stati provati uno per uno fuori dal gioco, ma non tutti in una run vera. L'uovo Easy il gioco non lo schiude più quando l'avventura è avanti (nella prova, con il primo Pokémon al livello 24): in quel caso resta nella borsa.
 

@@ -16,15 +16,15 @@ try {
 
     # Righe sbagliate, tipo 10 (senza uovo), fusioni impossibili e quantità zero vengono ignorate; l'ordine è quello della
     # borsa del bridge (normali, fusioni, poi speciali ed extra per numero). La riga della versione 1 si legge ancora.
-    [IO.File]::WriteAllText($eggBagPath, "version=2`n22=1`n11=2`n10=5`n1=1`nx=3`n13=0`n4-13=1`n4-4=1`n4-10=1`n40=2`n")
+    [IO.File]::WriteAllText($eggBagPath, "version=2`n22=1`n11=2`n10=5`n1=1`nx=3`n13=0`n4-13=1`n4-4=1`n4-10=1`n40=2`n43=1`n")
     $bag = Read-TrackerEggBag -Path $eggBagPath
     $read = ($bag | ForEach-Object { "$($_.Kind)=$($_.Count)" }) -join ' '
-    if ($read -ne '1=1 11=2 4-13=1 22=1 40=2') { throw "Borsa letta male: $read" }
-    if ((($bag | ForEach-Object { $_.Box }) -join ' ') -ne 'normal normal normal special extra') { throw 'Scomparti sbagliati' }
+    if ($read -ne '1=1 11=2 4-13=1 22=1 40=2 43=1') { throw "Borsa letta male: $read" }
+    if ((($bag | ForEach-Object { $_.Box }) -join ' ') -ne 'normal normal normal special extra special') { throw 'Scomparti sbagliati' }
     if ((Get-TrackerEggName '4-13') -ne 'Uovo Veleno Erba' -or (Get-TrackerEggName '19') -ne 'Uovo Folletto' -or (Get-TrackerEggName '39') -ne 'Uovo Draft') { throw 'Nomi delle uova sbagliati' }
     # Salvataggio interrotto: resta solo il .tmp.
     [IO.File]::Move($eggBagPath, "$eggBagPath.tmp")
-    if ((Read-TrackerEggBag -Path $eggBagPath).Count -ne 5) { throw 'Il .tmp rimasto non viene letto' }
+    if ((Read-TrackerEggBag -Path $eggBagPath).Count -ne 6) { throw 'Il .tmp rimasto non viene letto' }
     [IO.File]::Move("$eggBagPath.tmp", $eggBagPath)
 
     function Write-Live($menu, $note = '', $kind = $null) {
@@ -59,14 +59,14 @@ try {
     Show-TrackerExtrasView -State $script:trackerExtras -Key 'eggBag'
     $texts = @(Get-Texts $script:trackerExtras.Content.Child)
     $rows = @($texts | Where-Object { $_ -match '  ×\d+$' })
-    if (($rows -join ' | ') -ne 'Uovo Tera  ×1 | Uovo Normale  ×1 | Uovo Fuoco  ×2 | Uovo Veleno Erba  ×1 | Uovo Matrix  ×2') { throw "Righe della borsa: $($rows -join ' | ')" }
+    if (($rows -join ' | ') -ne 'Uovo Tera  ×1 | Uovo Wonka  ×1 | Uovo Normale  ×1 | Uovo Fuoco  ×2 | Uovo Veleno Erba  ×1 | Uovo Matrix  ×2') { throw "Righe della borsa: $($rows -join ' | ')" }
     # Scomparti nell'ordine del sito, le normali divise in singole e fusioni, una linea fra uno scomparto e l'altro.
     $layout = @($texts | Where-Object { $_ -match '^Uov[oa] |^(Singole|Fusioni)$' -and $_ -notmatch '^Uova speciali ed' }) -join ' | '
-    if ($layout -ne 'Uova speciali  1 / 6 | Uovo Tera  ×1 | Uova normali  4 / 16 | Singole | Uovo Normale  ×1 | Uovo Fuoco  ×2 | Fusioni | Uovo Veleno Erba  ×1 | Uova extra  2 / 6 | Uovo Matrix  ×2') { throw "Scomparti: $layout" }
+    if ($layout -ne 'Uova speciali  2 / 6 | Uovo Tera  ×1 | Uovo Wonka  ×1 | Uova normali  4 / 16 | Singole | Uovo Normale  ×1 | Uovo Fuoco  ×2 | Fusioni | Uovo Veleno Erba  ×1 | Uova extra  2 / 6 | Uovo Matrix  ×2') { throw "Scomparti: $layout" }
     $lines = @($script:trackerExtras.Content.Child.Children | Where-Object { $_ -is [Windows.Controls.ScrollViewer] } | ForEach-Object { $_.Content.Children } | Where-Object { $_ -is [Windows.Controls.Border] })
     if ($lines.Count -ne 2) { throw "Linee fra gli scomparti: $($lines.Count)" }
     $buttons = Get-Buttons
-    if ($buttons.Count -ne 10 -or @($buttons | Where-Object { $_.Content -eq 'Schiudi' -and $_.IsEnabled }).Count) { throw 'Schiudi attivo lontano dall''addetto' }
+    if ($buttons.Count -ne 12 -or @($buttons | Where-Object { $_.Content -eq 'Schiudi' -and $_.IsEnabled }).Count) { throw 'Schiudi attivo lontano dall''addetto' }
     Click (Get-Hatch 'Uovo Normale  ×1').Delete
     if ([IO.File]::ReadAllText($eggRequestPath) -ne "delete=1`n") { throw 'Elimina non ha scritto la richiesta' }
     Click (Get-Hatch 'Uovo Veleno Erba  ×1').Delete
@@ -86,6 +86,8 @@ try {
     Click (Get-Hatch 'Uovo Tera  ×1').Hatch
     if ([IO.File]::ReadAllText($eggRequestPath) -ne "hatch=22`nopen=5176`n") { throw 'Richiesta di schiusa del Tera' }
     if (-not ($global:eggAsked[-1] -match 'lo decide il gioco')) { throw 'Domanda di conferma dello speciale' }
+    Click (Get-Hatch 'Uovo Wonka  ×1').Hatch
+    if ([IO.File]::ReadAllText($eggRequestPath) -ne "hatch=43`nopen=5176`n" -or $global:eggAsked[-1] -notmatch 'Wonka Ticket.*Poké Market') { throw 'Richiesta o domanda dell''Uovo Wonka' }
     Remove-Item $eggRequestPath
 
     # Addetto a sinistra: la macchina delle fusioni. Scegli mette il primo uovo singolo nella macchina, Fondi resta acceso
@@ -127,7 +129,7 @@ try {
     [IO.File]::WriteAllText($eggBagPath, "version=2`n1=1`n11=1`n")
     Write-Live '' 'Dall''Uovo Fuoco è nato HEATMOR (Lv 8)!' ''
     $texts = @(Get-Texts $script:trackerExtras.Content.Child)
-    if ($texts -notcontains 'Uovo Fuoco  ×1' -or $texts -notcontains 'Dall''Uovo Fuoco è nato HEATMOR (Lv 8)!' -or $texts -contains 'Uova speciali  1 / 6' -or $texts -notcontains 'Uova speciali  0 / 6' -or $texts -contains 'Fusioni') { throw "Scheda non ridisegnata: $($texts -join ' | ')" }
+    if ($texts -notcontains 'Uovo Fuoco  ×1' -or $texts -notcontains 'Dall''Uovo Fuoco è nato HEATMOR (Lv 8)!' -or $texts -contains 'Uova speciali  2 / 6' -or $texts -notcontains 'Uova speciali  0 / 6' -or $texts -contains 'Fusioni') { throw "Scheda non ridisegnata: $($texts -join ' | ')" }
     Show-TrackerExtrasView -State $script:trackerExtras -Key 'tracker'
     Write-Live '' 'Hai trovato un Uovo Acqua!' ''
     if ($script:trackerExtras.ActiveView -ne 'tracker') { throw 'La borsa si è riaperta senza l''addetto' }
