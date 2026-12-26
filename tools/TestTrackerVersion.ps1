@@ -1,20 +1,22 @@
-﻿# Versione in basso a sinistra: il numero, l'avviso solo se la Release è più nuova, niente senza internet e lo ZIP al clic.
+﻿# Versione in basso a sinistra: il numero, l'avviso solo se la Release è più nuova, niente senza internet e lo ZIP al clic. Nel launcher, anche la domanda.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 . (Join-Path $PSScriptRoot '..\TrackerLanguage.ps1'); $global:TrackerLanguage = 'it'   # la prova controlla i testi in italiano
-. (Join-Path $PSScriptRoot '..\TrackerVersion.ps1')
+# La domanda del launcher risponde da sola: qui non si aprono finestre.
+Add-Type 'public static class Question { public static string Answer = "No"; public static object[] Asked; public static string Show(params object[] a) { Asked = a; return Answer; } }'
+. ([scriptblock]::Create([IO.File]::ReadAllText((Join-Path $PSScriptRoot '..\TrackerVersion.ps1')).Replace('[System.Windows.MessageBox]', '[Question]')))
 if ($global:TrackerVersion -notmatch '^\d+\.\d+$') { throw "Not a version with two numbers: $global:TrackerVersion" }
 $global:TrackerVersion = '1.53'
 
 # Un GitHub finto che risponde una volta sola col rimando indicato; senza rimando non risponde nessuno, come quando manca internet.
 # Aspetta l'avviso al massimo $Wait millisecondi.
-function Get-Label([string]$Location, [int]$Wait) {
+function Get-Label([string]$Location, [int]$Wait, $Window) {
     $server = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0); $server.Start()
     $global:TrackerReleases = "http://127.0.0.1:$($server.LocalEndpoint.Port)/releases/latest"
     if (-not $Location) { $server.Stop() }
     $label = [Windows.Controls.TextBlock]::new()
     $watch = [Diagnostics.Stopwatch]::StartNew()
-    Show-TrackerVersion $label
+    Show-TrackerVersion $label $Window
     if ($watch.Elapsed.TotalSeconds -gt 2) { throw 'The window waits for the network' }
     if ($label.Text -cne 'v1.53') { throw "The number is not shown at once: $($label.Text)" }
     if ($Location) {
@@ -44,4 +46,20 @@ foreach ($new in '1.53.1', '1.54', '1.100', '2.0') {
 function global:Start-Process { $global:opened = $args -join ' ' }
 $label.Inlines.LastInline.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Documents.Hyperlink]::ClickEvent))
 if ($global:opened -cne "$global:TrackerReleases/download/KaizoOfflineITA.zip") { throw "The link opens $global:opened" }
-'Version: number, notice for newer releases only, no internet and download link OK'
+if ([Question]::Asked) { throw 'The tracker asks too' }
+
+# Il launcher, che passa la sua finestra, lo chiede: con No si va avanti, con Sì si scarica. Se non è in primo piano aspetta.
+$launcher = [pscustomobject]@{ IsActive = $true }
+foreach ($answer in 'No', 'Yes') {
+    [Question]::Answer = $answer; [Question]::Asked = $null; $global:opened = $null
+    $label = Get-Label "$page/tag/v1.54" 10000 $launcher
+    if ([Question]::Asked[0] -ne $launcher -or [Question]::Asked[1] -notlike 'È uscita una versione nuova, la v1.54 (questa è la v1.53). Vuoi scaricarla?*' -or (Get-Text $label) -cne 'v1.53 · Scarica la v1.54') { throw "Question: $([Question]::Asked[1])" }
+    if ($global:opened -cne $(if ($answer -eq 'Yes') { "$global:TrackerReleases/download/KaizoOfflineITA.zip" })) { throw "$answer opens $global:opened" }
+}
+[Question]::Asked = $null
+$null = Get-Label "$page/tag/v1.53" 600 $launcher; if ([Question]::Asked) { throw 'Question with the same version' }
+$launcher.IsActive = $false
+$null = Get-Label "$page/tag/v1.54" 600 $launcher; if ([Question]::Asked) { throw 'Question over another window' }
+$launcher.IsActive = $true
+$null = Get-Label '' 600; if (-not [Question]::Asked) { throw 'No question once the launcher is back in front' }
+'Version: number, notice for newer releases only, no internet, download link and question in the launcher OK'

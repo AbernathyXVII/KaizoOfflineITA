@@ -271,7 +271,7 @@ $controls = @{}
 $languageBox = New-TrackerLanguageBox -ScriptPath $PSCommandPath -Window $window
 $languageBox.Margin = '0,0,12,0'
 $window.FindName('HeaderRight').Children.Insert(0, $languageBox)
-Show-TrackerVersion $window.FindName('Version')
+Show-TrackerVersion $window.FindName('Version') $window
 
 $controls.EmulatorPath.Text = [string]$settings.EmulatorPath
 $controls.FireRedPath.Text = [string]$settings.FireRedPath
