@@ -125,11 +125,12 @@ Il launcher non contiene ROM. Contiene le patch `.mxp` di StartAB, una per setti
 - La patch del 3/11/2026 è rifatta dalla ROM già patchata da Poly di quella settimana, perché la `.mxp` non c'era più: dà la stessa ROM byte per byte.
 - La prima volta che avvii la settimana della vecchia ROM unica `KaizoOfflineITA.gba`, il suo salvataggio e i suoi stati vengono copiati accanto alla ROM nuova.
 - Le ROM e i salvataggi restano sul tuo PC: non vanno mai nel repository. Le patch sono di Poly: chi riceve il repository riceve anche loro.
-- I dati scritti a mano nel tracker (guida, megapietre, evoluzioni) sono di una settimana sola: per le altre potrebbero non tornare.
+- La guida e le evoluzioni del tracker sono scritte a mano su una settimana sola: per le altre potrebbero non tornare. Le città delle megapietre invece sono quelle della settimana che giochi, lette dai negozi della ROM.
 
 Poly aggiorna la patch ogni settimana e ricompila la ROM, quindi tutto si sposta. Il launcher ritrova da solo:
 
 - la tabella dei livelli dello scouting, i due saggi, l'inizio della schermata «Save failed» e la routine che dà lo script dei personaggi, per rifare le stesse modifiche;
+- i negozi che vendono le megapietre, per dire nel tracker in quali città si trovano;
 - gli indirizzi che servono al bridge, confrontando il codice con le impronte di `KaizoSignatures.json` (solo hash). Li scrive in `%LOCALAPPDATA%\KaizoIronmonRunDesk\KaizoOfflineITA-map.lua` ogni volta che premi `AVVIA LA ROM`; il bridge legge quel file e non funziona su una ROM diversa da quella per cui è stato scritto.
 
 Se qualcosa non si ritrova, il launcher lo dice invece di creare una ROM sbagliata. Il pronostico dello starter del rivale replica una routine di Poly: se Poly la cambia, resta spento finché non si aggiornano le firme in `KaizoSignatures.json`. Con la patch del 15/12/2026 la routine è compilata in modo diverso ma dà gli stessi risultati, e il pronostico funziona.
@@ -156,7 +157,7 @@ Per le hack che non consentono salvataggi, il pacchetto include un overlay da st
 
 Quando in lotta una mossa alza o abbassa una statistica, accanto compaiono il valore di quel momento e una freccia per ogni livello: verde se sale, rossa se scende. Sotto `BST` ci sono anche la precisione (`PREC`) e l'evasione (`EVA`), del tuo Pokémon e dell'avversario: partono da `100%` e, per esempio, un livello in meno vale `75%` e uno in più `133%`. Fuori dalla lotta c'è `—`.
 
-Sopra i due Pokémon, `Pokémon dell'avversario` mostra una Poké Ball per ogni Pokémon dell'allenatore avversario (grigia quando è esausto), oppure `Pokémon selvatico` con un Pokémon selvatico. Negli incontri selvatici confermati indica anche se l'avversario può megaevolvere; se i dati non sono sufficienti mostra `Mega: —` o attende la conferma. Accanto, `Il mio Pokémon` dice se il tuo Pokémon ha una Mega, anche quando si è già megaevoluto, e in quale città trovi la sua megapietra (a Rayquaza non serve: gli basta la mossa Ascesa del Drago).
+Sopra i due Pokémon, `Pokémon dell'avversario` mostra una Poké Ball per ogni Pokémon dell'allenatore avversario (grigia quando è esausto), oppure `Pokémon selvatico` con un Pokémon selvatico. Negli incontri selvatici confermati indica anche se l'avversario può megaevolvere; se i dati non sono sufficienti mostra `Mega: —` o attende la conferma. Accanto, `Il mio Pokémon` dice se il tuo Pokémon ha una Mega, anche quando si è già megaevoluto, e in quali città si compra la sua megapietra nella settimana che giochi (a Rayquaza non serve: gli basta la mossa Ascesa del Drago).
 
 Tipo, classe, potenza e precisione delle mosse sono letti dalla ROM: per molte mosse non coincidono con quelli dei giochi più recenti (Lanciafiamme ha potenza 95, non 90; Fascino è di tipo Normale, non Folletto). Potenza e precisione sono quelle del riepilogo del gioco: dove lì ci sono dei trattini, il tracker mostra `—`.
 

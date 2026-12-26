@@ -86,7 +86,7 @@ do
         return text
     end
 end
-local BRIDGE_REVISION = "R110"
+local BRIDGE_REVISION = "R111"
 local SCRIPT_BUFFER = console:createBuffer("Kaizo Bridge")
 SCRIPT_BUFFER:print("Bridge " .. BRIDGE_REVISION .. " caricato.\n")
 -- Poly ricompila la ROM ogni settimana e gli indirizzi cambiano: il launcher li ritrova
@@ -3401,6 +3401,7 @@ local function write_snapshot()
         local saved_preview = battle_conditions.starter_recorder.mine()
         output:write("starterpreview=" .. (saved_preview ~= "" and saved_preview or (preview_ok and preview or "")) .. "\n")
         output:write("rivalstarter=" .. battle_conditions.starter_recorder.rival() .. "\n")
+        output:write("megashops=" .. (ROM_MAP.mega_shops or "") .. "\n")
         output:write("player=" .. serialize(player) .. "\n")
         output:write("enemy=" .. serialize(enemy) .. "\n")
         output:write("playeritem=" .. battle_conditions.held_item(player) .. "\n")
