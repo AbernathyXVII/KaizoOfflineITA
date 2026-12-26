@@ -60,10 +60,12 @@ function Get-TrackerMegaCityName($City) {
     return L $labels[[string]$City.id] ([string]$City.name)
 }
 
-# Megapietre di una specie (numero della ROM, come nel catalogo) con la città dove si trovano; '' se non ha una Mega.
+# Megapietre di una specie, anche già Mega (numeri della ROM, come nel catalogo), con la città dove si trovano; '' se non ha una Mega.
 function Get-TrackerMegaStones($State, [int]$Species) {
+    # Rayquaza non usa una megapietra: gli basta la mossa.
+    if ($Species -in 384, 953) { return (L 'con la mossa' 'with the move') + ' ' + (Get-TrackerMoveName 'Dragon Ascent') }
     $stones = foreach ($city in $State.Data.mega) {
-        $names = @($city.items | Where-Object { [int]$_.speciesId -eq $Species } | ForEach-Object { Get-TrackerItemName ([string]$_.name) })
+        $names = @($city.items | Where-Object { $_.speciesIds -contains $Species } | ForEach-Object { Get-TrackerItemName ([string]$_.name) })
         if (-not $names) { continue }
         $town = Get-TrackerMegaCityName $city
         ($names -join (L ' e ' ' and ')) + ' ' + (L $(if ($town -match '^A') { 'ad' } else { 'a' }) 'in') + ' ' + $town

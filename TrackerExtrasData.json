@@ -11,42 +11,42 @@
           "id": "ABOMASITE",
           "name": "Abomasite",
           "icon": "abomasite.png",
-          "speciesId": 460,
+          "speciesIds": [460, 949],
           "pokemon": "Abomasnow"
         },
         {
           "id": "BEEDRILLITE",
           "name": "Beedrillite",
           "icon": "beedrillite.png",
-          "speciesId": 15,
+          "speciesIds": [15, 910],
           "pokemon": "Beedrill"
         },
         {
           "id": "CAMERUPTITE",
           "name": "Cameruptite",
           "icon": "cameruptite.png",
-          "speciesId": 323,
+          "speciesIds": [323, 937],
           "pokemon": "Camerupt"
         },
         {
           "id": "CHIMECHITE",
           "name": "Chimechite",
           "icon": "chimechite.png",
-          "speciesId": 358,
+          "speciesIds": [358, 1555],
           "pokemon": "Chimecho"
         },
         {
           "id": "MEDICHAMITE",
           "name": "Medichamite",
           "icon": "medichamite.png",
-          "speciesId": 308,
+          "speciesIds": [308, 934],
           "pokemon": "Medicham"
         },
         {
           "id": "SABLENITE",
           "name": "Sablenite",
           "icon": "sablenite.png",
-          "speciesId": 302,
+          "speciesIds": [302, 931],
           "pokemon": "Sableye"
         }
       ]
@@ -59,168 +59,168 @@
           "id": "ABSOLITE",
           "name": "Absolite",
           "icon": "absolite.png",
-          "speciesId": 359,
+          "speciesIds": [359, 940, 1556],
           "pokemon": "Absol"
         },
         {
           "id": "AGGRONITE",
           "name": "Aggronite",
           "icon": "aggronite.png",
-          "speciesId": 306,
+          "speciesIds": [306, 933],
           "pokemon": "Aggron"
         },
         {
           "id": "BANETTITE",
           "name": "Banettite",
           "icon": "banettite.png",
-          "speciesId": 354,
+          "speciesIds": [354, 939],
           "pokemon": "Banette"
         },
         {
           "id": "BARBARACITE",
           "name": "Barbaracite",
           "icon": "barbaracite.png",
-          "speciesId": 689,
+          "speciesIds": [689, 1546],
           "pokemon": "Barbaracle"
         },
         {
           "id": "CHESNAUGHTITE",
           "name": "Chesnaughtite",
           "icon": "chesnaughtite.png",
-          "speciesId": 652,
+          "speciesIds": [652, 1538],
           "pokemon": "Chesnaught"
         },
         {
           "id": "CRABOMINITE",
           "name": "Crabominite",
           "icon": "crabominite.png",
-          "speciesId": 740,
+          "speciesIds": [740, 1563],
           "pokemon": "Crabominable"
         },
         {
           "id": "FALINKSITE",
           "name": "Falinksite",
           "icon": "falinksite.png",
-          "speciesId": 870,
+          "speciesIds": [870, 1549],
           "pokemon": "Falinks"
         },
         {
           "id": "FROSLASSITE",
           "name": "Froslassite",
           "icon": "froslassite.png",
-          "speciesId": 478,
+          "speciesIds": [478, 1531],
           "pokemon": "Froslass"
         },
         {
           "id": "GLALITITE",
           "name": "Glalitite",
           "icon": "glalitite.png",
-          "speciesId": 362,
+          "speciesIds": [362, 941],
           "pokemon": "Glalie"
         },
         {
           "id": "GOLURKITE",
           "name": "Golurkite",
           "icon": "golurkite.png",
-          "speciesId": 623,
+          "speciesIds": [623, 1560],
           "pokemon": "Golurk"
         },
         {
           "id": "HERACRONITE",
           "name": "Heracronite",
           "icon": "heracronite.png",
-          "speciesId": 214,
+          "speciesIds": [214, 924],
           "pokemon": "Heracross"
         },
         {
           "id": "LOPUNNITE",
           "name": "Lopunnite",
           "icon": "lopunnite.png",
-          "speciesId": 428,
+          "speciesIds": [428, 946],
           "pokemon": "Lopunny"
         },
         {
           "id": "MALAMARITE",
           "name": "Malamarite",
           "icon": "malamarite.png",
-          "speciesId": 687,
+          "speciesIds": [687, 1542],
           "pokemon": "Malamar"
         },
         {
           "id": "MANECTITE",
           "name": "Manectite",
           "icon": "manectite.png",
-          "speciesId": 310,
+          "speciesIds": [310, 935],
           "pokemon": "Manectric"
         },
         {
           "id": "MEOWSTICITE",
           "name": "Meowsticite",
           "icon": "meowsticite.png",
-          "speciesId": 678,
+          "speciesIds": [678, 1155, 1561, 1562],
           "pokemon": "Meowstic"
         },
         {
           "id": "PIDGEOTITE",
           "name": "Pidgeotite",
           "icon": "pidgeotite.png",
-          "speciesId": 18,
+          "speciesIds": [18, 911],
           "pokemon": "Pidgeot"
         },
         {
           "id": "PINSIRITE",
           "name": "Pinsirite",
           "icon": "pinsirite.png",
-          "speciesId": 127,
+          "speciesIds": [127, 916],
           "pokemon": "Pinsir"
         },
         {
           "id": "SCOLIPITE",
           "name": "Scolipite",
           "icon": "scolipite.png",
-          "speciesId": 545,
+          "speciesIds": [545, 1534],
           "pokemon": "Scolipede"
         },
         {
           "id": "SCIZORITE",
           "name": "Scizorite",
           "icon": "scizorite.png",
-          "speciesId": 212,
+          "speciesIds": [212, 923],
           "pokemon": "Scizor"
         },
         {
           "id": "SCOVILLAINITE",
           "name": "Scovillainite",
           "icon": "scovillainite.png",
-          "speciesId": 1340,
+          "speciesIds": [1340, 1567],
           "pokemon": "Scovillain"
         },
         {
           "id": "SHARPEDONITE",
           "name": "Sharpedonite",
           "icon": "sharpedonite.png",
-          "speciesId": 319,
+          "speciesIds": [319, 936],
           "pokemon": "Sharpedo"
         },
         {
           "id": "TATSUGIRINITE",
           "name": "Tatsugirinite",
           "icon": "tatsugirinite.png",
-          "speciesId": 1367,
+          "speciesIds": [1367, 1368, 1369, 1569, 1570, 1571],
           "pokemon": "Tatsugiri"
         },
         {
           "id": "TYRANITARITE",
           "name": "Tyranitarite",
           "icon": "tyranitarite.png",
-          "speciesId": 248,
+          "speciesIds": [248, 926],
           "pokemon": "Tyranitar"
         },
         {
           "id": "VICTREEBELITE",
           "name": "Victreebelite",
           "icon": "victreebelite.png",
-          "speciesId": 71,
+          "speciesIds": [71, 1525],
           "pokemon": "Victreebel"
         }
       ]
@@ -233,154 +233,154 @@
           "id": "ABSOLITE_Z",
           "name": "Absolite Z",
           "icon": "absolite_z.png",
-          "speciesId": 359,
+          "speciesIds": [359, 940, 1556],
           "pokemon": "Absol"
         },
         {
           "id": "AERODACTYLITE",
           "name": "Aerodactylite",
           "icon": "aerodactylite.png",
-          "speciesId": 142,
+          "speciesIds": [142, 918],
           "pokemon": "Aerodactyl"
         },
         {
           "id": "ALAKAZITE",
           "name": "Alakazite",
           "icon": "alakazite.png",
-          "speciesId": 65,
+          "speciesIds": [65, 912],
           "pokemon": "Alakazam"
         },
         {
           "id": "AMPHAROSITE",
           "name": "Ampharosite",
           "icon": "ampharosite.png",
-          "speciesId": 181,
+          "speciesIds": [181, 921],
           "pokemon": "Ampharos"
         },
         {
           "id": "CHARIZARDITE_Y",
           "name": "Charizardite Y",
           "icon": "charizardite_y.png",
-          "speciesId": 6,
+          "speciesIds": [6, 907, 908, 1491],
           "pokemon": "Charizard"
         },
         {
           "id": "DRAGALGITE",
           "name": "Dragalgite",
           "icon": "dragalgite.png",
-          "speciesId": 691,
+          "speciesIds": [691, 1543],
           "pokemon": "Dragalge"
         },
         {
           "id": "DRAMPANITE",
           "name": "Drampanite",
           "icon": "drampanite.png",
-          "speciesId": 780,
+          "speciesIds": [780, 1548],
           "pokemon": "Drampa"
         },
         {
           "id": "GENGARITE",
           "name": "Gengarite",
           "icon": "gengarite.png",
-          "speciesId": 94,
+          "speciesIds": [94, 914, 1496],
           "pokemon": "Gengar"
         },
         {
           "id": "GLIMMORANITE",
           "name": "Glimmoranite",
           "icon": "glimmoranite.png",
-          "speciesId": 1359,
+          "speciesIds": [1359, 1572],
           "pokemon": "Glimmora"
         },
         {
           "id": "GYARADOSITE",
           "name": "Gyaradosite",
           "icon": "gyaradosite.png",
-          "speciesId": 130,
+          "speciesIds": [130, 917],
           "pokemon": "Gyarados"
         },
         {
           "id": "HAWLUCHANITE",
           "name": "Hawluchanite",
           "icon": "hawluchanite.png",
-          "speciesId": 701,
+          "speciesIds": [701, 1544],
           "pokemon": "Hawlucha"
         },
         {
           "id": "HOUNDOOMINITE",
           "name": "Houndoominite",
           "icon": "houndoominite.png",
-          "speciesId": 229,
+          "speciesIds": [229, 925],
           "pokemon": "Houndoom"
         },
         {
           "id": "KANGASKHANITE",
           "name": "Kangaskhanite",
           "icon": "kangaskhanite.png",
-          "speciesId": 115,
+          "speciesIds": [115, 915],
           "pokemon": "Kangaskhan"
         },
         {
           "id": "PYROARITE",
           "name": "Pyroarite",
           "icon": "pyroarite.png",
-          "speciesId": 668,
+          "speciesIds": [668, 1541],
           "pokemon": "Pyroar"
         },
         {
           "id": "RAICHUNITE_X",
           "name": "Raichunite X",
           "icon": "raichunite_x.png",
-          "speciesId": 26,
+          "speciesIds": [26, 1553, 1554],
           "pokemon": "Raichu"
         },
         {
           "id": "RAICHUNITE_Y",
           "name": "Raichunite Y",
           "icon": "raichunite_y.png",
-          "speciesId": 26,
+          "speciesIds": [26, 1553, 1554],
           "pokemon": "Raichu"
         },
         {
           "id": "SCEPTILITE",
           "name": "Sceptilite",
           "icon": "sceptilite.png",
-          "speciesId": 254,
+          "speciesIds": [254, 927],
           "pokemon": "Sceptile"
         },
         {
           "id": "SCRAFTINITE",
           "name": "Scraftinite",
           "icon": "scraftinite.png",
-          "speciesId": 560,
+          "speciesIds": [560, 1535],
           "pokemon": "Scrafty"
         },
         {
           "id": "SKARMORITE",
           "name": "Skarmorite",
           "icon": "skarmorite.png",
-          "speciesId": 227,
+          "speciesIds": [227, 1530],
           "pokemon": "Skarmory"
         },
         {
           "id": "SLOWBRONITE",
           "name": "Slowbronite",
           "icon": "slowbronite.png",
-          "speciesId": 80,
+          "speciesIds": [80, 913],
           "pokemon": "Slowbro"
         },
         {
           "id": "STARAPTITE",
           "name": "Staraptite",
           "icon": "staraptite.png",
-          "speciesId": 398,
+          "speciesIds": [398, 1557],
           "pokemon": "Staraptor"
         },
         {
           "id": "SWAMPERTITE",
           "name": "Swampertite",
           "icon": "swampertite.png",
-          "speciesId": 260,
+          "speciesIds": [260, 929],
           "pokemon": "Swampert"
         }
       ]
@@ -393,147 +393,147 @@
           "id": "BLAZIKENITE",
           "name": "Blazikenite",
           "icon": "blazikenite.png",
-          "speciesId": 257,
+          "speciesIds": [257, 928],
           "pokemon": "Blaziken"
         },
         {
           "id": "BLASTOISINITE",
           "name": "Blastoisinite",
           "icon": "blastoisinite.png",
-          "speciesId": 9,
+          "speciesIds": [9, 909, 1490],
           "pokemon": "Blastoise"
         },
         {
           "id": "CHANDELURITE",
           "name": "Chandelurite",
           "icon": "chandelurite.png",
-          "speciesId": 609,
+          "speciesIds": [609, 1537],
           "pokemon": "Chandelure"
         },
         {
           "id": "CHARIZARDITE_X",
           "name": "Charizardite X",
           "icon": "charizardite_x.png",
-          "speciesId": 6,
+          "speciesIds": [6, 907, 908, 1491],
           "pokemon": "Charizard"
         },
         {
           "id": "DELPHOXITE",
           "name": "Delphoxite",
           "icon": "delphoxite.png",
-          "speciesId": 655,
+          "speciesIds": [655, 1539],
           "pokemon": "Delphox"
         },
         {
           "id": "DRAGONINITE",
           "name": "Dragoninite",
           "icon": "dragoninite.png",
-          "speciesId": 149,
+          "speciesIds": [149, 1527],
           "pokemon": "Dragonite"
         },
         {
           "id": "EELEKTROSSITE",
           "name": "Eelektrossite",
           "icon": "eelektrossite.png",
-          "speciesId": 604,
+          "speciesIds": [604, 1536],
           "pokemon": "Eelektross"
         },
         {
           "id": "EMBOARITE",
           "name": "Emboarite",
           "icon": "emboarite.png",
-          "speciesId": 500,
+          "speciesIds": [500, 1532],
           "pokemon": "Emboar"
         },
         {
           "id": "EXCADRITE",
           "name": "Excadrite",
           "icon": "excadrite.png",
-          "speciesId": 530,
+          "speciesIds": [530, 1533],
           "pokemon": "Excadrill"
         },
         {
           "id": "FERALIGITE",
           "name": "Feraligite",
           "icon": "feraligite.png",
-          "speciesId": 160,
+          "speciesIds": [160, 1529],
           "pokemon": "Feraligatr"
         },
         {
           "id": "GALLADITE",
           "name": "Galladite",
           "icon": "galladite.png",
-          "speciesId": 475,
+          "speciesIds": [475, 950],
           "pokemon": "Gallade"
         },
         {
           "id": "GARCHOMPITE",
           "name": "Garchompite",
           "icon": "garchompite.png",
-          "speciesId": 445,
+          "speciesIds": [445, 947, 1558],
           "pokemon": "Garchomp"
         },
         {
           "id": "GOLISOPITE",
           "name": "Golisopite",
           "icon": "golisopite.png",
-          "speciesId": 768,
+          "speciesIds": [768, 1564],
           "pokemon": "Golisopod"
         },
         {
           "id": "GRENINJITE",
           "name": "Greninjite",
           "icon": "greninjite.png",
-          "speciesId": 658,
+          "speciesIds": [658, 1540],
           "pokemon": "Greninja"
         },
         {
           "id": "HEATRANITE",
           "name": "Heatranite",
           "icon": "heatranite.png",
-          "speciesId": 485,
+          "speciesIds": [485, 1550],
           "pokemon": "Heatran"
         },
         {
           "id": "LUCARIONITE",
           "name": "Lucarionite",
           "icon": "lucarionite.png",
-          "speciesId": 448,
+          "speciesIds": [448, 948, 1559],
           "pokemon": "Lucario"
         },
         {
           "id": "LUCARIONITE_Z",
           "name": "Lucarionite Z",
           "icon": "lucarionite_z.png",
-          "speciesId": 448,
+          "speciesIds": [448, 948, 1559],
           "pokemon": "Lucario"
         },
         {
           "id": "SALAMENCITE",
           "name": "Salamencite",
           "icon": "salamencite.png",
-          "speciesId": 373,
+          "speciesIds": [373, 942],
           "pokemon": "Salamence"
         },
         {
           "id": "STARMINITE",
           "name": "Starminite",
           "icon": "starminite.png",
-          "speciesId": 121,
+          "speciesIds": [121, 1526],
           "pokemon": "Starmie"
         },
         {
           "id": "STEELIXITE",
           "name": "Steelixite",
           "icon": "steelixite.png",
-          "speciesId": 208,
+          "speciesIds": [208, 922],
           "pokemon": "Steelix"
         },
         {
           "id": "VENUSAURITE",
           "name": "Venusaurite",
           "icon": "venusaurite.png",
-          "speciesId": 3,
+          "speciesIds": [3, 906, 1489],
           "pokemon": "Venusaur"
         }
       ]
@@ -546,56 +546,56 @@
           "id": "BAXCALIBRITE",
           "name": "Baxcalibrite",
           "icon": "baxcalibrite.png",
-          "speciesId": 1390,
+          "speciesIds": [1390, 1568],
           "pokemon": "Baxcalibur"
         },
         {
           "id": "DARKRANITE",
           "name": "Darkranite",
           "icon": "darkranite.png",
-          "speciesId": 491,
+          "speciesIds": [491, 1551],
           "pokemon": "Darkrai"
         },
         {
           "id": "LATIASITE",
           "name": "Latiasite",
           "icon": "latiasite.png",
-          "speciesId": 380,
+          "speciesIds": [380, 944],
           "pokemon": "Latias"
         },
         {
           "id": "LATIOSITE",
           "name": "Latiosite",
           "icon": "latiosite.png",
-          "speciesId": 381,
+          "speciesIds": [381, 945],
           "pokemon": "Latios"
         },
         {
           "id": "METAGROSSITE",
           "name": "Metagrossite",
           "icon": "metagrossite.png",
-          "speciesId": 376,
+          "speciesIds": [376, 943],
           "pokemon": "Metagross"
         },
         {
           "id": "MEWTWONITE_X",
           "name": "Mewtwonite X",
           "icon": "mewtwonite_x.png",
-          "speciesId": 150,
+          "speciesIds": [150, 919, 920],
           "pokemon": "Mewtwo"
         },
         {
           "id": "MEWTWONITE_Y",
           "name": "Mewtwonite Y",
           "icon": "mewtwonite_y.png",
-          "speciesId": 150,
+          "speciesIds": [150, 919, 920],
           "pokemon": "Mewtwo"
         },
         {
           "id": "ZERAORITE",
           "name": "Zeraorite",
           "icon": "zeraorite.png",
-          "speciesId": 807,
+          "speciesIds": [807, 1552],
           "pokemon": "Zeraora"
         }
       ]

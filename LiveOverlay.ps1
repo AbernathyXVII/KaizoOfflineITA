@@ -877,6 +877,12 @@ function Clear-EnemyMon {
     1..4 | ForEach-Object { Set-MoveRow $_ '' 'EnemyMove' }
 }
 
+# Oggetto tenuto, col nome che il bridge legge nella ROM; con un bridge vecchio resta il numero.
+function Get-HeldItemText([int]$Item, [string]$Name) {
+    if ($Item -le 0) { return (L 'Oggetto' 'Item') + ' —' }
+    return (L 'Oggetto' 'Item') + $(if ($Name) { ": $(Get-TrackerItemName $Name)" } else { " #$Item" })
+}
+
 # Barra accanto a quella dell'avversario: il tuo Pokémon, se ha una Mega e in quale città trovi la megapietra.
 $myMegaState = @{ Name = $null; Species = 0; Stones = '' }
 function Set-MyMega($Player, [bool]$InBattle) {
@@ -1205,7 +1211,7 @@ function Update-Overlay {
         $controls.PlayerHpBar.Value = $ratio
         $playerNature = if ($player.Nature -ge 0 -and $player.Nature -lt $natures.Count) { Get-TrackerNatureName $player.Nature $natures[$player.Nature] } else { '—' }
         $controls.PlayerDetails.Text = (L 'Natura' 'Nature') + ": $playerNature"
-        $controls.PlayerItem.Text = (L 'Oggetto' 'Item') + $(if ($player.Item -gt 0) { " #$($player.Item)" } else { ' —' })
+        $controls.PlayerItem.Text = Get-HeldItemText $player.Item $data.playeritem
         $controls.PlayerAbility.Text = (L 'Abilità' 'Ability') + ": $(Get-AbilityName $player.Ability)"
         $controls.PlayerAbilityDescription.Text = Get-AbilityDescription $player.Ability
         $controls.PlayerShiny.Visibility = if ($player.Shiny -eq 1) { 'Visible' } else { 'Collapsed' }
@@ -1242,7 +1248,7 @@ function Update-Overlay {
             $controls.EnemyHpBar.Value = $enemyRatio
             $enemyNature = if ($enemy.Nature -ge 0 -and $enemy.Nature -lt $natures.Count) { Get-TrackerNatureName $enemy.Nature $natures[$enemy.Nature] } else { '—' }
             $controls.EnemyDetails.Text = (L 'Natura' 'Nature') + ": $enemyNature"
-            $controls.EnemyItem.Text = (L 'Oggetto' 'Item') + $(if ($enemy.Item -gt 0) { " #$($enemy.Item)" } else { ' —' })
+            $controls.EnemyItem.Text = Get-HeldItemText $enemy.Item $data.enemyitem
             $controls.EnemyAbility.Text = (L 'Abilità' 'Ability') + ": $(Get-AbilityName $enemy.Ability)"
             $controls.EnemyAbilityDescription.Text = Get-AbilityDescription $enemy.Ability
             $controls.EnemyShiny.Visibility = if ($enemy.Shiny -eq 1) { 'Visible' } else { 'Collapsed' }
