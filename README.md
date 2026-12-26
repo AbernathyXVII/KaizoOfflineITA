@@ -32,7 +32,7 @@ Doppio clic su `Avvia-Run-Desk.cmd`, poi `▶ AVVIA LA ROM`: la ROM è già scel
 
 Per cambiare c'è `QUANDO AVVII LA ROM`, sopra il pulsante. Di partenza c'è `Riprendi l'ultima run`; con `Chiedi ogni volta` decidi quando apri il gioco; con `Comincia una nuova` parti sempre da capo. La scelta resta salvata.
 
-La versione che usi è scritta in basso a sinistra, nel launcher e nel tracker. Quando ne esce una nuova, lì accanto compare `Scarica la v…`: cliccalo e il browser scarica lo ZIP. Per saperlo, all'apertura chiedono a GitHub qual è l'ultima versione; senza internet si vede solo il numero.
+Il numero della beta è scritto in basso a sinistra, nel launcher e nel tracker, per esempio `Beta 11`. È a parte da quello delle versioni ufficiali. Qui non c'è l'avviso quando ne esce una nuova: le beta sono nella pagina [Release](https://github.com/AbernathyXVII/KaizoOfflineITA/releases), con la scritta `Pre-release`.
 
 Hai scaricato una versione nuova? Chiudi mGBA e fai lo stesso dalla cartella nuova: la run in corso la ritrovi anche lì, e se il tracker di prima è rimasto aperto `▶ AVVIA LA ROM` lo chiude e apre quello nuovo. Finché mGBA resta aperto con quella ROM, invece, il tracker non cambia. Le versioni prima della v1.52 non salvano da sole: se la tua è una di quelle, prima di chiudere mGBA salva lo stato a mano (vedi sotto).
 
@@ -75,7 +75,7 @@ Nello ZIP non ci sono la ROM e il percorso della tua Rossofuoco: su un altro PC 
 Le versioni della recomp sono nella pagina [Release](https://github.com/AbernathyXVII/KaizoOfflineITA/releases), ognuna con la descrizione di cosa è cambiato. Per scaricarne una, apri la sua Release e in `Assets` scegli `KaizoOfflineITA.zip`, se disponibile, oppure `Source code (zip)`: entrambi contengono il pacchetto di quella versione. Poi segui gli stessi passi della prima volta.
 
 - Fino alla v1.18 nello ZIP non ci sono le patch di Poly, e fino alla v1.19 non c'è mGBA.
-- **Attenzione alla borsa uova.** Tutte le versioni usano la stessa borsa sul PC. Quelle dalla v1.17 alla v1.30 conoscono solo le uova singole: appena la borsa cambia (un uovo trovato, schiuso o eliminato), la riscrivono senza le uova speciali, le extra e le fusioni, che vanno perse. Le altre prima della v1.67.16 fanno lo stesso con le Uova Wonka. Le versioni prima della v1.17 non hanno le uova e la borsa non la toccano.
+- **Attenzione alla borsa uova.** Tutte le versioni usano la stessa borsa sul PC. Quelle dalla v1.17 alla v1.30 conoscono solo le uova singole: appena la borsa cambia (un uovo trovato, schiuso o eliminato), la riscrivono senza le uova speciali, le extra e le fusioni, che vanno perse. Le altre prima della v1.83 fanno lo stesso con le Uova Wonka. Le versioni prima della v1.17 non hanno le uova e la borsa non la toccano.
 
 ### Se qualcosa non va
 
