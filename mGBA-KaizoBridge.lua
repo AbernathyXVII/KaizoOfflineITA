@@ -86,7 +86,7 @@ do
         return text
     end
 end
-local BRIDGE_REVISION = "R107"
+local BRIDGE_REVISION = "R108"
 local SCRIPT_BUFFER = console:createBuffer("Kaizo Bridge")
 SCRIPT_BUFFER:print("Bridge " .. BRIDGE_REVISION .. " caricato.\n")
 -- Poly ricompila la ROM ogni settimana e gli indirizzi cambiano: il launcher li ritrova
@@ -1189,13 +1189,15 @@ end
 
 local function merge_player_battle(party_mon, live_mon)
     if party_mon == nil or live_mon == nil then return party_mon end
-    if same_player_pid(party_mon, live_mon) and live_mon.level >= party_mon.level then
+    local same_pid = same_player_pid(party_mon, live_mon)
+    -- L'abilità vale anche appena sali di livello, quando la copia live ha ancora il livello di prima.
+    if same_pid and live_mon.ability and live_mon.ability > 0 then party_mon.ability = live_mon.ability end
+    if same_pid and live_mon.level >= party_mon.level then
         party_mon.level = live_mon.level
         party_mon.hp, party_mon.max_hp = live_mon.hp, live_mon.max_hp
         party_mon.atk, party_mon.def, party_mon.spe = live_mon.atk, live_mon.def, live_mon.spe
         party_mon.spa, party_mon.spd = live_mon.spa, live_mon.spd
         party_mon.moves = merge_live_moves(party_mon.moves, live_mon.moves, true)
-        if live_mon.ability and live_mon.ability > 0 then party_mon.ability = live_mon.ability end
         return party_mon
     end
     return merge_live_hp(party_mon, live_mon, true)
@@ -2488,8 +2490,7 @@ do
     battle_stage_payload = function(mon, address)
         if mon == nil or not game_reports_active_battle() then return "" end
         local live = read_poly_battle_info(address, true)
-        if live == nil or mon.level ~= live.level
-            or not (same_live_ability_identity(mon, live) or same_player_pid(mon, live)) then
+        if live == nil or not (same_live_ability_identity(mon, live) or same_player_pid(mon, live)) then
             return ""
         end
         -- statStages[0] è il segnaposto PS e resta sul valore neutro 6.
@@ -2502,6 +2503,17 @@ do
             stages[#stages + 1] = tostring(value - 6)
         end
         return table.concat(stages, ":")
+    end
+
+    -- Quando il gioco valuta un cambio, per un fotogramma mette un altro della squadra al posto dell'avversario, e di quello in campo
+    -- mancherebbero frecce, tipi, stato e abilità. true = lascia l'istantanea di prima; una volta sola, poi si scrive comunque.
+    local complete_pid
+    battle_conditions.enemy_swapped = function(enemy)
+        local pid = enemy and enemy.personality
+        local complete = battle_stage_payload(enemy, POLY_LIVE_BATTLE_ENEMY) ~= ""
+        local swapped = pid ~= nil and not complete and pid == complete_pid
+        complete_pid = complete and pid or nil
+        return swapped
     end
 end
 
@@ -2815,8 +2827,7 @@ do
     battle_conditions.live_types = function(mon, address)
         if mon == nil or not game_reports_active_battle() then return nil end
         local live = read_poly_battle_info(address, true)
-        if live == nil or mon.level ~= live.level
-            or not (same_live_ability_identity(mon, live) or same_player_pid(mon, live)) then
+        if live == nil or not (same_live_ability_identity(mon, live) or same_player_pid(mon, live)) then
             return nil
         end
         -- +0x22 vale 10 (nessun terzo tipo) in tutti i dump verificati.
@@ -2849,8 +2860,7 @@ do
         local status1, status2
         if game_reports_active_battle() and battle_conditions.live_is_current() then
             local live = read_poly_battle_info(address, true)
-            if live == nil or mon.level ~= live.level
-                or not (same_live_ability_identity(mon, live) or same_player_pid(mon, live)) then
+            if live == nil or not (same_live_ability_identity(mon, live) or same_player_pid(mon, live)) then
                 return nil
             end
             status1, status2 = unsigned32(u32(address + 0x4E)), unsigned32(u32(address + 0x52))
@@ -3353,6 +3363,7 @@ local function write_snapshot()
         end
         if all_fainted then enemy = nil; battle_over = true end
     end
+    if ok and in_battle and battle_conditions.enemy_swapped(enemy) then return end
 
     local output = io.open(OUTPUT_PATH, "w")
     if output == nil then return end
