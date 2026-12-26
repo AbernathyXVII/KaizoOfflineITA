@@ -115,4 +115,13 @@ assert(shown(36) == 36); shown(55, 140); assert(shown() == 36, 'own ability afte
 ram.mine, fighting = nil, true; assert(resolve().ability == 36, 'first moments of the next battle')
 assert(shown(50) == 50 and shown() == 50, 'ability changed between two battles')
 ram.player = tired; assert(shown() == 50, 'same Pokemon'); ram.player = cottonee; assert(shown() == -1, 'another Pokemon')
-print('Run log: stale opponent, stale PP, late trainer command, restart, older state, opponent on the field, same Pokemon met again and own ability after a battle OK')
+
+-- L'oggetto tenuto, per l'overlay: 0x30 byte per oggetto nella tabella della ROM, puntatore al nome a +0x18.
+local letters = { 0xBD, 0xD5, 0xE1, 0xD9, 0xE6, 0xE9, 0xE4, 0xE8, 0xDD, 0xE8, 0xD9 }
+ROM_MAP.item_table = 0x08600000
+u32 = function(address) return address == 0x08600000 + 323 * 0x30 + 0x18 and 0x08700000 or 0 end
+u8 = function(address) return letters[address - 0x08700000 + 1] or 0xFF end
+local held = battle_conditions.held_item
+assert(held({ item = 323 }) == 'Cameruptite', 'name of the held item')
+assert(held({ item = 0 }) == '' and held(nil) == '' and held({ item = 5 }) == '', 'no item, no Pokemon, unreadable name')
+print('Run log: stale opponent, stale PP, late trainer command, restart, older state, opponent on the field, same Pokemon met again, own ability after a battle and held item OK')

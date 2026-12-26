@@ -86,7 +86,7 @@ do
         return text
     end
 end
-local BRIDGE_REVISION = "R109"
+local BRIDGE_REVISION = "R110"
 local SCRIPT_BUFFER = console:createBuffer("Kaizo Bridge")
 SCRIPT_BUFFER:print("Bridge " .. BRIDGE_REVISION .. " caricato.\n")
 -- Poly ricompila la ROM ogni settimana e gli indirizzi cambiano: il launcher li ritrova
@@ -3403,6 +3403,8 @@ local function write_snapshot()
         output:write("rivalstarter=" .. battle_conditions.starter_recorder.rival() .. "\n")
         output:write("player=" .. serialize(player) .. "\n")
         output:write("enemy=" .. serialize(enemy) .. "\n")
+        output:write("playeritem=" .. battle_conditions.held_item(player) .. "\n")
+        output:write("enemyitem=" .. battle_conditions.held_item(enemy) .. "\n")
         output:write("battleover=" .. (battle_over and "1" or "0") .. "\n")
         -- Squadra avversaria per l'overlay: "wild", oppure "trainer:" e 1/0 per ogni Pokémon (0 = esausto).
         local party_line = ""
@@ -3699,10 +3701,13 @@ do
     end
 
     -- Tabella oggetti: 0x30 byte per oggetto, puntatore al nome a +0x18.
-    local function item_name(id)
+    local function rom_item_name(id)
         local pointer = ROM_MAP.item_table and id >= 1 and id <= 4000 and rom_pointer(ROM_MAP.item_table + id * 0x30 + 0x18)
-        return (pointer and rom_text(pointer, 24)) or ("oggetto #" .. id)
+        return pointer and rom_text(pointer, 24)
     end
+    local function item_name(id) return rom_item_name(id) or ("oggetto #" .. id) end
+    -- Per l'overlay: il nome dell'oggetto tenuto, vuoto se non ne ha uno.
+    function battle_conditions.held_item(mon) return mon and rom_item_name(mon.item) or "" end
 
     local function json_text(value)
         return (tostring(value):gsub('[%c"\\]', function(c) return string.format("\\u%04x", c:byte()) end))

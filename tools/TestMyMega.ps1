@@ -11,9 +11,9 @@ try {
     . $copy
     function Set-PokemonSprite { }   # niente download nella prova
 
-    function Write-Live($Name, $Species, $Hp = 48, $Enemy = '') {
-        $player = "$Name,$Species,30,$Hp,48,16,20,11,21,13,14,0,0,36,"
-        [IO.File]::WriteAllText($livePath, "version=1`nbridge=mGBA`nframe=1`nstatus=active`ndiagnostic=`nplayer=$player`nenemy=$Enemy`nbattleover=0`nenemyparty=`nrunover=0`nretry=0`n")
+    function Write-Live($Name, $Species, $Hp = 48, $Enemy = '', $Item = 0, $More = '') {
+        $player = "$Name,$Species,30,$Hp,48,16,20,11,21,13,14,0,$Item,36,"
+        [IO.File]::WriteAllText($livePath, "version=1`nbridge=mGBA`nframe=1`nstatus=active`ndiagnostic=`nplayer=$player`nenemy=$Enemy`nbattleover=0`nenemyparty=`nrunover=0`nretry=0`n$More")
         Update-Overlay
     }
     function Assert-Bar($Expected, $Why) {
@@ -57,10 +57,19 @@ try {
     Assert-Bar 'Il mio Pokémon   DITTO · nessuna Mega' 'Transform gave Ditto a Mega'
     Write-Live 'DITTO' 132 -Hp 0
     Assert-Bar 'Il mio Pokémon   —' 'Fainted Pokémon still shown'
+    # L'oggetto tenuto ha il suo nome, nella lingua scelta; con un bridge che non lo manda resta il numero.
+    $holding = 'ARCHEOPS,567,8,51,51,15,21,22,9,19,3,0,462,94,'
+    Write-Live 'CAMERUPT' 937 -Enemy $holding -Item 323 -More "playeritem=Cameruptite`nenemyitem=Quick Claw`n"
+    if ($controls.PlayerItem.Text -ne 'Oggetto: Cameruptite' -or $controls.EnemyItem.Text -ne 'Oggetto: Rapidartigli') { throw "Held items: '$($controls.PlayerItem.Text)', '$($controls.EnemyItem.Text)'" }
+    Write-Live 'CAMERUPT' 937 -Enemy $holding -Item 323
+    if ($controls.PlayerItem.Text -ne 'Oggetto #323' -or $controls.EnemyItem.Text -ne 'Oggetto #462') { throw 'Held items with an older bridge' }
+    Write-Live 'CAMERUPT' 937 -Enemy $inBattle -More "playeritem=`nenemyitem=`n"
+    if ($controls.PlayerItem.Text -ne 'Oggetto —' -or $controls.EnemyItem.Text -ne 'Oggetto —') { throw 'No held items' }
     $global:TrackerLanguage = 'en'
-    Write-Live 'ABSOL' 359
+    Write-Live 'ABSOL' 359 -Item 462 -More "playeritem=Quick Claw`n"
     Assert-Bar 'My Pokémon   ABSOL · Mega: Absolite in Cerulean, Absolite Z in Vermilion' 'English'
-    Write-Output 'My Pokémon bar: no Mega, stones and cities, Mega Evolution and Transform in battle, every Mega form, KO and English OK'
+    if ($controls.PlayerItem.Text -ne 'Item: Quick Claw') { throw "Held item in English: '$($controls.PlayerItem.Text)'" }
+    Write-Output 'My Pokémon bar: no Mega, stones and cities, Mega Evolution and Transform in battle, every Mega form, held items, KO and English OK'
 } finally {
     Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
 }
