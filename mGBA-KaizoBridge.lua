@@ -86,7 +86,7 @@ do
         return text
     end
 end
-local BRIDGE_REVISION = "R108"
+local BRIDGE_REVISION = "R109"
 local SCRIPT_BUFFER = console:createBuffer("Kaizo Bridge")
 SCRIPT_BUFFER:print("Bridge " .. BRIDGE_REVISION .. " caricato.\n")
 -- Poly ricompila la ROM ogni settimana e gli indirizzi cambiano: il launcher li ritrova
@@ -2505,15 +2505,15 @@ do
         return table.concat(stages, ":")
     end
 
-    -- Quando il gioco valuta un cambio, per un fotogramma mette un altro della squadra al posto dell'avversario, e di quello in campo
-    -- mancherebbero frecce, tipi, stato e abilità. true = lascia l'istantanea di prima; una volta sola, poi si scrive comunque.
-    local complete_pid
-    battle_conditions.enemy_swapped = function(enemy)
-        local pid = enemy and enemy.personality
-        local complete = battle_stage_payload(enemy, POLY_LIVE_BATTLE_ENEMY) ~= ""
-        local swapped = pid ~= nil and not complete and pid == complete_pid
-        complete_pid = complete and pid or nil
-        return swapped
+    -- Quando l'avversario valuta un cambio, per qualche fotogramma il gioco mette nella copia live gli altri della squadra, uno per volta;
+    -- l'altra copia cambia solo quando qualcuno entra davvero. Finché non coincidono, true = lascia l'istantanea di prima, per due
+    -- secondi al massimo (nelle lotte doppie capitano tre letture di fila). Senza l'altra copia non si può sapere: si scrive sempre.
+    local skipped = 0
+    battle_conditions.enemy_swapped = function()
+        local entered = POLY_BATTLE_ENEMY_INFO and read_poly_battle_info(POLY_BATTLE_ENEMY_INFO)
+        local live = read_poly_battle_info(POLY_LIVE_BATTLE_ENEMY, true)
+        skipped = game_reports_active_battle() and entered and live and not same_player_pid(entered, live) and skipped + 1 or 0
+        return skipped >= 1 and skipped <= 8
     end
 end
 
@@ -3336,6 +3336,8 @@ local function write_snapshot()
         SCRIPT_BUFFER:print("ROM non riconosciuta: dati live, scritture e reset bloccati.")
         return
     end
+    -- Al posto dell'avversario c'è per un attimo un altro: non deve finire né nell'overlay né nel diario.
+    if battle_conditions.enemy_swapped() then return end
     -- Risolvi prima la RAM: in questo modo l'overlay non può leggere un file
     -- troncato a tre righe mentre la hack aggiorna i suoi buffer.
     local ok, player, enemy, source = pcall(function()
@@ -3363,7 +3365,6 @@ local function write_snapshot()
         end
         if all_fainted then enemy = nil; battle_over = true end
     end
-    if ok and in_battle and battle_conditions.enemy_swapped(enemy) then return end
 
     local output = io.open(OUTPUT_PATH, "w")
     if output == nil then return end
