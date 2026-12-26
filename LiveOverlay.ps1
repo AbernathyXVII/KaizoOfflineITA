@@ -124,10 +124,12 @@ $moveCategoryColors = @{ 'Physical' = '#FF9D69'; 'Special' = '#81B9EF'; 'Status'
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
         <StackPanel Grid.Column="0" VerticalAlignment="Center"><TextBlock Text="KAIZO LIVE TRACKER" Foreground="#FFCF4A" FontSize="21" FontWeight="Bold"/><TextBlock Text="STREAM OVERLAY · RAM BRIDGE" Foreground="#89A8DD" FontSize="11"/><TextBlock x:Name="StarterPreview" Text="" Visibility="Collapsed" Foreground="#D8F46B" FontSize="14" TextWrapping="Wrap" FontWeight="Bold" Margin="0,4,0,0"/><TextBlock x:Name="LiveState" Visibility="Collapsed"/></StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
-          <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-          <CheckBox x:Name="AutoSave" Content="Auto-save" Foreground="#89A8DD" Margin="0,0,0,6" ToolTip="Ogni 10 secondi e all'inizio di ogni lotta la run si salva sul PC: la ritrovi quando riapri tutto"/>
-          <CheckBox x:Name="DockToMgba" Content="Aggancia a mGBA" IsChecked="True" Foreground="#89A8DD" ToolTip="Il tracker segue la finestra di mGBA e le due finestre si riducono a icona e tornano insieme"/>
-          <CheckBox x:Name="SingleWindow" Content="Finestra unica" Foreground="#89A8DD" Margin="0,6,0,0" ToolTip="Il tracker sta dentro la finestra di mGBA, a destra del gioco. Senza la spunta torna in una finestra sua"/>
+          <!-- Con due finestre le caselle sono quattro, più alte del pulsante: sporgono sui margini vuoti, così la riga non cresce e non ruba spazio ai Pokémon. -->
+          <StackPanel VerticalAlignment="Center" Margin="0,-7,12,-7">
+          <CheckBox x:Name="AutoSave" Content="Auto-save" Foreground="#89A8DD" Margin="0,0,0,2" ToolTip="Ogni 10 secondi e all'inizio di ogni lotta la run si salva sul PC: la ritrovi quando riapri tutto"/>
+          <CheckBox x:Name="DockToMgba" Content="Aggancia a mGBA" IsChecked="True" Foreground="#89A8DD" Margin="0,0,0,2" ToolTip="Il tracker segue la finestra di mGBA e le due finestre si riducono a icona e tornano insieme"/>
+          <CheckBox x:Name="HideEnemy" Content="Nascondi informazioni del nemico" Foreground="#89A8DD" ToolTip="Nasconde statistiche, natura e abilità del Pokémon avversario. Una mossa compare quando la usa; se una statistica cambia si vede solo la freccia"/>
+          <CheckBox x:Name="SingleWindow" Content="Finestra unica" Foreground="#89A8DD" Margin="0,2,0,0" ToolTip="Il tracker sta dentro la finestra di mGBA, a destra del gioco. Senza la spunta torna in una finestra sua"/>
           </StackPanel>
           <Button x:Name="NewRun" Content="New run" Width="72" Height="52" Padding="3" Background="#2A1D2F" BorderBrush="#FF9D69"/>
         </StackPanel>
@@ -229,6 +231,8 @@ Convert-TrackerXaml $xaml @{
     'Il tracker segue la finestra di mGBA e le due finestre si riducono a icona e tornano insieme' = @('Il tracker segue la finestra di mGBA e le due finestre si riducono a icona e tornano insieme', 'The tracker follows the mGBA window, and the two windows minimize and restore together')
     'Finestra unica' = @('Finestra unica', 'Single window')
     'Il tracker sta dentro la finestra di mGBA, a destra del gioco. Senza la spunta torna in una finestra sua' = @('Il tracker sta dentro la finestra di mGBA, a destra del gioco. Senza la spunta torna in una finestra sua', 'The tracker sits inside the mGBA window, to the right of the game. Untick it to give it its own window back')
+    'Nascondi informazioni del nemico' = @('Nascondi informazioni del nemico', 'Hide enemy info')
+    'Nasconde statistiche, natura e abilità del Pokémon avversario. Una mossa compare quando la usa; se una statistica cambia si vede solo la freccia' = @('Nasconde statistiche, natura e abilità del Pokémon avversario. Una mossa compare quando la usa; se una statistica cambia si vede solo la freccia', "Hides the opponent's stats, nature and ability. A move appears once it is used; when a stat changes only the arrow is shown")
     "Ogni 10 secondi e all'inizio di ogni lotta la run si salva sul PC: la ritrovi quando riapri tutto" = @("Ogni 10 secondi e all'inizio di ogni lotta la run si salva sul PC: la ritrovi quando riapri tutto", 'Every 10 seconds and at the start of every battle the run is saved on this PC: it is there when you open everything again')
     'New run' = @('Nuova run', 'New run')
     'Premi AVVIA LA ROM nel launcher: mGBA si apre con il bridge già caricato.' = @('Premi AVVIA LA ROM nel launcher: mGBA si apre con il bridge già caricato.', 'Press LAUNCH ROM in the launcher: mGBA opens with the bridge already loaded.')
@@ -257,7 +261,7 @@ $window = [Windows.Markup.XamlReader]::Load($reader)
 $controls = @{}
 @('LiveState','BridgeHint','OpponentParty','OpponentBalls','OpponentWild','OpponentNone','WildMega','MyMega','PlayerSprite','PlayerName','PlayerLevel','PlayerTypes','PlayerHpBar','PlayerHp','PlayerDetails','PlayerItem','PlayerAbility','PlayerAbilityDescription','PlayerShiny','StatAtk','StatDef','StatSpa','StatSpd','StatSpe','StatBst','StatAcc','StatEva','StatAtkLabel','StatDefLabel','StatSpaLabel','StatSpdLabel','StatSpeLabel','Move1','Move2','Move3','Move4','MoveType1','MoveType2','MoveType3','MoveType4','MoveClass1','MoveClass2','MoveClass3','MoveClass4','MoveData1','MoveData2','MoveData3','MoveData4','MovePp1','MovePp2','MovePp3','MovePp4','MoveEffect1','MoveEffect2','MoveEffect3','MoveEffect4','EnemySprite','EnemyName','EnemyLevel','EnemyTypes','EnemyHpBar','EnemyHp','EnemyDetails','EnemyItem','EnemyAbility','EnemyAbilityDescription','EnemyShiny','EnemyStatAtk','EnemyStatDef','EnemyStatSpa','EnemyStatSpd','EnemyStatSpe','EnemyStatBst','EnemyStatAcc','EnemyStatEva','EnemyStatAtkLabel','EnemyStatDefLabel','EnemyStatSpaLabel','EnemyStatSpdLabel','EnemyStatSpeLabel','EnemyMove1','EnemyMove2','EnemyMove3','EnemyMove4','EnemyMoveType1','EnemyMoveType2','EnemyMoveType3','EnemyMoveType4','EnemyMoveClass1','EnemyMoveClass2','EnemyMoveClass3','EnemyMoveClass4','EnemyMoveData1','EnemyMoveData2','EnemyMoveData3','EnemyMoveData4','EnemyMovePp1','EnemyMovePp2','EnemyMovePp3','EnemyMovePp4','LevelUpSchedule','LevelUpScheduleHint','LastUpdate','NewRun') | ForEach-Object { $controls[$_] = $window.FindName($_) }
 @('PlayerStatusBadge','PlayerStatusIcon','PlayerStatusName','EnemyStatusBadge','EnemyStatusIcon','EnemyStatusName','WeatherIcon','WeatherName') | ForEach-Object { $controls[$_] = $window.FindName($_) }
-@('MoveDescriptionName','MoveDescriptionText','MoveDescriptionScroll','MainContent','ExtrasNavigation') | ForEach-Object { $controls[$_] = $window.FindName($_) }
+@('MoveDescriptionName','MoveDescriptionText','MoveDescriptionScroll','MainContent','ExtrasNavigation','HideEnemy') | ForEach-Object { $controls[$_] = $window.FindName($_) }
 $controls.StarterPreview = $window.FindName('StarterPreview')
 # Scelta della lingua accanto alle due caselle: cambiandola il tracker si riapre nella lingua nuova.
 $languageBox = New-TrackerLanguageBox -ScriptPath $PSCommandPath -Window $window
@@ -371,11 +375,11 @@ function Parse-StatStages {
 $accuracyPercent = @(33, 36, 43, 50, 60, 75, 100, 133, 166, 200, 233, 266, 300)
 
 function Set-BattleStatValue {
-    param([string]$ControlName, [int]$BaseValue, [AllowNull()]$Stage, [switch]$Percent)
+    param([string]$ControlName, [int]$BaseValue, [AllowNull()]$Stage, [switch]$Percent, [switch]$Hidden)
     $unit = if ($Percent) { '%' } else { '' }
     $control = $controls[$ControlName]
     $control.Inlines.Clear()
-    if ($null -ne $Stage -and [int]$Stage -ne 0) {
+    if (-not $Hidden -and $null -ne $Stage -and [int]$Stage -ne 0) {
         $stageValue = [int]$Stage
         $multiplier = if ($stageValue -gt 0) { (2.0 + $stageValue) / 2.0 } else { 2.0 / (2.0 - $stageValue) }
         $effective = if ($Percent) { $accuracyPercent[$stageValue + 6] } else { [int][Math]::Max(1, [Math]::Floor($BaseValue * $multiplier)) }
@@ -383,7 +387,7 @@ function Set-BattleStatValue {
         $modifiedRun.Foreground = if ($stageValue -gt 0) { '#4CEB76' } else { '#FF5A5A' }
         $control.Inlines.Add($modifiedRun) | Out-Null
     }
-    $control.Inlines.Add([System.Windows.Documents.Run]::new("$BaseValue$unit")) | Out-Null
+    $control.Inlines.Add([System.Windows.Documents.Run]::new($(if ($Hidden) { '?' } else { "$BaseValue$unit" }))) | Out-Null
     if ($null -ne $Stage -and [int]$Stage -ne 0) {
         $stageValue = [int]$Stage
         $arrow = if ($stageValue -gt 0) { '▲' } else { '▼' }
@@ -395,7 +399,7 @@ function Set-BattleStatValue {
 }
 
 function Set-BattleStats {
-    param($Mon, [AllowNull()]$Stages, [switch]$Enemy)
+    param($Mon, [AllowNull()]$Stages, [switch]$Enemy, [switch]$Hidden)
     $prefix = if ($Enemy) { 'EnemyStat' } else { 'Stat' }
     $names = @('Atk','Def','Spa','Spd','Spe','Acc','Eva')
     for ($i = 0; $i -lt $names.Count; $i++) {
@@ -403,7 +407,7 @@ function Set-BattleStats {
         # Precisione ed evasione valgono solo in lotta e partono dal 100%: senza dati resta il trattino.
         $percent = $i -ge 5
         if ($percent -and $null -eq $stage) { $controls[$prefix + $names[$i]].Text = '—'; continue }
-        Set-BattleStatValue -ControlName ($prefix + $names[$i]) -BaseValue $(if ($percent) { 100 } else { $Mon.($names[$i]) }) -Stage $stage -Percent:$percent
+        Set-BattleStatValue -ControlName ($prefix + $names[$i]) -BaseValue $(if ($percent) { 100 } else { $Mon.($names[$i]) }) -Stage $stage -Percent:$percent -Hidden:$Hidden
     }
 }
 
@@ -1061,6 +1065,7 @@ function Set-OpponentParty([string]$Value) {
 }
 
 function Update-Overlay {
+    param([switch]$Paused)   # ridisegna anche l'ultimo frame di un mGBA in pausa
     if (-not (Test-Path -LiteralPath $livePath)) {
         Set-WildMega $null $false
         Set-OpponentParty ''
@@ -1080,7 +1085,7 @@ function Update-Overlay {
         $liveFile = Get-Item -LiteralPath $livePath -ErrorAction Stop
         # Se mGBA si chiude o la ROM va in crash, il file resta con l'ultimo
         # frame. Non lasciare quindi a schermo dati morti della run precedente.
-        if (([DateTime]::UtcNow - $liveFile.LastWriteTimeUtc).TotalSeconds -gt $bridgeStaleAfterSeconds) {
+        if (-not $Paused -and ([DateTime]::UtcNow - $liveFile.LastWriteTimeUtc).TotalSeconds -gt $bridgeStaleAfterSeconds) {
             Set-WildMega $null $false
             Sync-TrackerExtrasCoverage $null ''
             Set-StarterPreview ''
@@ -1248,26 +1253,35 @@ function Update-Overlay {
             $controls.EnemyLevel.Text = "LV.$($enemy.Level)"
             $controls.EnemyHp.Text = (L 'PS' 'HP') + " $($enemy.Hp)/$($enemy.MaxHp)"
             $controls.EnemyHpBar.Value = $enemyRatio
-            $enemyNature = if ($enemy.Nature -ge 0 -and $enemy.Nature -lt $natures.Count) { Get-TrackerNatureName $enemy.Nature $natures[$enemy.Nature] } else { '—' }
+            # «Nascondi informazioni del nemico»: al posto di numeri, natura e abilità c'è un «?»; di una statistica che cambia restano le frecce.
+            $hidden = [bool]$controls.HideEnemy.IsChecked
+            $enemyNature = if ($hidden) { '?' } elseif ($enemy.Nature -ge 0 -and $enemy.Nature -lt $natures.Count) { Get-TrackerNatureName $enemy.Nature $natures[$enemy.Nature] } else { '—' }
             $controls.EnemyDetails.Text = (L 'Natura' 'Nature') + ": $enemyNature"
             $controls.EnemyItem.Text = Get-HeldItemText $enemy.Item $data.enemyitem
-            $controls.EnemyAbility.Text = (L 'Abilità' 'Ability') + ": $(Get-AbilityName $enemy.Ability)"
-            $controls.EnemyAbilityDescription.Text = Get-AbilityDescription $enemy.Ability
+            $controls.EnemyAbility.Text = (L 'Abilità' 'Ability') + ": $(if ($hidden) { '?' } else { Get-AbilityName $enemy.Ability })"
+            $controls.EnemyAbilityDescription.Text = if ($hidden) { '' } else { Get-AbilityDescription $enemy.Ability }
             $controls.EnemyShiny.Visibility = if ($enemy.Shiny -eq 1) { 'Visible' } else { 'Collapsed' }
             $enemyStages = Parse-StatStages -Value $data.enemystages
-            Set-BattleStats -Mon $enemy -Stages $enemyStages -Enemy
+            Set-BattleStats -Mon $enemy -Stages $enemyStages -Enemy -Hidden:$hidden
             Set-StatusIndicator -Value $data.enemystatus -Available ($data.ContainsKey('enemystatus')) -Enemy
-            $controls.EnemyStatBst.Text = $enemy.Atk + $enemy.Def + $enemy.Spa + $enemy.Spd + $enemy.Spe
+            $controls.EnemyStatBst.Text = if ($hidden) { '?' } else { $enemy.Atk + $enemy.Def + $enemy.Spa + $enemy.Spd + $enemy.Spe }
             try { Set-PokemonTypes -ControlName 'EnemyTypes' -TypeValue $enemyTypes } catch { $controls.EnemyTypes.Children.Clear() }
             try { Set-PokemonSprite -PokemonName $enemy.Name -Shiny ($enemy.Shiny -eq 1) -ControlName 'EnemySprite' -Species $enemy.Species } catch {
                 $controls.EnemySprite.Source = $null
                 $controls.EnemySprite.Visibility = 'Collapsed'
             }
-            try { Set-NatureStatColors -Nature $enemy.Nature -Enemy } catch { Set-NatureStatColors -Enemy }
+            try { Set-NatureStatColors -Nature $(if ($hidden) { -1 } else { $enemy.Nature }) -Enemy } catch { Set-NatureStatColors -Enemy }
             try {
                 $enemyMoves = if ($enemy.Moves) { $enemy.Moves -split ';' } else { @() }
                 $enemyMoves = @(Merge-DisplayMoves -Mon $enemy -Moves $enemyMoves -InBattle $true -Side 'Enemy')
-                1..4 | ForEach-Object { Set-MoveRow $_ $(if ($_ -le $enemyMoves.Count) { $enemyMoves[$_ - 1] } else { '' }) 'EnemyMove' -UserItem $enemy.Item -UserTypes $enemyTypes -OwnerName $enemy.Name }
+                # Una mossa nascosta si vede da quando il nemico l'ha usata. Le righe con «?» sono sempre le altre, anche se ne conosce meno di quattro.
+                $usedMoves = [string]$data.enemyused -split ','
+                1..4 | ForEach-Object {
+                    $move = if ($_ -le $enemyMoves.Count) { $enemyMoves[$_ - 1] } else { '' }
+                    $unseen = $hidden -and -not ($move -and (Get-MoveId $move) -in $usedMoves)
+                    Set-MoveRow $_ $(if ($unseen) { '' } else { $move }) 'EnemyMove' -UserItem $enemy.Item -UserTypes $enemyTypes -OwnerName $enemy.Name
+                    if ($unseen) { $controls["EnemyMove$_"].Text = '?' }
+                }
             } catch {
                 1..4 | ForEach-Object { Set-MoveRow $_ '' 'EnemyMove' }
             }
@@ -1359,6 +1373,13 @@ $autoSave = $window.FindName('AutoSave')
 $autoSave.IsChecked = Read-TrackerSwitch $autoSavePath
 $autoSave.Add_Click({
     try { Save-TrackerSwitch $autoSavePath $autoSave.IsChecked } catch { $autoSave.IsChecked = -not $autoSave.IsChecked }
+})
+# Nascondi informazioni del nemico: spenta finché non la si accende. Con mGBA in pausa si ridisegna l'avversario già a schermo.
+$hideEnemyPath = Join-Path $appRoot 'hide-enemy-info.txt'
+$controls.HideEnemy.IsChecked = [IO.File]::Exists($hideEnemyPath) -and (Read-TrackerSwitch $hideEnemyPath)
+$controls.HideEnemy.Add_Click({
+    try { Save-TrackerSwitch $hideEnemyPath $controls.HideEnemy.IsChecked } catch { $controls.HideEnemy.IsChecked = -not $controls.HideEnemy.IsChecked }
+    if ($null -ne $script:lastEnemyMoveSignature) { Update-Overlay -Paused }
 })
 $savedAttemptsPath = Join-Path $appRoot 'tentativi-salvati'
 Register-TrackerExtrasProvider -State $script:trackerExtras -Key 'runEnd' -Provider ({

@@ -2,6 +2,8 @@
 -- PP di quella prima, e il comando che dice se è un allenatore arriva dopo. Nel diario deve finire solo la lotta nuova.
 local file = assert(io.open('mGBA-KaizoBridge.lua', 'rb'))
 local source = file:read('*a'); file:close()
+-- Il bridge intero si deve poter caricare: è al limite delle 200 variabili locali di Lua, e con una in più mGBA lo rifiuta.
+assert((loadstring or load)(source))
 local first = assert(source:find('-- Diario della run per il pannello FINE RUN', 1, true))
 local last = assert(source:find('\n-- Uova come sul sito', first, true))
 
@@ -36,6 +38,26 @@ log.wild = true
 ticks(2, rested, nil, false); ticks(6, rested, grovyle, true); ticks(1, tired, grovyle, true); ticks(1, tired, beaten, true)
 expect('wild battle', 'Pokémon selvatico GROVYLE Lv 11', 'PIDGEOT usa HURRICANE contro GROVYLE (PP 9/10)',
     'Sconfitto GROVYLE Lv 11. PIDGEOT: PS 20/30, PP HURRICANE 9/10')
+
+-- Le mosse già usate dall'avversario, per l'overlay che nasconde le altre: niente all'inizio, poi quelle con cui ha speso dei PP.
+-- Chi rientra in campo ha ancora le sue, e se il bridge si riapre a lotta iniziata restano quelle con dei PP già spesi.
+local function foe(name, personality, surf, bite)
+    return { name = name, level = 20, hp = 30, max_hp = 30, personality = personality, moves = '57:' .. surf .. ':15:SURF:0;44:' .. bite .. ':25:BITE:1' }
+end
+local function used(label, enemy, expected)
+    ticks(1, rested, enemy, true)
+    assert(log.used_moves(enemy) == expected, label .. ': ' .. log.used_moves(enemy))
+end
+ticks(1, rested, nil, false); ticks(4, rested, foe('GYARADOS', 7, 15, 25), true)
+used('nothing used yet', foe('GYARADOS', 7, 15, 25), '')
+used('one move', foe('GYARADOS', 7, 14, 25), '57'); used('used again', foe('GYARADOS', 7, 13, 25), '57')
+used('sent in later', foe('GYARADOS', 8, 15, 25), ''); used('its own move', foe('GYARADOS', 8, 15, 24), '44')
+used('the first one is back', foe('GYARADOS', 7, 13, 25), '57'); used('both moves', foe('GYARADOS', 7, 13, 24), '44,57')
+used('PP restored', foe('GYARADOS', 7, 15, 24), '44,57')
+assert(log.used_moves(nil) == '', 'no opponent')
+log.clear_run(); assert(log.used_moves(foe('GYARADOS', 7, 13, 24)) == '', 'new run')
+ticks(5, rested, foe('GYARADOS', 9, 15, 23), true); used('bridge opened during the battle', foe('GYARADOS', 9, 15, 23), '44')
+log.clear_run(); rows = {}
 
 -- Fra le due lotte i PP sono tornati pieni.
 local function trainer_battle()
@@ -124,4 +146,4 @@ u8 = function(address) return letters[address - 0x08700000 + 1] or 0xFF end
 local held = battle_conditions.held_item
 assert(held({ item = 323 }) == 'Cameruptite', 'name of the held item')
 assert(held({ item = 0 }) == '' and held(nil) == '' and held({ item = 5 }) == '', 'no item, no Pokemon, unreadable name')
-print('Run log: stale opponent, stale PP, late trainer command, restart, older state, opponent on the field, same Pokemon met again, own ability after a battle and held item OK')
+print('Run log: stale opponent, stale PP, late trainer command, restart, older state, opponent on the field, same Pokemon met again, own ability after a battle, held item and moves the opponent used OK')
