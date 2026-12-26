@@ -143,6 +143,17 @@ public static class KaizoMapEngine {
         return count;
     }
 
+    // Zona Safari (luogo 0x88), mappe all'aperto (tipo 3, «strada»): nell'intestazione il bit 3 di +0x19 dice se da lì si può volare (mappa della
+    // città, tasto R). Poly l'ha tolto a tre e lasciato alla prima. Restituisce quante mappe ha trovato e lo toglie se sono quattro.
+    public static int BlockSafariFly(byte[] rom) {
+        var maps = new List<int>();
+        for (int o = 0; o + 0x1C <= rom.Length; o += 4)
+            if (U16(rom, o + 0x14) == 0x88 && rom[o + 0x17] == 3 && U16(rom, o + 0x1A) == 0
+                && InRom(rom, U32(rom, o)) && InRom(rom, U32(rom, o + 4)) && InRom(rom, U32(rom, o + 8))) maps.Add(o);
+        if (maps.Count == 4) foreach (int o in maps) rom[o + 0x19] &= 0xF7;
+        return maps.Count;
+    }
+
     // Routine che dà lo script di un personaggio della mappa: ne cerca la scheda nell'elenco della mappa (BL) e legge lo script da lì
     // (LDR r0,[r0,#0x10]) senza guardare se l'ha trovata. I Pokémon selvatici che camminano sulla mappa non sono nell'elenco:
     // premendo A davanti a loro parte uno script inesistente, che a volte manda il gioco in crash.

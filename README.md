@@ -117,7 +117,7 @@ Il launcher non contiene ROM. Contiene le patch `.mxp` di StartAB, una per setti
 1. Procurati la tua copia di **Pokémon Rossofuoco** (SHA-256 `3d0c79f1…a8ac`).
 2. In `EMULATORE` il launcher usa da solo mGBA 0.11.0 della cartella `mgba` (serve per il tracker in diretta). È in modalità portatile: le sue impostazioni restano in quella cartella, e se prima usavi l'mGBA di un'altra versione del pacchetto le riprende da lì. Fanno eccezione i tasti del controller salvati con mGBA 0.10: la 0.11 li numera in un altro modo, quindi tornano quelli di partenza. Premi `Sfoglia` solo se vuoi usare un altro emulatore, oppure `Scarica mGBA` per la pagina ufficiale.
 3. Nel riquadro della ROM di Rossofuoco premi `Sfoglia` e scegli la tua Rossofuoco. Il launcher rifiuta una ROM diversa o modificata.
-4. Scegli la settimana e premi `AVVIA LA ROM`. Il launcher applica la patch di quella settimana e le modifiche di KaizoOfflineITA (scouting a 8, 11 e 42, saggi rimossi, schermata «Save failed» bloccata, niente crash premendo `A` davanti ai Pokémon selvatici della mappa), crea la ROM da giocare, per esempio `KaizoOfflineITA-2026-12-15.gba`, in `%LOCALAPPDATA%\KaizoIronmonRunDesk` e la apre in mGBA. Poi carica da solo il bridge in mGBA (per un attimo si vede la finestra `Scripting`) e apre il tracker in diretta, se non è già aperto. I tuoi file originali non vengono modificati.
+4. Scegli la settimana e premi `AVVIA LA ROM`. Il launcher applica la patch di quella settimana e le modifiche di KaizoOfflineITA (scouting a 8, 11 e 42, saggi rimossi, schermata «Save failed» bloccata, niente crash premendo `A` davanti ai Pokémon selvatici della mappa, niente Volo dalla Zona Safari), crea la ROM da giocare, per esempio `KaizoOfflineITA-2026-12-15.gba`, in `%LOCALAPPDATA%\KaizoIronmonRunDesk` e la apre in mGBA. Poi carica da solo il bridge in mGBA (per un attimo si vede la finestra `Scripting`) e apre il tracker in diretta, se non è già aperto. I tuoi file originali non vengono modificati.
 
 **Settimane.** In `SETTIMANA DELLA KAIZO` scegli quale patch giocare: la più recente è in cima ed è quella scelta la prima volta. Ogni settimana ha la sua ROM, la sua run salvata e i suoi stati di mGBA. `AVVIA LA ROM` ricrea la ROM ogni volta, così ha sempre le modifiche più recenti di KaizoOfflineITA.
 
@@ -129,7 +129,7 @@ Il launcher non contiene ROM. Contiene le patch `.mxp` di StartAB, una per setti
 
 Poly aggiorna la patch ogni settimana e ricompila la ROM, quindi tutto si sposta. Il launcher ritrova da solo:
 
-- la tabella dei livelli dello scouting, i due saggi, l'inizio della schermata «Save failed» e la routine che dà lo script dei personaggi, per rifare le stesse modifiche;
+- la tabella dei livelli dello scouting, i due saggi, l'inizio della schermata «Save failed», la routine che dà lo script dei personaggi e le mappe della Zona Safari, per rifare le stesse modifiche;
 - i negozi che vendono le megapietre, per dire nel tracker in quali città si trovano;
 - gli indirizzi che servono al bridge, confrontando il codice con le impronte di `KaizoSignatures.json` (solo hash). Li scrive in `%LOCALAPPDATA%\KaizoIronmonRunDesk\KaizoOfflineITA-map.lua` ogni volta che premi `AVVIA LA ROM`; il bridge legge quel file e non funziona su una ROM diversa da quella per cui è stato scritto.
 
@@ -138,6 +138,8 @@ Se qualcosa non si ritrova, il launcher lo dice invece di creare una ROM sbaglia
 La schermata «Save failed. Checking the backup memory…» è bloccata perché nella patch di Poly non segnala un vero errore. Un salvataggio fallito davvero non la apre più, perché la funzione che lo faceva è vuota. Parte solo quando un'altra parte del gioco scrive per sbaglio sul suo segnale: allora salva di nuovo e lascia la grafica della mappa rovinata. Sul sito di StartAB può ancora comparire.
 
 Premere `A` davanti a un Pokémon selvatico che gira sulla mappa, nella patch di Poly, fa partire uno script che non esiste, e il gioco può andare in crash. Qui quello script non parte più, in tutte le settimane. Per lottare basta camminargli contro, come sempre.
+
+Dalla Zona Safari non si vola via. Nella patch di Poly si poteva ancora fare dalla prima delle quattro aree, quella dell'ingresso, aprendo la mappa e premendo `R`; nelle altre tre lo vietava già. Qui è vietato in tutte e quattro, in tutte le settimane.
 
 Per controllare una patch nuova: `.\tools\TestKaizoRomBuilder.ps1 <Rossofuoco.gba> <patch.mxp>` mostra cosa trova e cosa resta spento. `.\tools\TestKaizoWeeks.ps1 <Rossofuoco.gba>` prova tutte le settimane della cartella `settimane`.
 

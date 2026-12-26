@@ -38,6 +38,8 @@ function Set-KaizoChanges {
     if ([KaizoMapEngine]::FixTutorialDefault($Rom) -ne 1) { throw 'Non trovo l''opzione Tutorial nella patch: forse Poly l''ha cambiata.' }
     # A davanti a un Pokémon selvatico che cammina sulla mappa: niente più script inesistente, che a volte mandava il gioco in crash.
     if ([KaizoMapEngine]::FixScriptGetter($Rom) -ne 1) { throw 'Non trovo la routine degli script dei personaggi nella patch: forse Poly l''ha cambiata.' }
+    # Nella Zona Safari non si vola: Poly lo vieta in tre mappe su quattro, qui anche nella prima, da cui si usciva volando.
+    if ([KaizoMapEngine]::BlockSafariFly($Rom) -ne 4) { throw 'Non trovo le mappe della Zona Safari nella patch: forse Poly le ha cambiate.' }
 }
 
 # Formato MXP1 (lettore ufficiale di StartAB): intestazione di 32 byte, poi blocchi offset/lunghezza/dati;
@@ -119,7 +121,7 @@ function New-KaizoWeekRom {
     if ($firstTime -and $LegacyRomPath -and [IO.File]::Exists($LegacyRomPath)) {
         $legacy = [IO.File]::ReadAllBytes($LegacyRomPath)
         # La vecchia ROM unica è di prima di queste correzioni: senza, non sarebbe mai uguale.
-        $null = [KaizoMapEngine]::FixScriptGetter($legacy); $null = [KaizoMapEngine]::FixTutorialDefault($legacy)
+        $null = [KaizoMapEngine]::FixScriptGetter($legacy); $null = [KaizoMapEngine]::FixTutorialDefault($legacy); $null = [KaizoMapEngine]::BlockSafariFly($legacy)
         if ((Get-KaizoSha256 $legacy) -eq (Get-KaizoSha256 $rom)) {
             foreach ($ext in @('sav') + @(1..9 | ForEach-Object { "ss$_" })) {
                 $from = [IO.Path]::ChangeExtension($LegacyRomPath, $ext); $to = [IO.Path]::ChangeExtension($OutputPath, $ext)

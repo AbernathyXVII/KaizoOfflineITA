@@ -9,7 +9,7 @@ $temp = Join-Path ([IO.Path]::GetTempPath()) ("kaizo-weeks-" + [Guid]::NewGuid()
 $map = Join-Path $temp 'map.lua'
 New-Item -ItemType Directory -Path $temp | Out-Null
 # ROM da giocare già note, provate in partite vere: se una cambia, qualcosa nelle nostre modifiche è cambiato.
-$known = @{ '2026-11-03' = 'c0e44ee2ca970fe7dc88c216a43167daf20649d5253dbb901b41e013d4038ec3'; '2026-12-05' = 'c29f9d5a14e0724beba39677da6d8a5fb11fd54f2de20db4fc8866f6206d01ec'; '2026-12-15' = '23f508393e6d412e08210fad5c7f272aa1d845232f3a4468fff3391723b5d798' }
+$known = @{ '2026-11-03' = '1b7203f95004d514763c894fd2ac9c10ca54668e385d5f9f1074317306d36966'; '2026-12-05' = '84ae6af7a3026b533c36b5cc8e9b816f2e498b9d609e6f37c7a763d2579be556'; '2026-12-15' = '83530cdafe5130047b0dd15870641358a06ae9d6437f891cbf28fe2a3eda8833' }
 # Megapietre in vendita, città per città, contate nelle tre settimane di partenza. Una settimana nuova deve vendere le stesse del catalogo del tracker.
 $december5 = 'Pewter 6, Cerulean 24, Vermilion 28, Lavender 21, Saffron 8'
 $shops = @{ '2026-11-03' = $december5; '2026-12-05' = $december5; '2026-12-15' = 'Viridian 6, Pewter 17, Cerulean 28, Vermilion 21, Lavender 13, Saffron 8' }
@@ -48,11 +48,11 @@ try {
     'OK: senza la tabella delle mappe mancano solo i negozi'
 
     # Vecchia ROM unica uguale al 15/12: la prima volta salvataggio e stato vengono copiati, poi non più.
-    # Com'era allora: quella di oggi con la routine degli script dei personaggi (36 byte) e il tutorial acceso (3 byte) ancora come li ha fatti Poly.
+    # Com'era allora: quella di oggi con la routine degli script dei personaggi (36 byte), il tutorial acceso (3 byte) e Volo nella Zona Safari (1 byte) ancora come li ha fatti Poly.
     $legacy = Join-Path $temp 'KaizoOfflineITA.gba'; $old = [IO.File]::ReadAllBytes("$temp\KaizoOfflineITA-2026-12-15.gba")
     $poly = Read-KaizoMxp -FireRedPath $FireRed -MxpPath "$weeks\2026-12-15.mxp"; [Array]::Copy($poly, 0x106120, $old, 0x106120, 36)
-    foreach ($o in 0x161590, 0x161594, 0x161634) { $old[$o] = $poly[$o] }
-    if ((Get-KaizoSha256 $old) -ne '1cef915d05c755481df4d3ee1353c93201e48f4bdb8663f116959679f0625579') { throw 'Le correzioni degli script e del tutorial cambiano anche altro nella ROM del 15/12' }
+    foreach ($o in 0x161590, 0x161594, 0x161634, 0xDAF3F9) { $old[$o] = $poly[$o] }
+    if ((Get-KaizoSha256 $old) -ne '1cef915d05c755481df4d3ee1353c93201e48f4bdb8663f116959679f0625579') { throw 'Le correzioni degli script, del tutorial e di Volo cambiano anche altro nella ROM del 15/12' }
     [IO.File]::WriteAllBytes($legacy, $old)
     [IO.File]::WriteAllText("$temp\KaizoOfflineITA.sav", 'salvataggio'); [IO.File]::WriteAllText("$temp\KaizoOfflineITA.ss1", 'stato')
     Remove-Item "$temp\KaizoOfflineITA-2026-12-15.gba", "$temp\KaizoOfflineITA-2026-11-03.gba"
